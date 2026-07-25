@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+      - name: Vet (no CGO)
+        env:
+          CGO_ENABLED: "0"
+        run: go vet ./...
+      - name: Test (no CGO)
+        env:
+          CGO_ENABLED: "0"
+        run: go test ./...
+      - name: Build release stubs
+        run: bash build/build.sh

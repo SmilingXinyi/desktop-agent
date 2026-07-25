@@ -1,0 +1,13 @@
+server:
+  http_addr: ":8080"
+  ws_path: "/api/v1/ws"
+  grpc_addr: ":9090"
+
+security:
+  # Leave empty to disable auth in local development.
+  token: ""
+
+capture:
+  default_format: png
+  jpeg_quality: 85
+  stream_interval: 200ms

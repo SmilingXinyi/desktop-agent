@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package desktopagent.v1;
+
+option go_package = "github.com/SmilingXinyi/desktop-agent/api/v1;agentv1";
+
+service Agent {
+  rpc Health(HealthRequest) returns (HealthResponse);
+  rpc ListWindows(ListWindowsRequest) returns (ListWindowsResponse);
+  rpc FocusWindow(WindowIdRequest) returns (Ack);
+  rpc LockWindow(WindowIdRequest) returns (Ack);
+  rpc UnlockWindow(UnlockWindowRequest) returns (Ack);
+  rpc ListDisplays(ListDisplaysRequest) returns (ListDisplaysResponse);
+  rpc Capture(CaptureRequest) returns (CaptureResponse);
+  rpc MouseMove(MouseMoveRequest) returns (Ack);
+  rpc MouseClick(MouseClickRequest) returns (Ack);
+  rpc KeyTap(KeyTapRequest) returns (Ack);
+  rpc TypeText(TypeTextRequest) returns (Ack);
+}
+
+message HealthRequest {}
+message HealthResponse {
+  bool ok = 1;
+  string platform = 2;
+}
+
+message Rect {
+  int32 x = 1;
+  int32 y = 2;
+  int32 width = 3;
+  int32 height = 4;
+}
+
+message Window {
+  string id = 1;
+  string title = 2;
+  string owner = 3;
+  int32 pid = 4;
+  Rect bounds = 5;
+  bool focused = 6;
+  bool visible = 7;
+  bool on_screen = 8;
+}
+
+message ListWindowsRequest {}
+message ListWindowsResponse {
+  repeated Window windows = 1;
+}
+
+message WindowIdRequest {
+  string id = 1;
+}
+
+message UnlockWindowRequest {}
+
+message Ack {
+  bool ok = 1;
+}
+
+message Display {
+  int32 index = 1;
+  Rect bounds = 2;
+  bool primary = 3;
+}
+
+message ListDisplaysRequest {}
+message ListDisplaysResponse {
+  repeated Display displays = 1;
+}
+
+message CaptureRequest {
+  string mode = 1; // display | rect | window
+  int32 display_index = 2;
+  Rect rect = 3;
+  string window_id = 4;
+  string format = 5; // png | jpeg
+  int32 quality = 6;
+}
+
+message CaptureResponse {
+  string mime = 1;
+  bytes data = 2;
+}
+
+message MouseMoveRequest {
+  int32 x = 1;
+  int32 y = 2;
+}
+
+message MouseClickRequest {
+  string button = 1;
+  bool double = 2;
+  int32 x = 3;
+  int32 y = 4;
+  bool has_xy = 5;
+}
+
+message KeyTapRequest {
+  string key = 1;
+  repeated string modifiers = 2;
+}
+
+message TypeTextRequest {
+  string text = 1;
+}

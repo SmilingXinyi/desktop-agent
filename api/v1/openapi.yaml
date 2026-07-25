@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: Desktop Agent API
+  version: 1.0.0
+  description: REST API for cross-platform window, screen, mouse, and keyboard control.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /api/v1/windows:
+    get:
+      summary: List windows
+      responses:
+        "200":
+          description: Window list
+  /api/v1/windows/{id}/focus:
+    post:
+      summary: Focus a window
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Focused
+  /api/v1/windows/{id}/lock:
+    post:
+      summary: Lock a window as the control target
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Locked
+  /api/v1/windows/unlock:
+    post:
+      summary: Unlock the current target window
+      responses:
+        "200":
+          description: Unlocked
+  /api/v1/screen/displays:
+    get:
+      summary: List displays
+      responses:
+        "200":
+          description: Display list
+  /api/v1/screen/capture:
+    post:
+      summary: Capture screen, rect, or window
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  enum: [display, rect, window]
+                display_index:
+                  type: integer
+                rect:
+                  type: object
+                  properties:
+                    x: { type: integer }
+                    y: { type: integer }
+                    width: { type: integer }
+                    height: { type: integer }
+                window_id:
+                  type: string
+                format:
+                  type: string
+                  enum: [png, jpeg]
+      responses:
+        "200":
+          description: Image bytes
+          content:
+            image/png: {}
+            image/jpeg: {}
+  /api/v1/mouse/move:
+    post:
+      summary: Move mouse
+      responses:
+        "200":
+          description: OK
+  /api/v1/mouse/click:
+    post:
+      summary: Click mouse
+      responses:
+        "200":
+          description: OK
+  /api/v1/keyboard/tap:
+    post:
+      summary: Tap a key
+      responses:
+        "200":
+          description: OK
+  /api/v1/keyboard/type:
+    post:
+      summary: Type text
+      responses:
+        "200":
+          description: OK
