@@ -1,0 +1,46 @@
+desktop-agent — quick start
+===========================
+
+What is in this package
+-----------------------
+  agent[.exe]              CLI + local automation runtime
+  config.example.yaml      Example server config
+  LICENSE                  Apache-2.0
+  README.txt               This file
+  AGENTS.md                Contributor / architecture notes (Chinese)
+
+IMPORTANT — how to open the FULL pipeline
+-----------------------------------------
+WRONG:
+  - Running a "*-nocgo" / stub build and expecting window control,
+    screenshots, mouse, or keyboard to work.
+  - Thinking the GitHub Actions manual toggle is required to enable
+    integration on every push/PR (push/PR already run the full matrix).
+
+RIGHT:
+  1) Use this native package for your OS/arch (file name has NO "-nocgo").
+  2) On macOS, grant Accessibility + Screen Recording to `agent`
+     (System Settings → Privacy & Security).
+  3) Verify with:
+
+       ./agent inspect
+       ./agent inspect --out ./inspect-out
+
+     `inspect` walks driver readiness, permissions, displays, windows,
+     desktop capture, and mouse position.
+
+First commands
+--------------
+  ./agent help
+  ./agent inspect
+  ./agent windows list --json
+  ./agent screen capture --display 0 -o desktop.png
+  ./agent mouse move --x 100 --y 200
+  ./agent serve --config config.example.yaml
+
+Windows users: run `agent.exe` from PowerShell or cmd in this folder.
+
+Server ports (defaults)
+-----------------------
+  HTTP / WebSocket :8080
+  gRPC             :9090

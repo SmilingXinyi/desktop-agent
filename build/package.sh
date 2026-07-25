@@ -36,9 +36,15 @@ for bin in "${BIN}"/agent-*; do
     cp "${bin}" "${staging}/agent"
     chmod +x "${staging}/agent"
   fi
+  # User-facing quick start first (corrects how to enable the full pipeline).
+  if [[ -f "${ROOT}/build/packaging/README.txt" ]]; then
+    cp "${ROOT}/build/packaging/README.txt" "${staging}/README.txt"
+  fi
   cp "${ROOT}/LICENSE" "${staging}/" 2>/dev/null || true
   cp "${ROOT}/AGENTS.md" "${staging}/" 2>/dev/null || true
-  cp "${ROOT}/config/config.example.yaml" "${staging}/" 2>/dev/null || true
+  if [[ -f "${ROOT}/config/config.example.yaml" ]]; then
+    cp "${ROOT}/config/config.example.yaml" "${staging}/config.example.yaml"
+  fi
 
   if [[ "${base}" == *.exe ]]; then
     archive="${DIST}/${stem}-${VERSION}.zip"

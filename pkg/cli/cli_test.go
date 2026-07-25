@@ -336,6 +336,58 @@ func TestCLI_OneToOneMatrix(t *testing.T) {
 	}
 }
 
+func TestCLI_InspectFullPipeline(t *testing.T) {
+	drv := &fake.Driver{
+		PlatformName: "fake",
+		Windows:      fake.SampleWindows(),
+		CursorX:      9,
+		CursorY:      8,
+	}
+	app, stdout, stderr := newTestApp(t, drv)
+	outDir := t.TempDir()
+	if code := app.Run([]string{"inspect", "--out", outDir}); code != cli.ExitOK {
+		t.Fatalf("inspect exit=%d stderr=%s stdout=%s", code, stderr.String(), stdout.String())
+	}
+	text := stdout.String()
+	for _, want := range []string{"driver_readiness", "PASS", "desktop_capture", "full pipeline: READY"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("missing %q in:\n%s", want, text)
+		}
+	}
+	entries, err := os.ReadDir(outDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) == 0 {
+		t.Fatal("expected inspect capture under --out")
+	}
+
+	// Stub-like platform must fail inspect and explain how to enable full pipeline.
+	stubApp, stubOut, _ := newTestApp(t, &fake.Driver{PlatformName: "linux+stub"})
+	if code := stubApp.Run([]string{"inspect"}); code != cli.ExitUnavailable {
+		t.Fatalf("stub inspect exit=%d", code)
+	}
+	if !strings.Contains(stubOut.String(), "How to enable the full pipeline") {
+		t.Fatalf("missing enable guidance:\n%s", stubOut.String())
+	}
+	if !strings.Contains(stubOut.String(), "WRONG:") {
+		t.Fatalf("missing WRONG prompt callout:\n%s", stubOut.String())
+	}
+}
+
+func TestCLI_UnsupportedPrompt(t *testing.T) {
+	app, _, stderr := newTestApp(t, &fake.Driver{
+		FailListWindows: driver.ErrUnsupported,
+	})
+	if code := app.Run([]string{"windows", "list"}); code != cli.ExitUnavailable {
+		t.Fatalf("exit=%d", code)
+	}
+	msg := stderr.String()
+	if !strings.Contains(msg, "Common mistake") || !strings.Contains(msg, "agent inspect") {
+		t.Fatalf("unsupported prompt not user-friendly:\n%s", msg)
+	}
+}
+
 func TestCLI_ServeHook(t *testing.T) {
 	called := false
 	app := cli.New(cli.Options{

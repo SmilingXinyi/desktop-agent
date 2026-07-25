@@ -90,6 +90,10 @@ CLI 与 Driver 能力一一对应，优先用它做手工验收与自动化测�
 # 构建（生产能力需要 CGO）
 CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 
+# 全链路巡检（发布包验收首选）
+./bin/agent inspect
+./bin/agent inspect --out ./inspect-out
+
 # 窗口
 ./bin/agent windows list --json
 ./bin/agent windows get <id> --json          # 窗口信息
@@ -116,6 +120,16 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 # 启动服务（也兼容旧用法：直接传 --http/--config）
 ./bin/agent serve --config config/config.example.yaml
 ```
+
+### 如何开启全链路（纠正常见误区）
+
+| 错误理解 | 正确做法 |
+|----------|----------|
+| 使用 `CGO_ENABLED=0` / `*-nocgo` stub 包就能控制桌面 | 必须使用**原生 CGO 构建**（发布资产名不含 `-nocgo`） |
+| GitHub Actions 手动开关决定 push/PR 是否跑集成 | **push/PR 始终跑完整 integration 矩阵**；`workflow_dispatch` 开关只影响手动运行 |
+| 不授权也能在 macOS 截屏/控键鼠 | 需在系统设置中授予 Accessibility + Screen Recording |
+
+发布包内附带 `README.txt`，解压后先执行 `./agent inspect`。
 
 ## 测试
 

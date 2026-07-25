@@ -7,7 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       run_integration:
-        description: "Run CGO integration tests on desktop OS runners"
+        description: >-
+          Manual runs only: run the full integration matrix
+          (Ubuntu/Windows/macOS + CGO). Push and pull_request already
+          always run this full pipeline — do not expect this toggle to
+          gate those events.
         type: boolean
         default: true
 

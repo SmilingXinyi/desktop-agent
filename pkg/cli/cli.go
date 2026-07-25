@@ -77,6 +77,8 @@ func (a *App) Run(args []string) int {
 		return ExitOK
 	case "serve":
 		return a.cmdServe(rest)
+	case "inspect", "doctor", "check":
+		return a.cmdInspect(rest)
 	case "windows", "window", "win":
 		return a.cmdWindows(rest)
 	case "screen":
@@ -105,6 +107,7 @@ Usage:
   agent <command> [flags]
 
 Commands:
+  inspect               Full-pipeline inspection (alias: doctor, check)
   serve                 Start HTTP / WebSocket / gRPC servers
   windows list          List top-level windows
   windows get <id>      Get window info
@@ -128,6 +131,7 @@ Global flags:
   --json                Emit machine-readable JSON for query commands
 
 Examples:
+  agent inspect --out ./inspect-out
   agent windows list --json
   agent windows focus win:1
   agent screen capture --display 0 -o desktop.png
@@ -170,6 +174,14 @@ func (a *App) fail(err error) int {
 	fmt.Fprintf(a.opts.Stderr, "error: %v\n", err)
 	switch {
 	case errors.Is(err, driver.ErrUnsupported):
+		// Correct the mistaken idea that stub/nocgo builds expose the full pipeline.
+		fmt.Fprintln(a.opts.Stderr, "")
+		fmt.Fprintln(a.opts.Stderr, "Full desktop pipeline is not available in this binary.")
+		fmt.Fprintln(a.opts.Stderr, "Common mistake: using a CGO_ENABLED=0 / *-nocgo stub build.")
+		fmt.Fprintln(a.opts.Stderr, "Fix:")
+		fmt.Fprintln(a.opts.Stderr, "  1) Use a native release asset for your OS (name WITHOUT -nocgo), or")
+		fmt.Fprintln(a.opts.Stderr, "  2) Rebuild: CGO_ENABLED=1 go build -o bin/agent ./cmd/agent")
+		fmt.Fprintln(a.opts.Stderr, "Then verify with: agent inspect")
 		return ExitUnavailable
 	case errors.Is(err, errUsage):
 		return ExitUsage
