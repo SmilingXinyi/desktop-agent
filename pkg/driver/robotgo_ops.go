@@ -75,11 +75,12 @@ func (robotgoOps) mouseUp(_ context.Context, button MouseButton) error {
 	return robotgo.Toggle(name, "up")
 }
 
-func (robotgoOps) mouseDrag(_ context.Context, toX, toY int, button MouseButton) error {
+func (robotgoOps) mouseDrag(_ context.Context, fromX, fromY, toX, toY int, button MouseButton) error {
 	name, err := NormalizeMouseButton(button)
 	if err != nil {
 		return err
 	}
+	robotgo.Move(fromX, fromY)
 	if err := robotgo.Toggle(name, "down"); err != nil {
 		return err
 	}

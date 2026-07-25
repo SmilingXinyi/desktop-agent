@@ -130,6 +130,24 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 			}
 			err := s.drv.MouseClick(ctx, btn, body.Double)
 			_ = writeResult(writeJSON, "mouse_click", err)
+		case "mouse_drag":
+			var body struct {
+				FromX  int    `json:"from_x"`
+				FromY  int    `json:"from_y"`
+				ToX    int    `json:"to_x"`
+				ToY    int    `json:"to_y"`
+				Button string `json:"button"`
+			}
+			if err := json.Unmarshal(msg.Data, &body); err != nil {
+				_ = writeJSON(outbound{Type: "mouse_drag", Error: err.Error()})
+				continue
+			}
+			btn := driver.MouseButton(body.Button)
+			if btn == "" {
+				btn = driver.MouseLeft
+			}
+			err := s.drv.MouseDrag(ctx, body.FromX, body.FromY, body.ToX, body.ToY, btn)
+			_ = writeResult(writeJSON, "mouse_drag", err)
 		case "key_tap":
 			var body struct {
 				Key       string   `json:"key"`

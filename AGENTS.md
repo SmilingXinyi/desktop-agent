@@ -76,6 +76,7 @@ desktop-agent/
 | POST | `/api/v1/screen/capture` | 截图（display / rect / window） |
 | POST | `/api/v1/mouse/move` | 移动鼠标 |
 | POST | `/api/v1/mouse/click` | 点击 |
+| POST | `/api/v1/mouse/drag` | 拖拽（from_x/from_y → to_x/to_y） |
 | POST | `/api/v1/keyboard/tap` | 按键 |
 | POST | `/api/v1/keyboard/type` | 输入文本 |
 
@@ -107,6 +108,7 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 ./bin/agent mouse position --json
 ./bin/agent mouse move --x 100 --y 200
 ./bin/agent mouse click --button left
+./bin/agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
 ./bin/agent mouse scroll --dy -3
 ./bin/agent keyboard tap enter --mod ctrl
 ./bin/agent keyboard type "hello"

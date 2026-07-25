@@ -48,7 +48,8 @@ type Driver interface {
 	MouseClick(ctx context.Context, button MouseButton, double bool) error
 	MouseDown(ctx context.Context, button MouseButton) error
 	MouseUp(ctx context.Context, button MouseButton) error
-	MouseDrag(ctx context.Context, toX, toY int, button MouseButton) error
+	// MouseDrag presses button at (fromX,fromY), moves to (toX,toY), then releases.
+	MouseDrag(ctx context.Context, fromX, fromY, toX, toY int, button MouseButton) error
 	MouseScroll(ctx context.Context, dx, dy int) error
 	CursorPosition(ctx context.Context) (x, y int, err error)
 

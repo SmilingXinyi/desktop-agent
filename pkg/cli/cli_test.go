@@ -192,6 +192,16 @@ func TestCLI_MouseAndKeyboard(t *testing.T) {
 		t.Fatalf("scrolls=%v", drv.Scrolls)
 	}
 
+	if code := app.Run([]string{"mouse", "drag", "--from-x", "10", "--from-y", "20", "--to-x", "110", "--to-y", "220", "--button", "left"}); code != cli.ExitOK {
+		t.Fatalf("drag exit=%d stderr=%s", code, stderr.String())
+	}
+	if len(drv.Drags) != 1 || drv.Drags[0] != (fake.Drag{FromX: 10, FromY: 20, ToX: 110, ToY: 220, Button: driver.MouseLeft}) {
+		t.Fatalf("drags=%v", drv.Drags)
+	}
+	if drv.CursorX != 110 || drv.CursorY != 220 {
+		t.Fatalf("cursor after drag=%d,%d", drv.CursorX, drv.CursorY)
+	}
+
 	if code := app.Run([]string{"keyboard", "tap", "a", "--mod", "ctrl,shift"}); code != cli.ExitOK {
 		t.Fatalf("tap exit=%d stderr=%s", code, stderr.String())
 	}
@@ -255,6 +265,15 @@ func TestCLI_OneToOneMatrix(t *testing.T) {
 			check: func(t *testing.T, drv *fake.Driver, _ string) {
 				if len(drv.Clicks) == 0 {
 					t.Fatal("no click")
+				}
+			},
+		},
+		{
+			name: "mouse_drag",
+			args: []string{"mouse", "drag", "--from-x", "1", "--from-y", "2", "--to-x", "3", "--to-y", "4"},
+			check: func(t *testing.T, drv *fake.Driver, _ string) {
+				if len(drv.Drags) != 1 || drv.Drags[0].ToX != 3 || drv.Drags[0].ToY != 4 {
+					t.Fatalf("drags=%v", drv.Drags)
 				}
 			},
 		},

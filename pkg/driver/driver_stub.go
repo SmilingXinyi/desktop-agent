@@ -56,7 +56,7 @@ func (d *stubDriver) MouseClick(context.Context, MouseButton, bool) error {
 }
 func (d *stubDriver) MouseDown(context.Context, MouseButton) error  { return ErrUnsupported }
 func (d *stubDriver) MouseUp(context.Context, MouseButton) error    { return ErrUnsupported }
-func (d *stubDriver) MouseDrag(context.Context, int, int, MouseButton) error {
+func (d *stubDriver) MouseDrag(context.Context, int, int, int, int, MouseButton) error {
 	return ErrUnsupported
 }
 func (d *stubDriver) MouseScroll(context.Context, int, int) error { return ErrUnsupported }

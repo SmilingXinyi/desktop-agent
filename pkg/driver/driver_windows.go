@@ -183,8 +183,8 @@ func (d *windowsDriver) MouseDown(ctx context.Context, b MouseButton) error {
 func (d *windowsDriver) MouseUp(ctx context.Context, b MouseButton) error {
 	return d.ops.mouseUp(ctx, b)
 }
-func (d *windowsDriver) MouseDrag(ctx context.Context, x, y int, b MouseButton) error {
-	return d.ops.mouseDrag(ctx, x, y, b)
+func (d *windowsDriver) MouseDrag(ctx context.Context, fromX, fromY, toX, toY int, b MouseButton) error {
+	return d.ops.mouseDrag(ctx, fromX, fromY, toX, toY, b)
 }
 func (d *windowsDriver) MouseScroll(ctx context.Context, dx, dy int) error {
 	return d.ops.mouseScroll(ctx, dx, dy)

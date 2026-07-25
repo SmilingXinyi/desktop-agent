@@ -25,6 +25,7 @@ type Driver struct {
 	Clicks           []Click
 	Moves            []Point
 	Scrolls          []Point
+	Drags            []Drag
 	Focused          []driver.WindowID
 	CapturedModes    []string
 
@@ -48,6 +49,13 @@ type Click struct {
 // Point is a 2D coordinate or scroll delta.
 type Point struct {
 	X, Y int
+}
+
+// Drag records a mouse drag invocation.
+type Drag struct {
+	FromX, FromY int
+	ToX, ToY     int
+	Button       driver.MouseButton
 }
 
 func (d *Driver) Platform() string {
@@ -221,10 +229,25 @@ func (d *Driver) MouseClick(_ context.Context, button driver.MouseButton, double
 	return nil
 }
 
-func (d *Driver) MouseDown(context.Context, driver.MouseButton) error  { return d.failMouse() }
-func (d *Driver) MouseUp(context.Context, driver.MouseButton) error    { return d.failMouse() }
-func (d *Driver) MouseDrag(context.Context, int, int, driver.MouseButton) error {
-	return d.failMouse()
+func (d *Driver) MouseDown(context.Context, driver.MouseButton) error { return d.failMouse() }
+func (d *Driver) MouseUp(context.Context, driver.MouseButton) error   { return d.failMouse() }
+
+func (d *Driver) MouseDrag(_ context.Context, fromX, fromY, toX, toY int, button driver.MouseButton) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailMouse != nil {
+		return d.FailMouse
+	}
+	if _, err := driver.NormalizeMouseButton(button); err != nil {
+		return err
+	}
+	d.Drags = append(d.Drags, Drag{
+		FromX: fromX, FromY: fromY,
+		ToX: toX, ToY: toY,
+		Button: button,
+	})
+	d.CursorX, d.CursorY = toX, toY
+	return nil
 }
 
 func (d *Driver) MouseScroll(_ context.Context, dx, dy int) error {

@@ -28,6 +28,7 @@ const (
 	Agent_Capture_FullMethodName      = "/desktopagent.v1.Agent/Capture"
 	Agent_MouseMove_FullMethodName    = "/desktopagent.v1.Agent/MouseMove"
 	Agent_MouseClick_FullMethodName   = "/desktopagent.v1.Agent/MouseClick"
+	Agent_MouseDrag_FullMethodName    = "/desktopagent.v1.Agent/MouseDrag"
 	Agent_KeyTap_FullMethodName       = "/desktopagent.v1.Agent/KeyTap"
 	Agent_TypeText_FullMethodName     = "/desktopagent.v1.Agent/TypeText"
 )
@@ -45,6 +46,7 @@ type AgentClient interface {
 	Capture(ctx context.Context, in *CaptureRequest, opts ...grpc.CallOption) (*CaptureResponse, error)
 	MouseMove(ctx context.Context, in *MouseMoveRequest, opts ...grpc.CallOption) (*Ack, error)
 	MouseClick(ctx context.Context, in *MouseClickRequest, opts ...grpc.CallOption) (*Ack, error)
+	MouseDrag(ctx context.Context, in *MouseDragRequest, opts ...grpc.CallOption) (*Ack, error)
 	KeyTap(ctx context.Context, in *KeyTapRequest, opts ...grpc.CallOption) (*Ack, error)
 	TypeText(ctx context.Context, in *TypeTextRequest, opts ...grpc.CallOption) (*Ack, error)
 }
@@ -147,6 +149,16 @@ func (c *agentClient) MouseClick(ctx context.Context, in *MouseClickRequest, opt
 	return out, nil
 }
 
+func (c *agentClient) MouseDrag(ctx context.Context, in *MouseDragRequest, opts ...grpc.CallOption) (*Ack, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Ack)
+	err := c.cc.Invoke(ctx, Agent_MouseDrag_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentClient) KeyTap(ctx context.Context, in *KeyTapRequest, opts ...grpc.CallOption) (*Ack, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Ack)
@@ -180,6 +192,7 @@ type AgentServer interface {
 	Capture(context.Context, *CaptureRequest) (*CaptureResponse, error)
 	MouseMove(context.Context, *MouseMoveRequest) (*Ack, error)
 	MouseClick(context.Context, *MouseClickRequest) (*Ack, error)
+	MouseDrag(context.Context, *MouseDragRequest) (*Ack, error)
 	KeyTap(context.Context, *KeyTapRequest) (*Ack, error)
 	TypeText(context.Context, *TypeTextRequest) (*Ack, error)
 	mustEmbedUnimplementedAgentServer()
@@ -218,6 +231,9 @@ func (UnimplementedAgentServer) MouseMove(context.Context, *MouseMoveRequest) (*
 }
 func (UnimplementedAgentServer) MouseClick(context.Context, *MouseClickRequest) (*Ack, error) {
 	return nil, status.Error(codes.Unimplemented, "method MouseClick not implemented")
+}
+func (UnimplementedAgentServer) MouseDrag(context.Context, *MouseDragRequest) (*Ack, error) {
+	return nil, status.Error(codes.Unimplemented, "method MouseDrag not implemented")
 }
 func (UnimplementedAgentServer) KeyTap(context.Context, *KeyTapRequest) (*Ack, error) {
 	return nil, status.Error(codes.Unimplemented, "method KeyTap not implemented")
@@ -408,6 +424,24 @@ func _Agent_MouseClick_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Agent_MouseDrag_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MouseDragRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServer).MouseDrag(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agent_MouseDrag_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServer).MouseDrag(ctx, req.(*MouseDragRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Agent_KeyTap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(KeyTapRequest)
 	if err := dec(in); err != nil {
@@ -486,6 +520,10 @@ var Agent_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MouseClick",
 			Handler:    _Agent_MouseClick_Handler,
+		},
+		{
+			MethodName: "MouseDrag",
+			Handler:    _Agent_MouseDrag_Handler,
 		},
 		{
 			MethodName: "KeyTap",

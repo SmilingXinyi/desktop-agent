@@ -128,6 +128,17 @@ func TestIntegration_MouseKeyboardBestEffort(t *testing.T) {
 	}
 	t.Logf("cursor %d,%d -> %d,%d", x0, y0, x1, y1)
 
+	fromX, fromY := x0, y0
+	toX, toY := x0+5, y0+5
+	if err := drv.MouseDrag(ctx, fromX, fromY, toX, toY, driver.MouseLeft); err != nil {
+		t.Fatalf("mouse drag: %v", err)
+	}
+	x2, y2, err := drv.CursorPosition(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("drag %d,%d -> cursor %d,%d", fromX, fromY, x2, y2)
+
 	// Restore roughly to avoid disturbing the operator too much.
 	_ = drv.MouseMove(ctx, x0, y0)
 

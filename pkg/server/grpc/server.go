@@ -153,6 +153,17 @@ func (s *Server) MouseClick(ctx context.Context, req *agentv1.MouseClickRequest)
 	return &agentv1.Ack{Ok: true}, nil
 }
 
+func (s *Server) MouseDrag(ctx context.Context, req *agentv1.MouseDragRequest) (*agentv1.Ack, error) {
+	btn := driver.MouseButton(req.GetButton())
+	if btn == "" {
+		btn = driver.MouseLeft
+	}
+	if err := s.drv.MouseDrag(ctx, int(req.GetFromX()), int(req.GetFromY()), int(req.GetToX()), int(req.GetToY()), btn); err != nil {
+		return nil, mapErr(err)
+	}
+	return &agentv1.Ack{Ok: true}, nil
+}
+
 func (s *Server) KeyTap(ctx context.Context, req *agentv1.KeyTapRequest) (*agentv1.Ack, error) {
 	if err := s.drv.KeyTap(ctx, req.GetKey(), req.GetModifiers()...); err != nil {
 		return nil, mapErr(err)

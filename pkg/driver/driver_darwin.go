@@ -180,8 +180,8 @@ func (d *darwinDriver) MouseDown(ctx context.Context, b MouseButton) error {
 func (d *darwinDriver) MouseUp(ctx context.Context, b MouseButton) error {
 	return d.ops.mouseUp(ctx, b)
 }
-func (d *darwinDriver) MouseDrag(ctx context.Context, x, y int, b MouseButton) error {
-	return d.ops.mouseDrag(ctx, x, y, b)
+func (d *darwinDriver) MouseDrag(ctx context.Context, fromX, fromY, toX, toY int, b MouseButton) error {
+	return d.ops.mouseDrag(ctx, fromX, fromY, toX, toY, b)
 }
 func (d *darwinDriver) MouseScroll(ctx context.Context, dx, dy int) error {
 	return d.ops.mouseScroll(ctx, dx, dy)

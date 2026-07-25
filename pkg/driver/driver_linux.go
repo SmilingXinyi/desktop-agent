@@ -143,8 +143,8 @@ func (d *linuxDriver) MouseDown(ctx context.Context, b MouseButton) error {
 func (d *linuxDriver) MouseUp(ctx context.Context, b MouseButton) error {
 	return d.ops.mouseUp(ctx, b)
 }
-func (d *linuxDriver) MouseDrag(ctx context.Context, x, y int, b MouseButton) error {
-	return d.ops.mouseDrag(ctx, x, y, b)
+func (d *linuxDriver) MouseDrag(ctx context.Context, fromX, fromY, toX, toY int, b MouseButton) error {
+	return d.ops.mouseDrag(ctx, fromX, fromY, toX, toY, b)
 }
 func (d *linuxDriver) MouseScroll(ctx context.Context, dx, dy int) error {
 	return d.ops.mouseScroll(ctx, dx, dy)

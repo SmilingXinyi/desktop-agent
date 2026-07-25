@@ -99,6 +99,27 @@ paths:
       responses:
         "200":
           description: OK
+  /api/v1/mouse/drag:
+    post:
+      summary: Drag mouse from one point to another
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_x, from_y, to_x, to_y]
+              properties:
+                from_x: { type: integer }
+                from_y: { type: integer }
+                to_x: { type: integer }
+                to_y: { type: integer }
+                button:
+                  type: string
+                  enum: [left, right, center]
+      responses:
+        "200":
+          description: OK
   /api/v1/keyboard/tap:
     post:
       summary: Tap a key

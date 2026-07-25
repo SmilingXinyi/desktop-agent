@@ -117,6 +117,7 @@ Commands:
   mouse position        Print cursor position
   mouse move            Move cursor (--x --y)
   mouse click           Click (--button --double [--x --y])
+  mouse drag            Drag (--from-x --from-y --to-x --to-y [--button])
   mouse scroll          Scroll (--dx --dy)
   keyboard tap <key>    Tap a key ([--mod ctrl,shift])
   keyboard type <text>  Type text
@@ -132,6 +133,7 @@ Examples:
   agent screen capture --display 0 -o desktop.png
   agent screen capture --window win:1 -o window.png
   agent mouse move --x 100 --y 200
+  agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
   agent keyboard type "hello"
 `) + "\n")
 }

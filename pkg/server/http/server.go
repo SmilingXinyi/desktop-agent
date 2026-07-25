@@ -92,6 +92,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/mouse/position", s.handleMousePosition)
 	s.mux.HandleFunc("POST /api/v1/mouse/move", s.handleMouseMove)
 	s.mux.HandleFunc("POST /api/v1/mouse/click", s.handleMouseClick)
+	s.mux.HandleFunc("POST /api/v1/mouse/drag", s.handleMouseDrag)
 	s.mux.HandleFunc("POST /api/v1/mouse/scroll", s.handleMouseScroll)
 	s.mux.HandleFunc("POST /api/v1/keyboard/tap", s.handleKeyTap)
 	s.mux.HandleFunc("POST /api/v1/keyboard/type", s.handleTypeText)
@@ -297,6 +298,31 @@ func (s *Server) handleMouseClick(w http.ResponseWriter, r *http.Request) {
 		btn = driver.MouseLeft
 	}
 	if err := s.drv.MouseClick(r.Context(), btn, body.Double); err != nil {
+		writeDriverErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+type dragBody struct {
+	FromX  int    `json:"from_x"`
+	FromY  int    `json:"from_y"`
+	ToX    int    `json:"to_x"`
+	ToY    int    `json:"to_y"`
+	Button string `json:"button"`
+}
+
+func (s *Server) handleMouseDrag(w http.ResponseWriter, r *http.Request) {
+	var body dragBody
+	if err := decodeJSON(r, &body); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	btn := driver.MouseButton(body.Button)
+	if btn == "" {
+		btn = driver.MouseLeft
+	}
+	if err := s.drv.MouseDrag(r.Context(), body.FromX, body.FromY, body.ToX, body.ToY, btn); err != nil {
 		writeDriverErr(w, err)
 		return
 	}

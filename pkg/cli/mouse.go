@@ -10,7 +10,7 @@ import (
 
 func (a *App) cmdMouse(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent mouse <position|move|click|scroll> ...")
+		fmt.Fprintln(a.opts.Stderr, "usage: agent mouse <position|move|click|drag|scroll> ...")
 		return ExitUsage
 	}
 	sub, rest := args[0], args[1:]
@@ -65,6 +65,29 @@ func (a *App) cmdMouse(args []string) int {
 			fmt.Fprintf(a.opts.Stdout, "clicked %s double=%v\n", *button, *double)
 			return nil
 		})
+	case "drag":
+		fs := flag.NewFlagSet("mouse drag", flag.ContinueOnError)
+		fs.SetOutput(a.opts.Stderr)
+		fromX := fs.Int("from-x", 0, "start x")
+		fromY := fs.Int("from-y", 0, "start y")
+		toX := fs.Int("to-x", 0, "end x")
+		toY := fs.Int("to-y", 0, "end y")
+		button := fs.String("button", "left", "left|right|center")
+		if err := fs.Parse(rest); err != nil {
+			return ExitUsage
+		}
+		// Require explicit end coordinates via flags present in args.
+		if !hasFlag(rest, "to-x") || !hasFlag(rest, "to-y") {
+			fmt.Fprintln(a.opts.Stderr, "usage: agent mouse drag --from-x N --from-y N --to-x N --to-y N [--button left]")
+			return ExitUsage
+		}
+		return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
+			if err := drv.MouseDrag(ctx, *fromX, *fromY, *toX, *toY, driver.MouseButton(*button)); err != nil {
+				return err
+			}
+			fmt.Fprintf(a.opts.Stdout, "dragged %s from %d,%d to %d,%d\n", *button, *fromX, *fromY, *toX, *toY)
+			return nil
+		})
 	case "scroll":
 		fs := flag.NewFlagSet("mouse scroll", flag.ContinueOnError)
 		fs.SetOutput(a.opts.Stderr)
@@ -84,4 +107,14 @@ func (a *App) cmdMouse(args []string) int {
 		fmt.Fprintf(a.opts.Stderr, "unknown mouse subcommand %q\n", sub)
 		return ExitUsage
 	}
+}
+
+func hasFlag(args []string, name string) bool {
+	long := "--" + name
+	for _, a := range args {
+		if a == long || len(a) > len(long)+1 && a[:len(long)+1] == long+"=" {
+			return true
+		}
+	}
+	return false
 }
