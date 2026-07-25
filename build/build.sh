@@ -6,7 +6,11 @@ OUT="${ROOT}/bin"
 mkdir -p "${OUT}"
 
 VERSION="${VERSION:-dev}"
+CGO_ENABLED="${CGO_ENABLED:-0}"
 LDFLAGS="-s -w -X github.com/SmilingXinyi/desktop-agent/pkg/cli.Version=${VERSION}"
+
+# Optional: BUILD_TARGETS="windows/amd64,darwin/arm64,linux/amd64"
+BUILD_TARGETS="${BUILD_TARGETS:-windows/amd64,windows/arm64,darwin/amd64,darwin/arm64,linux/amd64,linux/arm64}"
 
 build_one() {
   local goos="$1"
@@ -16,18 +20,19 @@ build_one() {
     ext=".exe"
   fi
   local name="agent-${goos}-${goarch}${ext}"
-  echo "building ${name} (CGO_ENABLED=${CGO_ENABLED:-0})"
-  GOOS="${goos}" GOARCH="${goarch}" CGO_ENABLED="${CGO_ENABLED:-0}" \
-    go build -ldflags "${LDFLAGS}" -o "${OUT}/${name}" "${ROOT}/cmd/agent"
+  echo "building ${name} (CGO_ENABLED=${CGO_ENABLED} VERSION=${VERSION})"
+  GOOS="${goos}" GOARCH="${goarch}" CGO_ENABLED="${CGO_ENABLED}" \
+    go build -trimpath -ldflags "${LDFLAGS}" -o "${OUT}/${name}" "${ROOT}/cmd/agent"
 }
 
-# Default: produce stub-capable binaries without CGO for CI artifacts.
-# For production desktop builds, set CGO_ENABLED=1 on the target OS.
-CGO_ENABLED="${CGO_ENABLED:-0}" build_one windows amd64
-CGO_ENABLED="${CGO_ENABLED:-0}" build_one windows arm64
-CGO_ENABLED="${CGO_ENABLED:-0}" build_one darwin amd64
-CGO_ENABLED="${CGO_ENABLED:-0}" build_one darwin arm64
-CGO_ENABLED="${CGO_ENABLED:-0}" build_one linux amd64
+IFS=',' read -r -a targets <<< "${BUILD_TARGETS}"
+for target in "${targets[@]}"; do
+  target="$(echo "${target}" | xargs)"
+  [[ -z "${target}" ]] && continue
+  goos="${target%/*}"
+  goarch="${target#*/}"
+  build_one "${goos}" "${goarch}"
+done
 
 echo "artifacts in ${OUT}"
 ls -la "${OUT}"

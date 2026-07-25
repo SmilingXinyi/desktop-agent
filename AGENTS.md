@@ -127,6 +127,30 @@ CGO_ENABLED=0 go test ./pkg/cli/ ./pkg/driver/...
 CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 ```
 
+## GitHub Actions
+
+| Workflow | 触发 | 作用 |
+|----------|------|------|
+| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**：`CGO_ENABLED=0` vet/test + 跨平台 stub 产物；**integration**：Ubuntu(Xvfb)/Windows/macOS 上跑 CGO 集成测试并构建原生二进制 |
+| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 在各 OS runner 构建发布包，打包 zip/tar.gz + checksums，创建 GitHub Release |
+
+发布示例：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+# → release workflow 产出 agent-<os>-<arch>-v0.1.0.{zip|tar.gz} 与 checksums.txt
+```
+
+本地打包：
+
+```bash
+VERSION=v0.1.0 CGO_ENABLED=0 bash build/build.sh
+VERSION=v0.1.0 bash build/package.sh
+```
+
+`build/.github/workflows/*` 为同内容备份；GitHub 只执行仓库根目录 `.github/workflows/`。
+
 ## 本地开发
 
 ```bash
@@ -136,8 +160,6 @@ CGO_ENABLED=0 go build ./...
 # 重新生成 gRPC 代码
 bash build/gen-proto.sh
 ```
-
-GitHub Actions 工作流：`.github/workflows/ci.yml`（`build/.github/workflows/ci.yml` 为同内容备份）。
 
 ## Commit 约定
 

@@ -4,22 +4,128 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      run_integration:
+        description: "Run CGO integration tests on desktop OS runners"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  unit:
+    name: unit (CGO=0)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25.x"
-      - name: Vet (no CGO)
+          cache: true
+
+      - name: Vet
         env:
           CGO_ENABLED: "0"
         run: go vet ./...
-      - name: Test (no CGO)
+
+      - name: Test
         env:
           CGO_ENABLED: "0"
-        run: go test ./...
-      - name: Build release stubs
+        run: go test ./... -count=1
+
+      - name: Build cross-platform stubs
+        env:
+          CGO_ENABLED: "0"
+          VERSION: "ci-${{ github.sha }}"
         run: bash build/build.sh
+
+      - name: Upload stub binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-stubs
+          path: bin/agent-*
+          if-no-files-found: error
+
+  integration:
+    name: integration (${{ matrix.os }})
+    needs: unit
+    # Always on push/PR; on manual runs honor the run_integration input.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_integration }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: windows-latest
+            platform: windows
+          - os: macos-latest
+            platform: darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache: true
+
+      - name: Install Linux desktop build deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc libx11-dev libxtst-dev xorg-dev libpng-dev xvfb
+
+      - name: Install Windows C toolchain
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          choco install mingw -y --no-progress
+          echo "C:\\ProgramData\\mingw64\\mingw64\\bin" >> "$GITHUB_PATH"
+
+      - name: Integration tests (Linux + Xvfb)
+        if: runner.os == 'Linux'
+        env:
+          CGO_ENABLED: "1"
+        run: xvfb-run -a go test ./pkg/driver ./pkg/cli -count=1 -v -run 'Integration|CLI_|Stub'
+
+      - name: Integration tests (Windows)
+        if: runner.os == 'Windows'
+        env:
+          CGO_ENABLED: "1"
+        shell: bash
+        run: go test ./pkg/driver ./pkg/cli -count=1 -v -run 'Integration|CLI_'
+
+      - name: Integration tests (macOS)
+        if: runner.os == 'macOS'
+        env:
+          CGO_ENABLED: "1"
+        run: go test ./pkg/driver ./pkg/cli -count=1 -v -run 'Integration|CLI_'
+
+      - name: Build native binary
+        env:
+          CGO_ENABLED: "1"
+          VERSION: "ci-${{ github.sha }}"
+        shell: bash
+        run: |
+          # Normalize GOARCH for GitHub runner.arch values (X64/ARM64).
+          arch="${{ runner.arch }}"
+          case "${arch}" in
+            X64|x64|AMD64|amd64) goarch=amd64 ;;
+            ARM64|arm64) goarch=arm64 ;;
+            *) goarch=amd64 ;;
+          esac
+          export BUILD_TARGETS="${{ matrix.platform }}/${goarch}"
+          bash build/build.sh
+
+      - name: Upload native binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-native-${{ matrix.platform }}-${{ runner.arch }}
+          path: bin/agent-*
+          if-no-files-found: error
