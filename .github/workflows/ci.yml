@@ -83,7 +83,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            gcc libx11-dev libxtst-dev xorg-dev libpng-dev xvfb
+            gcc libx11-dev libxtst-dev xorg-dev libpng-dev \
+            xvfb openbox xterm
 
       - name: Install Windows C toolchain
         if: runner.os == 'Windows'
@@ -92,11 +93,21 @@ jobs:
           choco install mingw -y --no-progress
           echo "C:\\ProgramData\\mingw64\\mingw64\\bin" >> "$GITHUB_PATH"
 
-      - name: Integration tests (Linux + Xvfb)
+      - name: Integration tests (Linux + Xvfb + Openbox)
         if: runner.os == 'Linux'
         env:
           CGO_ENABLED: "1"
-        run: xvfb-run -a go test ./pkg/driver ./pkg/cli -count=1 -v -run 'Integration|CLI_|Stub'
+        run: |
+          # Plain Xvfb has no EWMH/_NET_CLIENT_LIST and screenshot may EOF.
+          # Start a minimal WM + titled window so window-list/capture can work.
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash -lc '
+            set -euo pipefail
+            openbox >/tmp/openbox.log 2>&1 &
+            sleep 1
+            xterm -T "CI Test Window" >/tmp/xterm.log 2>&1 &
+            sleep 1
+            go test ./pkg/driver ./pkg/cli -count=1 -v -run "Integration|CLI_|Stub"
+          '
 
       - name: Integration tests (Windows)
         if: runner.os == 'Windows'
