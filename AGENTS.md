@@ -27,9 +27,11 @@
 desktop-agent/
 ├── cmd/
 │   └── agent/
-│       └── main.go             // 程序入口：解析命令行参数、初始化组件、启动服务
+│       └── main.go             // 程序入口：分发 CLI 子命令 / serve
 ├── pkg/
+│   ├── cli/                    // CLI：一对一映射 Driver 能力，便于本地验证
 │   ├── driver/                 // 核心：跨平台原子操作驱动 (纯 SDK 层)
+│   │   └── fake/               // 测试用内存 Driver
 │   │   ├── driver.go           // 统一接口定义 (Driver 接口)
 │   │   ├── keyboard.go         // 键盘通用定义/按键映射
 │   │   ├── mouse.go            // 鼠标通用定义
@@ -79,15 +81,53 @@ desktop-agent/
 
 鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。
 
+## CLI（一对一本地验证）
+
+CLI 与 Driver 能力一一对应，优先用它做手工验收与自动化测试：
+
+```bash
+# 构建（生产能力需要 CGO）
+CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
+
+# 窗口
+./bin/agent windows list --json
+./bin/agent windows get <id> --json          # 窗口信息
+./bin/agent windows focus <id>               # 选择/聚焦
+./bin/agent windows lock <id>
+./bin/agent windows locked
+./bin/agent windows unlock
+
+# 截图
+./bin/agent screen displays --json
+./bin/agent screen capture --display 0 -o desktop.png    # 整个桌面
+./bin/agent screen capture --window <id> -o window.png   # 窗口截图
+./bin/agent screen capture --rect 0,0,800,600 -o rect.png
+
+# 鼠标 / 键盘
+./bin/agent mouse position --json
+./bin/agent mouse move --x 100 --y 200
+./bin/agent mouse click --button left
+./bin/agent mouse scroll --dy -3
+./bin/agent keyboard tap enter --mod ctrl
+./bin/agent keyboard type "hello"
+
+# 启动服务（也兼容旧用法：直接传 --http/--config）
+./bin/agent serve --config config/config.example.yaml
+```
+
+## 测试
+
+```bash
+# 一对一 CLI 测试（fake Driver，CI 可跑）
+CGO_ENABLED=0 go test ./pkg/cli/ ./pkg/driver/...
+
+# 真实驱动集成测试（需 CGO + 桌面环境）
+CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
+```
+
 ## 本地开发
 
 ```bash
-# 生产能力需要 CGO（robotgo / screenshot）
-CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
-
-# 启动（默认 :8080，同时监听 gRPC :9090）
-./bin/agent --config config/config.example.yaml
-
 # 无 CGO 时使用 stub Driver（便于 CI / 交叉编译）
 CGO_ENABLED=0 go build ./...
 

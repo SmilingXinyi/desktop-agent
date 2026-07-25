@@ -6,7 +6,7 @@ OUT="${ROOT}/bin"
 mkdir -p "${OUT}"
 
 VERSION="${VERSION:-dev}"
-LDFLAGS="-s -w -X main.version=${VERSION}"
+LDFLAGS="-s -w -X github.com/SmilingXinyi/desktop-agent/pkg/cli.Version=${VERSION}"
 
 build_one() {
   local goos="$1"

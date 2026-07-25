@@ -1,0 +1,179 @@
+// Package cli implements the desktop-agent command-line interface.
+//
+// Commands map one-to-one onto Driver capabilities for local verification:
+//
+//	agent serve
+//	agent windows list|get|focus|lock|unlock|locked
+//	agent screen displays|capture
+//	agent mouse position|move|click|scroll
+//	agent keyboard tap|type
+package cli
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+
+	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+)
+
+// Exit codes.
+const (
+	ExitOK          = 0
+	ExitUsage       = 2
+	ExitUnavailable = 3
+	ExitFailed      = 1
+)
+
+// Options customizes CLI execution (tests inject Driver / IO).
+type Options struct {
+	Stdout       io.Writer
+	Stderr       io.Writer
+	NewDriver    func() driver.Driver
+	ServeFunc    func(ctx context.Context, args []string) error
+	JSON         bool
+	CaptureQuiet bool
+}
+
+// App is a CLI application instance.
+type App struct {
+	opts Options
+}
+
+// New creates an App with defaults.
+func New(opts Options) *App {
+	if opts.Stdout == nil {
+		opts.Stdout = os.Stdout
+	}
+	if opts.Stderr == nil {
+		opts.Stderr = os.Stderr
+	}
+	if opts.NewDriver == nil {
+		opts.NewDriver = driver.New
+	}
+	return &App{opts: opts}
+}
+
+// Run parses args (without program name) and executes a command.
+func (a *App) Run(args []string) int {
+	// Reset per-invocation global flags so prior --json/--quiet do not stick.
+	a.opts.JSON = false
+	a.opts.CaptureQuiet = false
+	args = stripGlobalFlags(args, &a.opts)
+	if len(args) == 0 {
+		a.printUsage()
+		return ExitUsage
+	}
+	cmd, rest := args[0], args[1:]
+	switch cmd {
+	case "help", "-h", "--help":
+		a.printUsage()
+		return ExitOK
+	case "version":
+		fmt.Fprintln(a.opts.Stdout, "desktop-agent "+Version)
+		return ExitOK
+	case "serve":
+		return a.cmdServe(rest)
+	case "windows", "window", "win":
+		return a.cmdWindows(rest)
+	case "screen":
+		return a.cmdScreen(rest)
+	case "mouse":
+		return a.cmdMouse(rest)
+	case "keyboard", "key":
+		return a.cmdKeyboard(rest)
+	default:
+		fmt.Fprintf(a.opts.Stderr, "unknown command %q\n\n", cmd)
+		a.printUsage()
+		return ExitUsage
+	}
+}
+
+// Execute is a convenience wrapper used by main.
+func Execute(args []string) int {
+	return New(Options{}).Run(args)
+}
+
+func (a *App) printUsage() {
+	fmt.Fprint(a.opts.Stderr, strings.TrimSpace(`
+desktop-agent — local desktop automation CLI
+
+Usage:
+  agent <command> [flags]
+
+Commands:
+  serve                 Start HTTP / WebSocket / gRPC servers
+  windows list          List top-level windows
+  windows get <id>      Get window info
+  windows focus <id>    Focus / select a window
+  windows lock <id>     Lock a window as control target
+  windows unlock        Unlock current target
+  windows locked        Show locked window
+  screen displays       List displays
+  screen capture        Capture display / window / rect (--display|--window|--rect)
+  mouse position        Print cursor position
+  mouse move            Move cursor (--x --y)
+  mouse click           Click (--button --double [--x --y])
+  mouse scroll          Scroll (--dx --dy)
+  keyboard tap <key>    Tap a key ([--mod ctrl,shift])
+  keyboard type <text>  Type text
+  version               Print version
+  help                  Show this help
+
+Global flags:
+  --json                Emit machine-readable JSON for query commands
+
+Examples:
+  agent windows list --json
+  agent windows focus win:1
+  agent screen capture --display 0 -o desktop.png
+  agent screen capture --window win:1 -o window.png
+  agent mouse move --x 100 --y 200
+  agent keyboard type "hello"
+`) + "\n")
+}
+
+func stripGlobalFlags(args []string, opts *Options) []string {
+	out := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--json":
+			opts.JSON = true
+		case "--quiet":
+			opts.CaptureQuiet = true
+		default:
+			out = append(out, args[i])
+		}
+	}
+	return out
+}
+
+func (a *App) withDriver(fn func(context.Context, driver.Driver) error) int {
+	drv := a.opts.NewDriver()
+	defer func() { _ = drv.Close() }()
+	ctx := context.Background()
+	if err := fn(ctx, drv); err != nil {
+		return a.fail(err)
+	}
+	return ExitOK
+}
+
+func (a *App) fail(err error) int {
+	if err == nil {
+		return ExitOK
+	}
+	fmt.Fprintf(a.opts.Stderr, "error: %v\n", err)
+	switch {
+	case errors.Is(err, driver.ErrUnsupported):
+		return ExitUnavailable
+	case errors.Is(err, errUsage):
+		return ExitUsage
+	default:
+		return ExitFailed
+	}
+}
+
+var errUsage = errors.New("usage")
