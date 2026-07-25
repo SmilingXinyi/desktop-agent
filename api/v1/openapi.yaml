@@ -14,10 +14,65 @@ paths:
           description: OK
   /api/v1/windows:
     get:
-      summary: List windows
+      summary: List top-level windows
+      parameters:
+        - in: query
+          name: contains
+          schema: { type: string }
+          description: Case-insensitive substring match on title or owner
+        - in: query
+          name: title
+          schema: { type: string }
+          description: Exact window title
+        - in: query
+          name: owner
+          schema: { type: string }
+          description: Exact owner/app name
+        - in: query
+          name: pid
+          schema: { type: integer }
+          description: Process id
       responses:
         "200":
           description: Window list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count: { type: integer }
+                  windows:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        title: { type: string }
+                        owner: { type: string }
+                        pid: { type: integer }
+                        bounds:
+                          type: object
+                          properties:
+                            x: { type: integer }
+                            y: { type: integer }
+                            width: { type: integer }
+                            height: { type: integer }
+                        focused: { type: boolean }
+                        visible: { type: boolean }
+                        on_screen: { type: boolean }
+  /api/v1/windows/{id}:
+    get:
+      summary: Get a window by id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Window info
+        "404":
+          description: Not found
   /api/v1/windows/{id}/focus:
     post:
       summary: Focus a window

@@ -109,7 +109,7 @@ Usage:
 Commands:
   inspect               Full-pipeline inspection (alias: doctor, check)
   serve                 Start HTTP / WebSocket / gRPC servers
-  windows list          List top-level windows
+  windows list          List top-level windows ([--contains] [--title] [--owner] [--pid])
   windows get <id>      Get window info
   windows focus <id>    Focus / select a window
   windows lock <id>     Lock a window as control target
@@ -133,6 +133,7 @@ Global flags:
 Examples:
   agent inspect --out ./inspect-out
   agent windows list --json
+  agent windows list --contains chrome
   agent windows focus win:1
   agent screen capture --display 0 -o desktop.png
   agent screen capture --window win:1 -o window.png

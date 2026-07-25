@@ -27,6 +27,13 @@ func (d *linuxDriver) Close() error     { return nil }
 
 func (d *linuxDriver) ListWindows(ctx context.Context) ([]Window, error) {
 	_ = ctx
+	if list, err := listWindowsX11(); err == nil && len(list) > 0 {
+		return list, nil
+	}
+	return listWindowsByProcess()
+}
+
+func listWindowsByProcess() ([]Window, error) {
 	procs, err := robotgo.Process()
 	if err != nil {
 		return nil, err
@@ -63,30 +70,39 @@ func (d *linuxDriver) ListWindows(ctx context.Context) ([]Window, error) {
 }
 
 func (d *linuxDriver) GetWindow(ctx context.Context, id WindowID) (*Window, error) {
-	pid, err := parsePID(id)
-	if err != nil {
-		return nil, err
-	}
 	list, err := d.ListWindows(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for i := range list {
-		if list[i].PID == pid {
+		if list[i].ID == id {
 			w := list[i]
 			return &w, nil
+		}
+	}
+	// Allow looking up by pid: when list uses xid: ids.
+	if pid, err := parsePID(id); err == nil {
+		for i := range list {
+			if list[i].PID == pid {
+				w := list[i]
+				return &w, nil
+			}
 		}
 	}
 	return nil, ErrNotFound
 }
 
 func (d *linuxDriver) FocusWindow(ctx context.Context, id WindowID) error {
-	_ = ctx
-	pid, err := parsePID(id)
+	if xid, err := parseXID(id); err == nil {
+		if err := focusWindowX11(xid); err == nil {
+			return nil
+		}
+	}
+	w, err := d.GetWindow(ctx, id)
 	if err != nil {
 		return err
 	}
-	return d.ops.focusPID(pid)
+	return d.ops.focusPID(w.PID)
 }
 
 func (d *linuxDriver) LockWindow(ctx context.Context, id WindowID) error {
@@ -166,6 +182,8 @@ func parsePID(id WindowID) (int, error) {
 	s := string(id)
 	if strings.HasPrefix(s, "pid:") {
 		s = strings.TrimPrefix(s, "pid:")
+	} else if strings.HasPrefix(s, "xid:") {
+		return 0, ErrInvalidArgument
 	}
 	n, err := strconv.Atoi(s)
 	if err != nil || n <= 0 {

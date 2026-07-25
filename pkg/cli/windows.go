@@ -2,30 +2,26 @@ package cli
 
 import (
 	"context"
+	"flag"
 	"fmt"
 
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
 )
 
 func (a *App) cmdWindows(args []string) int {
+	// `agent windows` with no subcommand defaults to list.
 	if len(args) == 0 {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent windows <list|get|focus|lock|unlock|locked> ...")
-		return ExitUsage
+		args = []string{"list"}
 	}
 	sub, rest := args[0], args[1:]
+	// Treat unknown first tokens that look like flags as list filters.
+	if len(sub) > 0 && sub[0] == '-' {
+		rest = args
+		sub = "list"
+	}
 	switch sub {
 	case "list", "ls":
-		return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
-			list, err := drv.ListWindows(ctx)
-			if err != nil {
-				return err
-			}
-			if a.opts.JSON {
-				return writeJSON(a.opts.Stdout, map[string]any{"windows": list})
-			}
-			writeWindowsTable(a.opts.Stdout, list)
-			return nil
-		})
+		return a.cmdWindowsList(rest)
 	case "get", "info":
 		if len(rest) < 1 {
 			fmt.Fprintln(a.opts.Stderr, "usage: agent windows get <id>")
@@ -100,4 +96,41 @@ func (a *App) cmdWindows(args []string) int {
 		fmt.Fprintf(a.opts.Stderr, "unknown windows subcommand %q\n", sub)
 		return ExitUsage
 	}
+}
+
+func (a *App) cmdWindowsList(args []string) int {
+	fs := flag.NewFlagSet("windows list", flag.ContinueOnError)
+	fs.SetOutput(a.opts.Stderr)
+	contains := fs.String("contains", "", "case-insensitive substring match on title or owner")
+	title := fs.String("title", "", "exact title match")
+	owner := fs.String("owner", "", "exact owner/app match")
+	pid := fs.Int("pid", 0, "filter by process id")
+	if err := fs.Parse(args); err != nil {
+		return ExitUsage
+	}
+	filter := driver.WindowFilter{
+		Contains:   *contains,
+		TitleExact: *title,
+		OwnerExact: *owner,
+		PID:        *pid,
+	}
+	return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
+		list, err := drv.ListWindows(ctx)
+		if err != nil {
+			return err
+		}
+		list = driver.FilterWindows(list, filter)
+		if a.opts.JSON {
+			return writeJSON(a.opts.Stdout, map[string]any{
+				"count":   len(list),
+				"windows": list,
+			})
+		}
+		if len(list) == 0 {
+			fmt.Fprintln(a.opts.Stdout, "(no windows)")
+			return nil
+		}
+		writeWindowsTable(a.opts.Stdout, list)
+		return nil
+	})
 }

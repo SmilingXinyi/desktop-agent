@@ -34,9 +34,15 @@ First commands
   ./agent help
   ./agent inspect
   ./agent windows list --json
+  ./agent windows list --contains chrome
   ./agent screen capture --display 0 -o desktop.png
   ./agent mouse move --x 100 --y 200
   ./agent serve --config config.example.yaml
+
+  # HTTP
+  curl -s http://127.0.0.1:8080/api/v1/windows | jq .
+  curl -s 'http://127.0.0.1:8080/api/v1/windows?contains=chrome' | jq .
+
 
 Windows users: run `agent.exe` from PowerShell or cmd in this folder.
 

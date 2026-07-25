@@ -94,13 +94,19 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 ./bin/agent inspect
 ./bin/agent inspect --out ./inspect-out
 
-# 窗口
+# 窗口列表（可筛选）
 ./bin/agent windows list --json
+./bin/agent windows list --contains chrome
+./bin/agent windows list --title "Editor" --owner code
 ./bin/agent windows get <id> --json          # 窗口信息
 ./bin/agent windows focus <id>               # 选择/聚焦
 ./bin/agent windows lock <id>
 ./bin/agent windows locked
 ./bin/agent windows unlock
+
+# HTTP 获取窗口列表
+# GET /api/v1/windows
+# GET /api/v1/windows?contains=chrome
 
 # 截图
 ./bin/agent screen displays --json

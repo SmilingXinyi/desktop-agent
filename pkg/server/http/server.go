@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"image/png"
@@ -131,7 +132,23 @@ func (s *Server) handleListWindows(w http.ResponseWriter, r *http.Request) {
 		writeDriverErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"windows": list})
+	q := r.URL.Query()
+	filter := driver.WindowFilter{
+		Contains:   q.Get("contains"),
+		TitleExact: q.Get("title"),
+		OwnerExact: q.Get("owner"),
+	}
+	if pidStr := q.Get("pid"); pidStr != "" {
+		var pid int
+		if _, err := fmt.Sscanf(pidStr, "%d", &pid); err == nil {
+			filter.PID = pid
+		}
+	}
+	list = driver.FilterWindows(list, filter)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"count":   len(list),
+		"windows": list,
+	})
 }
 
 func (s *Server) handleGetWindow(w http.ResponseWriter, r *http.Request) {

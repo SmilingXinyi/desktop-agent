@@ -56,14 +56,34 @@ func TestCLI_WindowsListGetFocusLock(t *testing.T) {
 		t.Fatalf("list exit=%d stderr=%s", code, stderr.String())
 	}
 	var listed struct {
+		Count   int             `json:"count"`
 		Windows []driver.Window `json:"windows"`
 	}
 	if err := json.Unmarshal(stdout.Bytes(), &listed); err != nil {
 		t.Fatal(err)
 	}
-	if len(listed.Windows) != 2 {
-		t.Fatalf("want 2 windows, got %d", len(listed.Windows))
+	if listed.Count != 2 || len(listed.Windows) != 2 {
+		t.Fatalf("want 2 windows, got count=%d len=%d", listed.Count, len(listed.Windows))
 	}
+
+	// filtered list
+	stdout.Reset()
+	if code := app.Run([]string{"windows", "list", "--json", "--contains", "edit"}); code != cli.ExitOK {
+		t.Fatalf("filtered list exit=%d stderr=%s", code, stderr.String())
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &listed); err != nil {
+		t.Fatal(err)
+	}
+	if listed.Count != 1 || listed.Windows[0].Title != "Editor" {
+		t.Fatalf("filtered list: %+v", listed)
+	}
+
+	// default subcommand is list
+	stdout.Reset()
+	if code := app.Run([]string{"windows", "--json"}); code != cli.ExitOK {
+		t.Fatalf("default list exit=%d stderr=%s", code, stderr.String())
+	}
+
 
 	// get info
 	stdout.Reset()
