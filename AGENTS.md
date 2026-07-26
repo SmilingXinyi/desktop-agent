@@ -152,14 +152,15 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 | Workflow | 触发 | 作用 |
 |----------|------|------|
 | `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成） |
-| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 在各 OS runner 构建发布包，打包 zip/tar.gz + checksums，创建 GitHub Release |
+| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release），打包 zip/tar.gz + checksums，创建 GitHub Release |
 
 发布示例：
 
 ```bash
 git tag v0.1.0
 git push origin v0.1.0
-# → release workflow 产出 agent-<os>-<arch>-v0.1.0.{zip|tar.gz} 与 checksums.txt
+# → release workflow 产出 Windows/macOS 包：agent-<os>-<arch>-v0.1.0.{zip|tar.gz} 与 checksums.txt
+#    （不含 Linux；Linux 仅为仓库内备用实现）
 ```
 
 本地打包：
