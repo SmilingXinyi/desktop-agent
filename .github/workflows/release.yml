@@ -15,8 +15,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  # Isolate by commit so a stuck tag run (e.g. starved macos-13) cannot block a re-tag.
+  group: release-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: true
 
 jobs:
   build:
