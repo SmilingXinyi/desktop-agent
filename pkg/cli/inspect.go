@@ -91,7 +91,7 @@ func runInspect(ctx context.Context, drv driver.Driver, outDir string) inspectRe
 			"Build locally: CGO_ENABLED=1 go build -o bin/agent ./cmd/agent",
 			"macOS: enable Accessibility + Screen Recording for the binary in System Settings → Privacy & Security.",
 			"Windows: run a normal desktop session; elevated apps may require Administrator.",
-			"GitHub Actions: push/PR always runs the full integration job matrix; the workflow_dispatch toggle only affects manual runs.",
+			"GitHub Actions: push/PR always runs Windows/macOS integration; Ubuntu is unit/stub-only. The workflow_dispatch toggle only affects manual runs.",
 		},
 	}
 
