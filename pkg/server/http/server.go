@@ -214,20 +214,22 @@ func (s *Server) handleListDisplays(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleScreenScale(w http.ResponseWriter, r *http.Request) {
 	info := dpi.DefaultInfo()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"factor":   info.Factor,
-		"dpi":      info.DPI,
-		"coords":   info.Coords,
-		"platform": s.drv.Platform(),
+		"factor":    info.Factor,
+		"dpi":       info.DPI,
+		"coords":    info.Coords,
+		"awareness": info.Awareness,
+		"dpi_aware": info.Aware,
+		"platform":  s.drv.Platform(),
 	})
 }
 
 type captureBody struct {
-	Mode         string           `json:"mode"`
-	DisplayIndex int              `json:"display_index"`
-	Rect         *driver.Rect     `json:"rect"`
-	WindowID     driver.WindowID  `json:"window_id"`
-	Format       string           `json:"format"`
-	Quality      int              `json:"quality"`
+	Mode         string          `json:"mode"`
+	DisplayIndex int             `json:"display_index"`
+	Rect         *driver.Rect    `json:"rect"`
+	WindowID     driver.WindowID `json:"window_id"`
+	Format       string          `json:"format"`
+	Quality      int             `json:"quality"`
 }
 
 func (s *Server) handleCapture(w http.ResponseWriter, r *http.Request) {
@@ -381,8 +383,8 @@ func (s *Server) handleMouseScroll(w http.ResponseWriter, r *http.Request) {
 }
 
 type tapBody struct {
-	Key        string   `json:"key"`
-	Modifiers  []string `json:"modifiers"`
+	Key       string   `json:"key"`
+	Modifiers []string `json:"modifiers"`
 }
 
 func (s *Server) handleKeyTap(w http.ResponseWriter, r *http.Request) {
