@@ -18,6 +18,7 @@ import (
 
 	"github.com/SmilingXinyi/desktop-agent/config"
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/utils/dpi"
 	"github.com/SmilingXinyi/desktop-agent/pkg/utils/permission"
 )
 
@@ -89,6 +90,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/v1/windows/unlock", s.handleUnlockWindow)
 	s.mux.HandleFunc("GET /api/v1/windows/locked", s.handleLockedWindow)
 	s.mux.HandleFunc("GET /api/v1/screen/displays", s.handleListDisplays)
+	s.mux.HandleFunc("GET /api/v1/screen/scale", s.handleScreenScale)
 	s.mux.HandleFunc("POST /api/v1/screen/capture", s.handleCapture)
 	s.mux.HandleFunc("GET /api/v1/mouse/position", s.handleMousePosition)
 	s.mux.HandleFunc("POST /api/v1/mouse/move", s.handleMouseMove)
@@ -202,7 +204,21 @@ func (s *Server) handleListDisplays(w http.ResponseWriter, r *http.Request) {
 		writeDriverErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"displays": list})
+	scale := dpi.DefaultInfo()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"displays": list,
+		"scale":    scale,
+	})
+}
+
+func (s *Server) handleScreenScale(w http.ResponseWriter, r *http.Request) {
+	info := dpi.DefaultInfo()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"factor":   info.Factor,
+		"dpi":      info.DPI,
+		"coords":   info.Coords,
+		"platform": s.drv.Platform(),
+	})
 }
 
 type captureBody struct {

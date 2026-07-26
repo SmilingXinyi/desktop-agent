@@ -4,7 +4,7 @@
 //
 //	agent serve
 //	agent windows list|get|focus|lock|unlock|locked
-//	agent screen displays|capture
+//	agent screen displays|scale|capture
 //	agent mouse position|move|click|scroll
 //	agent keyboard tap|type
 package cli
@@ -115,7 +115,8 @@ Commands:
   windows lock <id>     Lock a window as control target
   windows unlock        Unlock current target
   windows locked        Show locked window
-  screen displays       List displays
+  screen displays       List displays (includes desktop scale)
+  screen scale          Show desktop DPI / scale factor
   screen capture        Capture display / window / rect (--display|--window|--rect)
   mouse position        Print cursor position
   mouse move            Move cursor (--x --y)

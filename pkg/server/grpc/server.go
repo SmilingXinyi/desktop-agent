@@ -14,6 +14,7 @@ import (
 	agentv1 "github.com/SmilingXinyi/desktop-agent/api/v1"
 	"github.com/SmilingXinyi/desktop-agent/config"
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/utils/dpi"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -101,6 +102,16 @@ func (s *Server) ListDisplays(ctx context.Context, _ *agentv1.ListDisplaysReques
 		})
 	}
 	return out, nil
+}
+
+func (s *Server) GetScale(context.Context, *agentv1.GetScaleRequest) (*agentv1.GetScaleResponse, error) {
+	info := dpi.DefaultInfo()
+	return &agentv1.GetScaleResponse{
+		Factor:   info.Factor,
+		Dpi:      info.DPI,
+		Coords:   info.Coords,
+		Platform: s.drv.Platform(),
+	}, nil
 }
 
 func (s *Server) Capture(ctx context.Context, req *agentv1.CaptureRequest) (*agentv1.CaptureResponse, error) {

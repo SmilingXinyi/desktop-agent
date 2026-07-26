@@ -72,7 +72,8 @@ desktop-agent/
 | POST | `/api/v1/windows/{id}/focus` | 聚焦/选择窗口 |
 | POST | `/api/v1/windows/{id}/lock` | 锁定窗口 |
 | POST | `/api/v1/windows/unlock` | 解除锁定 |
-| GET | `/api/v1/screen/displays` | 显示器列表 |
+| GET | `/api/v1/screen/displays` | 显示器列表（附带 scale） |
+| GET | `/api/v1/screen/scale` | 桌面缩放 / DPI（`factor`、`dpi`；坐标为物理像素） |
 | POST | `/api/v1/screen/capture` | 截图（display / rect / window） |
 | POST | `/api/v1/mouse/move` | 移动鼠标 |
 | POST | `/api/v1/mouse/click` | 点击 |
@@ -110,7 +111,9 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 
 # 截图
 ./bin/agent screen displays --json
+./bin/agent screen scale --json                          # 桌面缩放 factor / dpi
 ./bin/agent screen capture --display 0 -o desktop.png    # 整个桌面
+
 ./bin/agent screen capture --window <id> -o window.png   # 窗口截图
 ./bin/agent screen capture --rect 0,0,800,600 -o rect.png
 

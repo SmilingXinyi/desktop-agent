@@ -25,6 +25,7 @@ const (
 	Agent_LockWindow_FullMethodName   = "/desktopagent.v1.Agent/LockWindow"
 	Agent_UnlockWindow_FullMethodName = "/desktopagent.v1.Agent/UnlockWindow"
 	Agent_ListDisplays_FullMethodName = "/desktopagent.v1.Agent/ListDisplays"
+	Agent_GetScale_FullMethodName     = "/desktopagent.v1.Agent/GetScale"
 	Agent_Capture_FullMethodName      = "/desktopagent.v1.Agent/Capture"
 	Agent_MouseMove_FullMethodName    = "/desktopagent.v1.Agent/MouseMove"
 	Agent_MouseClick_FullMethodName   = "/desktopagent.v1.Agent/MouseClick"
@@ -43,6 +44,7 @@ type AgentClient interface {
 	LockWindow(ctx context.Context, in *WindowIdRequest, opts ...grpc.CallOption) (*Ack, error)
 	UnlockWindow(ctx context.Context, in *UnlockWindowRequest, opts ...grpc.CallOption) (*Ack, error)
 	ListDisplays(ctx context.Context, in *ListDisplaysRequest, opts ...grpc.CallOption) (*ListDisplaysResponse, error)
+	GetScale(ctx context.Context, in *GetScaleRequest, opts ...grpc.CallOption) (*GetScaleResponse, error)
 	Capture(ctx context.Context, in *CaptureRequest, opts ...grpc.CallOption) (*CaptureResponse, error)
 	MouseMove(ctx context.Context, in *MouseMoveRequest, opts ...grpc.CallOption) (*Ack, error)
 	MouseClick(ctx context.Context, in *MouseClickRequest, opts ...grpc.CallOption) (*Ack, error)
@@ -119,6 +121,16 @@ func (c *agentClient) ListDisplays(ctx context.Context, in *ListDisplaysRequest,
 	return out, nil
 }
 
+func (c *agentClient) GetScale(ctx context.Context, in *GetScaleRequest, opts ...grpc.CallOption) (*GetScaleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetScaleResponse)
+	err := c.cc.Invoke(ctx, Agent_GetScale_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentClient) Capture(ctx context.Context, in *CaptureRequest, opts ...grpc.CallOption) (*CaptureResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CaptureResponse)
@@ -189,6 +201,7 @@ type AgentServer interface {
 	LockWindow(context.Context, *WindowIdRequest) (*Ack, error)
 	UnlockWindow(context.Context, *UnlockWindowRequest) (*Ack, error)
 	ListDisplays(context.Context, *ListDisplaysRequest) (*ListDisplaysResponse, error)
+	GetScale(context.Context, *GetScaleRequest) (*GetScaleResponse, error)
 	Capture(context.Context, *CaptureRequest) (*CaptureResponse, error)
 	MouseMove(context.Context, *MouseMoveRequest) (*Ack, error)
 	MouseClick(context.Context, *MouseClickRequest) (*Ack, error)
@@ -222,6 +235,9 @@ func (UnimplementedAgentServer) UnlockWindow(context.Context, *UnlockWindowReque
 }
 func (UnimplementedAgentServer) ListDisplays(context.Context, *ListDisplaysRequest) (*ListDisplaysResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDisplays not implemented")
+}
+func (UnimplementedAgentServer) GetScale(context.Context, *GetScaleRequest) (*GetScaleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetScale not implemented")
 }
 func (UnimplementedAgentServer) Capture(context.Context, *CaptureRequest) (*CaptureResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Capture not implemented")
@@ -370,6 +386,24 @@ func _Agent_ListDisplays_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Agent_GetScale_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetScaleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServer).GetScale(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agent_GetScale_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServer).GetScale(ctx, req.(*GetScaleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Agent_Capture_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CaptureRequest)
 	if err := dec(in); err != nil {
@@ -508,6 +542,10 @@ var Agent_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListDisplays",
 			Handler:    _Agent_ListDisplays_Handler,
+		},
+		{
+			MethodName: "GetScale",
+			Handler:    _Agent_GetScale_Handler,
 		},
 		{
 			MethodName: "Capture",

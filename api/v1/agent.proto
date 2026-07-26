@@ -11,6 +11,7 @@ service Agent {
   rpc LockWindow(WindowIdRequest) returns (Ack);
   rpc UnlockWindow(UnlockWindowRequest) returns (Ack);
   rpc ListDisplays(ListDisplaysRequest) returns (ListDisplaysResponse);
+  rpc GetScale(GetScaleRequest) returns (GetScaleResponse);
   rpc Capture(CaptureRequest) returns (CaptureResponse);
   rpc MouseMove(MouseMoveRequest) returns (Ack);
   rpc MouseClick(MouseClickRequest) returns (Ack);
@@ -67,6 +68,17 @@ message Display {
 message ListDisplaysRequest {}
 message ListDisplaysResponse {
   repeated Display displays = 1;
+}
+
+message GetScaleRequest {}
+message GetScaleResponse {
+  // Physical = Logical * factor (primary display, best-effort).
+  double factor = 1;
+  // Effective DPI at a 96 DPI baseline (factor * 96).
+  double dpi = 2;
+  // Coordinate space used by window bounds and mouse APIs ("physical").
+  string coords = 3;
+  string platform = 4;
 }
 
 message CaptureRequest {

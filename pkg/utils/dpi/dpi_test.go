@@ -2,6 +2,20 @@ package dpi
 
 import "testing"
 
+func TestDefaultInfo(t *testing.T) {
+	info := DefaultInfo()
+	if info.Factor <= 0 {
+		t.Fatalf("factor=%v", info.Factor)
+	}
+	if info.Coords != "physical" {
+		t.Fatalf("coords=%q", info.Coords)
+	}
+	wantDPI := info.Factor * 96
+	if info.DPI != wantDPI {
+		t.Fatalf("dpi=%v want %v", info.DPI, wantDPI)
+	}
+}
+
 func TestScaleConversion(t *testing.T) {
 	s := Scale{Factor: 2}
 	x, y := s.ToPhysical(10, 20)

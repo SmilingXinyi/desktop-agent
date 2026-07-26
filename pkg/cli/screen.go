@@ -13,11 +13,12 @@ import (
 	"strings"
 
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/utils/dpi"
 )
 
 func (a *App) cmdScreen(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent screen <displays|capture> ...")
+		fmt.Fprintln(a.opts.Stderr, "usage: agent screen <displays|scale|capture> ...")
 		return ExitUsage
 	}
 	sub, rest := args[0], args[1:]
@@ -28,12 +29,29 @@ func (a *App) cmdScreen(args []string) int {
 			if err != nil {
 				return err
 			}
+			scale := dpi.DefaultInfo()
 			if a.opts.JSON {
-				return writeJSON(a.opts.Stdout, map[string]any{"displays": list})
+				return writeJSON(a.opts.Stdout, map[string]any{"displays": list, "scale": scale})
 			}
 			writeDisplaysTable(a.opts.Stdout, list)
+			fmt.Fprintf(a.opts.Stdout, "scale: factor=%.2f dpi=%.0f (%s coords)\n", scale.Factor, scale.DPI, scale.Coords)
 			return nil
 		})
+	case "scale", "dpi":
+		info := dpi.DefaultInfo()
+		if a.opts.JSON {
+			if err := writeJSON(a.opts.Stdout, map[string]any{
+				"factor": info.Factor,
+				"dpi":    info.DPI,
+				"coords": info.Coords,
+			}); err != nil {
+				fmt.Fprintln(a.opts.Stderr, err)
+				return ExitFailed
+			}
+			return ExitOK
+		}
+		fmt.Fprintf(a.opts.Stdout, "factor=%.2f dpi=%.0f coords=%s\n", info.Factor, info.DPI, info.Coords)
+		return ExitOK
 	case "capture", "shot":
 		return a.cmdScreenCapture(rest)
 	default:

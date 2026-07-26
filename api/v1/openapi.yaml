@@ -108,7 +108,50 @@ paths:
       summary: List displays
       responses:
         "200":
-          description: Display list
+          description: Display list plus desktop scale
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  displays:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        index: { type: integer }
+                        bounds:
+                          type: object
+                          properties:
+                            x: { type: integer }
+                            y: { type: integer }
+                            width: { type: integer }
+                            height: { type: integer }
+                        primary: { type: boolean }
+                  scale:
+                    $ref: '#/components/schemas/Scale'
+  /api/v1/screen/scale:
+    get:
+      summary: Get desktop DPI / scale factor
+      description: >
+        Returns the primary-display scale. Window bounds and mouse coordinates
+        use physical pixels (physical = logical * factor).
+      responses:
+        "200":
+          description: Scale info
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Scale'
+                  - type: object
+                    properties:
+                      platform: { type: string }
+              example:
+                factor: 1.5
+                dpi: 144
+                coords: physical
+                platform: windows
   /api/v1/screen/capture:
     post:
       summary: Capture screen, rect, or window
@@ -312,3 +355,21 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean }
+
+components:
+  schemas:
+    Scale:
+      type: object
+      properties:
+        factor:
+          type: number
+          format: double
+          description: physical_px = logical_px * factor
+        dpi:
+          type: number
+          format: double
+          description: Effective DPI at 96 baseline (factor * 96)
+        coords:
+          type: string
+          description: Coordinate space for bounds/mouse APIs
+          enum: [physical]

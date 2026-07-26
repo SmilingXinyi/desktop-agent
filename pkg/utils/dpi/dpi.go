@@ -7,10 +7,29 @@ type Scale struct {
 	Factor float64
 }
 
+// Info is the API-facing view of the current desktop scale.
+// Factor is primary: physical_px = logical_px * Factor.
+// DPI is the effective DPI assuming a 96 DPI baseline (Factor * 96).
+type Info struct {
+	Factor float64 `json:"factor"`
+	DPI    float64 `json:"dpi"`
+	Coords string  `json:"coords"`
+}
+
 // Default returns a best-effort scale for the current platform.
 // Platform-specific files refine this value.
 func Default() Scale {
 	return platformScale()
+}
+
+// DefaultInfo returns scale metadata for HTTP/CLI consumers.
+func DefaultInfo() Info {
+	f := Default().factor()
+	return Info{
+		Factor: f,
+		DPI:    f * 96,
+		Coords: "physical",
+	}
 }
 
 // ToPhysical converts logical coordinates to physical pixels.
