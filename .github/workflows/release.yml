@@ -35,7 +35,8 @@ jobs:
           - os: windows-latest
             goos: windows
             goarch: amd64
-          - os: macos-13
+          # macos-14 (arm64) can CGO-cross-compile darwin/amd64; macos-13 runners are often starved.
+          - os: macos-14
             goos: darwin
             goarch: amd64
           - os: macos-latest
