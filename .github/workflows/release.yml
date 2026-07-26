@@ -26,13 +26,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            goos: linux
-            goarch: amd64
-          - os: ubuntu-latest
-            goos: linux
-            goarch: arm64
-            cgo: "0" # cross CGO not available; ship nocgo/stub linux/arm64
+          # Desktop-control release targets: Windows + macOS only.
+          # Linux remains in-tree as a best-effort driver, not a shipped package.
           - os: windows-latest
             goos: windows
             goarch: amd64
@@ -58,13 +53,6 @@ jobs:
           go-version: "1.25.x"
           cache: true
 
-      - name: Install Linux desktop build deps
-        if: runner.os == 'Linux' && env.CGO_ENABLED == '1'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            gcc libx11-dev libxtst-dev xorg-dev libpng-dev
-
       - name: Install Windows C toolchain
         if: runner.os == 'Windows'
         shell: bash
@@ -75,12 +63,6 @@ jobs:
       - name: Build
         shell: bash
         run: bash build/build.sh
-
-      - name: Rename linux/arm64 stub artifact
-        if: matrix.goos == 'linux' && matrix.goarch == 'arm64' && env.CGO_ENABLED == '0'
-        shell: bash
-        run: |
-          mv "bin/agent-linux-arm64" "bin/agent-linux-arm64-nocgo"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

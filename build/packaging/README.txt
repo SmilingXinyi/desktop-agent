@@ -3,6 +3,9 @@ desktop-agent — quick start
 
 What is in this package
 -----------------------
+  Official release packages ship for Windows and macOS only.
+  Linux desktop control remains best-effort in-tree (not released).
+
   agent[.exe]              CLI + local automation runtime
   config.example.yaml      Example server config
   LICENSE                  Apache-2.0
