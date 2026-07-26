@@ -15,7 +15,8 @@ WRONG:
   - Running a "*-nocgo" / stub build and expecting window control,
     screenshots, mouse, or keyboard to work.
   - Thinking the GitHub Actions manual toggle is required to enable
-    integration on every push/PR (push/PR already run the full matrix).
+    integration on every push/PR (push/PR already run Windows/macOS
+    integration; Ubuntu is unit/stub-only).
 
 RIGHT:
   1) Use this native package for your OS/arch (file name has NO "-nocgo").
