@@ -4,9 +4,14 @@ import (
 	"os"
 
 	"github.com/SmilingXinyi/desktop-agent/pkg/cli"
+	"github.com/SmilingXinyi/desktop-agent/pkg/utils/dpi"
 )
 
 func main() {
+	// Windows: enable Per-Monitor DPI awareness before any desktop APIs.
+	// Without this, scale APIs commonly report factor=1 (96 DPI) on scaled displays.
+	dpi.Enable()
+
 	// Allow `agent` with no args / legacy bare flags to show help.
 	// Prefer explicit subcommands: serve, windows, screen, mouse, keyboard.
 	args := os.Args[1:]

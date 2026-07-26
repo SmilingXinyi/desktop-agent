@@ -19,7 +19,8 @@
 | 窗口枚举（HWND / AX） | 平台原生 API（Win32 / CoreGraphics） | **补充**：进程列表不等于窗口列表；Windows 用 `EnumWindows`，macOS 用 `CGWindowList` |
 | 坐标缩放 | 自研 `pkg/utils/dpi` | **必须**：高 DPI 下逻辑坐标与物理像素不一致 |
 
-> 构建需要 **CGO**（robotgo / screenshot 均依赖系统库）。Windows 需 mingw；macOS 需 Xcode CLT；Linux 备用路径需 X11 开发库。
+> 构建需要 **CGO**（robotgo / screenshot 均依赖系统库）。Windows 需 mingw；macOS 需 Xcode CLT；Linux 备用路径需 X11 开发库。  
+> Windows 进程会在启动时调用 `SetProcessDpiAwarenessContext(PerMonitorV2)`；未启用 DPI 感知时，`/api/v1/screen/scale` 常错误返回 `factor: 1`。
 
 ## 目录结构
 
@@ -73,7 +74,7 @@ desktop-agent/
 | POST | `/api/v1/windows/{id}/lock` | 锁定窗口 |
 | POST | `/api/v1/windows/unlock` | 解除锁定 |
 | GET | `/api/v1/screen/displays` | 显示器列表（附带 scale） |
-| GET | `/api/v1/screen/scale` | 桌面缩放 / DPI（`factor`、`dpi`；坐标为物理像素） |
+| GET | `/api/v1/screen/scale` | 桌面缩放 / DPI（`factor`、`dpi`、`awareness`；坐标为物理像素） |
 | POST | `/api/v1/screen/capture` | 截图（display / rect / window） |
 | POST | `/api/v1/mouse/move` | 移动鼠标 |
 | POST | `/api/v1/mouse/click` | 点击 |

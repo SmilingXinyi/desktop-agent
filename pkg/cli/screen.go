@@ -41,16 +41,19 @@ func (a *App) cmdScreen(args []string) int {
 		info := dpi.DefaultInfo()
 		if a.opts.JSON {
 			if err := writeJSON(a.opts.Stdout, map[string]any{
-				"factor": info.Factor,
-				"dpi":    info.DPI,
-				"coords": info.Coords,
+				"factor":    info.Factor,
+				"dpi":       info.DPI,
+				"coords":    info.Coords,
+				"awareness": info.Awareness,
+				"dpi_aware": info.Aware,
 			}); err != nil {
 				fmt.Fprintln(a.opts.Stderr, err)
 				return ExitFailed
 			}
 			return ExitOK
 		}
-		fmt.Fprintf(a.opts.Stdout, "factor=%.2f dpi=%.0f coords=%s\n", info.Factor, info.DPI, info.Coords)
+		fmt.Fprintf(a.opts.Stdout, "factor=%.2f dpi=%.0f coords=%s awareness=%s dpi_aware=%v\n",
+			info.Factor, info.DPI, info.Coords, info.Awareness, info.Aware)
 		return ExitOK
 	case "capture", "shot":
 		return a.cmdScreenCapture(rest)

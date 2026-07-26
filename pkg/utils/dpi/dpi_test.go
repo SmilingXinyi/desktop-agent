@@ -3,6 +3,7 @@ package dpi
 import "testing"
 
 func TestDefaultInfo(t *testing.T) {
+	Enable()
 	info := DefaultInfo()
 	if info.Factor <= 0 {
 		t.Fatalf("factor=%v", info.Factor)
@@ -13,6 +14,9 @@ func TestDefaultInfo(t *testing.T) {
 	wantDPI := info.Factor * 96
 	if info.DPI != wantDPI {
 		t.Fatalf("dpi=%v want %v", info.DPI, wantDPI)
+	}
+	if !info.Aware {
+		t.Fatalf("dpi_aware=false awareness=%q", info.Awareness)
 	}
 }
 

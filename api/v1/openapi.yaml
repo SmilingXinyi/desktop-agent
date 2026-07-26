@@ -151,6 +151,8 @@ paths:
                 factor: 1.5
                 dpi: 144
                 coords: physical
+                awareness: per_monitor_v2
+                dpi_aware: true
                 platform: windows
   /api/v1/screen/capture:
     post:
@@ -373,3 +375,9 @@ components:
           type: string
           description: Coordinate space for bounds/mouse APIs
           enum: [physical]
+        awareness:
+          type: string
+          description: Windows DPI awareness mode (per_monitor_v2, system, unaware, ...)
+        dpi_aware:
+          type: boolean
+          description: Whether the process is DPI-aware (required for correct factor on Windows)

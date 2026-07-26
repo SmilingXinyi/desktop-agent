@@ -21,10 +21,12 @@ func TestScreenScaleAPI(t *testing.T) {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	var body struct {
-		Factor   float64 `json:"factor"`
-		DPI      float64 `json:"dpi"`
-		Coords   string  `json:"coords"`
-		Platform string  `json:"platform"`
+		Factor    float64 `json:"factor"`
+		DPI       float64 `json:"dpi"`
+		Coords    string  `json:"coords"`
+		Awareness string  `json:"awareness"`
+		DPIAware  bool    `json:"dpi_aware"`
+		Platform  string  `json:"platform"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
@@ -40,5 +42,8 @@ func TestScreenScaleAPI(t *testing.T) {
 	}
 	if body.Platform == "" {
 		t.Fatal("platform empty")
+	}
+	if !body.DPIAware {
+		t.Fatalf("dpi_aware=false awareness=%q", body.Awareness)
 	}
 }

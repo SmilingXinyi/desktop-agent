@@ -11,24 +11,30 @@ type Scale struct {
 // Factor is primary: physical_px = logical_px * Factor.
 // DPI is the effective DPI assuming a 96 DPI baseline (Factor * 96).
 type Info struct {
-	Factor float64 `json:"factor"`
-	DPI    float64 `json:"dpi"`
-	Coords string  `json:"coords"`
+	Factor    float64 `json:"factor"`
+	DPI       float64 `json:"dpi"`
+	Coords    string  `json:"coords"`
+	Awareness string  `json:"awareness,omitempty"`
+	Aware     bool    `json:"dpi_aware"`
 }
 
 // Default returns a best-effort scale for the current platform.
 // Platform-specific files refine this value.
 func Default() Scale {
+	Enable()
 	return platformScale()
 }
 
 // DefaultInfo returns scale metadata for HTTP/CLI consumers.
 func DefaultInfo() Info {
+	Enable()
 	f := Default().factor()
 	return Info{
-		Factor: f,
-		DPI:    f * 96,
-		Coords: "physical",
+		Factor:    f,
+		DPI:       f * 96,
+		Coords:    "physical",
+		Awareness: Awareness(),
+		Aware:     Enabled(),
 	}
 }
 
