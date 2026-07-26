@@ -6,7 +6,7 @@ info:
 servers:
   - url: http://localhost:8080
 paths:
-  /api/v1/health:
+  /api/health:
     get:
       summary: Health check
       responses:
