@@ -80,7 +80,7 @@ func (s *Server) Start(ctx context.Context) error {
 }
 
 func (s *Server) routes() {
-	s.mux.HandleFunc("GET /api/v1/health", s.handleHealth)
+	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	s.mux.HandleFunc("GET /api/v1/permissions", s.handlePermissions)
 	s.mux.HandleFunc("GET /api/v1/windows", s.handleListWindows)
 	s.mux.HandleFunc("GET /api/v1/windows/{id}", s.handleGetWindow)
@@ -102,7 +102,7 @@ func (s *Server) routes() {
 func (s *Server) authMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := s.cfg.Security.Token
-		if token == "" || r.URL.Path == "/api/v1/health" {
+		if token == "" || r.URL.Path == "/api/health" {
 			next.ServeHTTP(w, r)
 			return
 		}

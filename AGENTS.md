@@ -67,7 +67,7 @@ desktop-agent/
 
 | Method | Path | 说明 |
 |--------|------|------|
-| GET | `/api/v1/health` | 健康检查 |
+| GET | `/api/health` | 健康检查 |
 | GET | `/api/v1/windows` | 窗口列表 |
 | POST | `/api/v1/windows/{id}/focus` | 聚焦/选择窗口 |
 | POST | `/api/v1/windows/{id}/lock` | 锁定窗口 |
