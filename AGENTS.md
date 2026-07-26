@@ -132,7 +132,7 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 | 错误理解 | 正确做法 |
 |----------|----------|
 | 使用 `CGO_ENABLED=0` / `*-nocgo` stub 包就能控制桌面 | 必须使用**原生 CGO 构建**（发布资产名不含 `-nocgo`） |
-| GitHub Actions 手动开关决定 push/PR 是否跑集成 | **push/PR 始终跑完整 integration 矩阵**；`workflow_dispatch` 开关只影响手动运行 |
+| GitHub Actions 手动开关决定 push/PR 是否跑集成 | **push/PR 始终跑 Windows/macOS integration**；`workflow_dispatch` 开关只影响手动运行；Ubuntu 仅 unit |
 | 不授权也能在 macOS 截屏/控键鼠 | 需在系统设置中授予 Accessibility + Screen Recording |
 
 发布包内附带 `README.txt`，解压后先执行 `./agent inspect`。
@@ -151,7 +151,7 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 
 | Workflow | 触发 | 作用 |
 |----------|------|------|
-| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**：`CGO_ENABLED=0` vet/test + 跨平台 stub 产物；**integration**：Ubuntu(Xvfb)/Windows/macOS 上跑 CGO 集成测试并构建原生二进制 |
+| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成） |
 | `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 在各 OS runner 构建发布包，打包 zip/tar.gz + checksums，创建 GitHub Release |
 
 发布示例：
