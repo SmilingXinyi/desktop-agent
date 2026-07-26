@@ -147,12 +147,37 @@ func TestCLI_ScreenDisplaysAndCapture(t *testing.T) {
 	}
 	var disp struct {
 		Displays []driver.Display `json:"displays"`
+		Scale    struct {
+			Factor float64 `json:"factor"`
+			DPI    float64 `json:"dpi"`
+			Coords string  `json:"coords"`
+		} `json:"scale"`
 	}
 	if err := json.Unmarshal(stdout.Bytes(), &disp); err != nil {
 		t.Fatal(err)
 	}
 	if len(disp.Displays) != 1 || disp.Displays[0].Bounds.Width != 1920 {
 		t.Fatalf("unexpected displays: %+v", disp.Displays)
+	}
+	if disp.Scale.Factor <= 0 || disp.Scale.Coords != "physical" {
+		t.Fatalf("unexpected scale: %+v", disp.Scale)
+	}
+
+	// desktop scale
+	stdout.Reset()
+	if code := app.Run([]string{"screen", "scale", "--json"}); code != cli.ExitOK {
+		t.Fatalf("scale exit=%d stderr=%s", code, stderr.String())
+	}
+	var scale struct {
+		Factor float64 `json:"factor"`
+		DPI    float64 `json:"dpi"`
+		Coords string  `json:"coords"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &scale); err != nil {
+		t.Fatal(err)
+	}
+	if scale.Factor <= 0 || scale.DPI != scale.Factor*96 || scale.Coords != "physical" {
+		t.Fatalf("unexpected scale command: %+v", scale)
 	}
 
 	// full desktop capture
