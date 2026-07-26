@@ -1,0 +1,87 @@
+// Package driver provides a cross-platform desktop automation SDK.
+//
+// Real OS backends require CGO (robotgo / screenshot). Builds with
+// CGO_ENABLED=0 use a stub driver that returns ErrUnsupported.
+package driver
+
+import (
+	"context"
+	"errors"
+	"image"
+	"sync"
+)
+
+var (
+	// ErrUnsupported indicates the operation is not available on this platform/build.
+	ErrUnsupported = errors.New("driver: operation unsupported on this platform/build")
+	// ErrNotFound indicates the target window was not found.
+	ErrNotFound = errors.New("driver: window not found")
+	// ErrNotLocked indicates no window is currently locked.
+	ErrNotLocked = errors.New("driver: no window locked")
+	// ErrInvalidArgument indicates invalid input.
+	ErrInvalidArgument = errors.New("driver: invalid argument")
+)
+
+// Driver is the unified cross-platform desktop automation interface.
+type Driver interface {
+	// Platform returns the runtime OS name (windows, darwin, linux).
+	Platform() string
+	// Close releases any resources held by the driver.
+	Close() error
+
+	// Windows
+	ListWindows(ctx context.Context) ([]Window, error)
+	GetWindow(ctx context.Context, id WindowID) (*Window, error)
+	FocusWindow(ctx context.Context, id WindowID) error
+	LockWindow(ctx context.Context, id WindowID) error
+	UnlockWindow(ctx context.Context) error
+	LockedWindow(ctx context.Context) (*Window, error)
+
+	// Screen
+	ListDisplays(ctx context.Context) ([]Display, error)
+	CaptureDisplay(ctx context.Context, displayIndex int) (image.Image, error)
+	CaptureRect(ctx context.Context, rect image.Rectangle) (image.Image, error)
+	CaptureWindow(ctx context.Context, id WindowID) (image.Image, error)
+
+	// Mouse
+	MouseMove(ctx context.Context, x, y int) error
+	MouseClick(ctx context.Context, button MouseButton, double bool) error
+	MouseDown(ctx context.Context, button MouseButton) error
+	MouseUp(ctx context.Context, button MouseButton) error
+	// MouseDrag presses button at (fromX,fromY), moves to (toX,toY), then releases.
+	MouseDrag(ctx context.Context, fromX, fromY, toX, toY int, button MouseButton) error
+	MouseScroll(ctx context.Context, dx, dy int) error
+	CursorPosition(ctx context.Context) (x, y int, err error)
+
+	// Keyboard
+	KeyTap(ctx context.Context, key string, modifiers ...string) error
+	KeyToggle(ctx context.Context, key string, down bool) error
+	TypeText(ctx context.Context, text string) error
+}
+
+// base holds shared mutable state for platform drivers.
+type base struct {
+	mu       sync.RWMutex
+	lockedID WindowID
+	locked   bool
+}
+
+func (b *base) setLocked(id WindowID) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.lockedID = id
+	b.locked = true
+}
+
+func (b *base) clearLocked() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.lockedID = ""
+	b.locked = false
+}
+
+func (b *base) getLocked() (WindowID, bool) {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return b.lockedID, b.locked
+}

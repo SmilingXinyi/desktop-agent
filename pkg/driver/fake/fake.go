@@ -1,0 +1,353 @@
+// Package fake provides an in-memory Driver for CLI and API tests.
+package fake
+
+import (
+	"context"
+	"image"
+	"image/color"
+	"strings"
+	"sync"
+
+	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+)
+
+// Driver is a controllable fake implementation of driver.Driver.
+type Driver struct {
+	mu sync.Mutex
+
+	PlatformName string
+	Windows      []driver.Window
+	Displays     []driver.Display
+
+	CursorX, CursorY int
+	Typed            []string
+	Tapped           []string
+	Clicks           []Click
+	Moves            []Point
+	Scrolls          []Point
+	Drags            []Drag
+	Focused          []driver.WindowID
+	CapturedModes    []string
+
+	FailListWindows error
+	FailGetWindow   error
+	FailFocus       error
+	FailCapture     error
+	FailMouse       error
+	FailKeyboard    error
+
+	lockedID driver.WindowID
+	locked   bool
+}
+
+// Click records a mouse click invocation.
+type Click struct {
+	Button driver.MouseButton
+	Double bool
+}
+
+// Point is a 2D coordinate or scroll delta.
+type Point struct {
+	X, Y int
+}
+
+// Drag records a mouse drag invocation.
+type Drag struct {
+	FromX, FromY int
+	ToX, ToY     int
+	Button       driver.MouseButton
+}
+
+func (d *Driver) Platform() string {
+	if d.PlatformName == "" {
+		return "fake"
+	}
+	return d.PlatformName
+}
+
+func (d *Driver) Close() error { return nil }
+
+func (d *Driver) ListWindows(context.Context) ([]driver.Window, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailListWindows != nil {
+		return nil, d.FailListWindows
+	}
+	out := make([]driver.Window, len(d.Windows))
+	copy(out, d.Windows)
+	return out, nil
+}
+
+func (d *Driver) GetWindow(_ context.Context, id driver.WindowID) (*driver.Window, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailGetWindow != nil {
+		return nil, d.FailGetWindow
+	}
+	for i := range d.Windows {
+		if d.Windows[i].ID == id {
+			w := d.Windows[i]
+			return &w, nil
+		}
+	}
+	return nil, driver.ErrNotFound
+}
+
+func (d *Driver) FocusWindow(ctx context.Context, id driver.WindowID) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailFocus != nil {
+		return d.FailFocus
+	}
+	found := false
+	for i := range d.Windows {
+		d.Windows[i].Focused = d.Windows[i].ID == id
+		if d.Windows[i].ID == id {
+			found = true
+		}
+	}
+	if !found {
+		return driver.ErrNotFound
+	}
+	d.Focused = append(d.Focused, id)
+	return nil
+}
+
+func (d *Driver) LockWindow(ctx context.Context, id driver.WindowID) error {
+	if _, err := d.GetWindow(ctx, id); err != nil {
+		return err
+	}
+	if err := d.FocusWindow(ctx, id); err != nil {
+		return err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.lockedID = id
+	d.locked = true
+	return nil
+}
+
+func (d *Driver) UnlockWindow(context.Context) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.locked = false
+	d.lockedID = ""
+	return nil
+}
+
+func (d *Driver) LockedWindow(ctx context.Context) (*driver.Window, error) {
+	d.mu.Lock()
+	id, ok := d.lockedID, d.locked
+	d.mu.Unlock()
+	if !ok {
+		return nil, driver.ErrNotLocked
+	}
+	return d.GetWindow(ctx, id)
+}
+
+func (d *Driver) ListDisplays(context.Context) ([]driver.Display, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if len(d.Displays) == 0 {
+		return []driver.Display{{
+			Index:   0,
+			Bounds:  driver.Rect{X: 0, Y: 0, Width: 1920, Height: 1080},
+			Primary: true,
+		}}, nil
+	}
+	out := make([]driver.Display, len(d.Displays))
+	copy(out, d.Displays)
+	return out, nil
+}
+
+func (d *Driver) CaptureDisplay(ctx context.Context, displayIndex int) (image.Image, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailCapture != nil {
+		return nil, d.FailCapture
+	}
+	displays := d.Displays
+	if len(displays) == 0 {
+		displays = []driver.Display{{Index: 0, Bounds: driver.Rect{Width: 1920, Height: 1080}, Primary: true}}
+	}
+	if displayIndex < 0 || displayIndex >= len(displays) {
+		return nil, driver.ErrInvalidArgument
+	}
+	d.CapturedModes = append(d.CapturedModes, "display")
+	b := displays[displayIndex].Bounds
+	return solidImage(b.Width, b.Height, color.RGBA{R: 30, G: 144, B: 255, A: 255}), nil
+}
+
+func (d *Driver) CaptureRect(_ context.Context, rect image.Rectangle) (image.Image, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailCapture != nil {
+		return nil, d.FailCapture
+	}
+	if rect.Dx() <= 0 || rect.Dy() <= 0 {
+		return nil, driver.ErrInvalidArgument
+	}
+	d.CapturedModes = append(d.CapturedModes, "rect")
+	return solidImage(rect.Dx(), rect.Dy(), color.RGBA{R: 50, G: 205, B: 50, A: 255}), nil
+}
+
+func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID) (image.Image, error) {
+	w, err := d.GetWindow(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailCapture != nil {
+		return nil, d.FailCapture
+	}
+	d.CapturedModes = append(d.CapturedModes, "window:"+string(id))
+	return solidImage(w.Bounds.Width, w.Bounds.Height, color.RGBA{R: 255, G: 140, B: 0, A: 255}), nil
+}
+
+func (d *Driver) MouseMove(_ context.Context, x, y int) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailMouse != nil {
+		return d.FailMouse
+	}
+	d.CursorX, d.CursorY = x, y
+	d.Moves = append(d.Moves, Point{X: x, Y: y})
+	return nil
+}
+
+func (d *Driver) MouseClick(_ context.Context, button driver.MouseButton, double bool) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailMouse != nil {
+		return d.FailMouse
+	}
+	if _, err := driver.NormalizeMouseButton(button); err != nil {
+		return err
+	}
+	d.Clicks = append(d.Clicks, Click{Button: button, Double: double})
+	return nil
+}
+
+func (d *Driver) MouseDown(context.Context, driver.MouseButton) error { return d.failMouse() }
+func (d *Driver) MouseUp(context.Context, driver.MouseButton) error   { return d.failMouse() }
+
+func (d *Driver) MouseDrag(_ context.Context, fromX, fromY, toX, toY int, button driver.MouseButton) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailMouse != nil {
+		return d.FailMouse
+	}
+	if _, err := driver.NormalizeMouseButton(button); err != nil {
+		return err
+	}
+	d.Drags = append(d.Drags, Drag{
+		FromX: fromX, FromY: fromY,
+		ToX: toX, ToY: toY,
+		Button: button,
+	})
+	d.CursorX, d.CursorY = toX, toY
+	return nil
+}
+
+func (d *Driver) MouseScroll(_ context.Context, dx, dy int) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailMouse != nil {
+		return d.FailMouse
+	}
+	d.Scrolls = append(d.Scrolls, Point{X: dx, Y: dy})
+	return nil
+}
+
+func (d *Driver) CursorPosition(context.Context) (int, int, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailMouse != nil {
+		return 0, 0, d.FailMouse
+	}
+	return d.CursorX, d.CursorY, nil
+}
+
+func (d *Driver) KeyTap(_ context.Context, key string, modifiers ...string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailKeyboard != nil {
+		return d.FailKeyboard
+	}
+	if key == "" {
+		return driver.ErrInvalidArgument
+	}
+	d.Tapped = append(d.Tapped, strings.Join(append([]string{key}, modifiers...), "+"))
+	return nil
+}
+
+func (d *Driver) KeyToggle(context.Context, string, bool) error { return d.failKeyboard() }
+
+func (d *Driver) TypeText(_ context.Context, text string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailKeyboard != nil {
+		return d.FailKeyboard
+	}
+	d.Typed = append(d.Typed, text)
+	return nil
+}
+
+func (d *Driver) failMouse() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailMouse != nil {
+		return d.FailMouse
+	}
+	return nil
+}
+
+func (d *Driver) failKeyboard() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailKeyboard != nil {
+		return d.FailKeyboard
+	}
+	return nil
+}
+
+func solidImage(w, h int, c color.RGBA) *image.RGBA {
+	if w <= 0 {
+		w = 1
+	}
+	if h <= 0 {
+		h = 1
+	}
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			img.Set(x, y, c)
+		}
+	}
+	return img
+}
+
+// SampleWindows returns a deterministic fixture used by CLI one-to-one tests.
+func SampleWindows() []driver.Window {
+	return []driver.Window{
+		{
+			ID:       "win:1",
+			Title:    "Editor",
+			Owner:    "code",
+			PID:      101,
+			Bounds:   driver.Rect{X: 10, Y: 20, Width: 800, Height: 600},
+			Visible:  true,
+			OnScreen: true,
+		},
+		{
+			ID:       "win:2",
+			Title:    "Browser",
+			Owner:    "chrome",
+			PID:      202,
+			Bounds:   driver.Rect{X: 100, Y: 100, Width: 1200, Height: 800},
+			Visible:  true,
+			OnScreen: true,
+		},
+	}
+}
