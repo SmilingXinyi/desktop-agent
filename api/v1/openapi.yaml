@@ -145,15 +145,66 @@ paths:
   /api/v1/mouse/move:
     post:
       summary: Move mouse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [x, y]
+              properties:
+                x: { type: integer, description: Screen X in physical pixels }
+                y: { type: integer, description: Screen Y in physical pixels }
+            example:
+              x: 100
+              y: 200
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
   /api/v1/mouse/click:
     post:
       summary: Click mouse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                button:
+                  type: string
+                  enum: [left, right, center]
+                  default: left
+                double:
+                  type: boolean
+                  default: false
+                  description: Double-click when true
+                x:
+                  type: integer
+                  description: Optional move-to X before click
+                y:
+                  type: integer
+                  description: Optional move-to Y before click
+            example:
+              button: left
+              double: false
+              x: 100
+              y: 200
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
   /api/v1/mouse/drag:
     post:
       summary: Drag mouse from one point to another
@@ -172,18 +223,92 @@ paths:
                 button:
                   type: string
                   enum: [left, right, center]
+                  default: left
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+  /api/v1/mouse/scroll:
+    post:
+      summary: Scroll mouse wheel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dx: { type: integer, description: Horizontal scroll delta }
+                dy: { type: integer, description: Vertical scroll delta }
+            example:
+              dx: 0
+              dy: -3
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
   /api/v1/keyboard/tap:
     post:
       summary: Tap a key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key]
+              properties:
+                key:
+                  type: string
+                  description: Key name (e.g. enter, a, tab, escape)
+                modifiers:
+                  type: array
+                  items: { type: string }
+                  description: Modifier keys such as ctrl, alt, shift, cmd/win
+            example:
+              key: c
+              modifiers: [ctrl]
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
   /api/v1/keyboard/type:
     post:
       summary: Type text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  description: Text to type into the focused window
+            example:
+              text: hello
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
