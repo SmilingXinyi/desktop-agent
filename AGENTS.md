@@ -156,14 +156,20 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 - 若 `--remote` 写成 `http://127.0.0.1:8080` 且本机也在跑 `agent serve`，截到的就是本机（因为远端就是本机）。
 
 ```bash
-# 构建 MCP 入口（本机控制需要 CGO；仅 remote 模式可用 CGO_ENABLED=0）
+# 推荐：从 GitHub Release 直接下单文件 mcp（无需解压压缩包）
+# Apple Silicon 示例：
+curl -L -o mcp 'https://github.com/SmilingXinyi/desktop-agent/releases/download/v0.2.3/mcp-darwin-arm64'
+chmod +x mcp
+xattr -dr com.apple.quarantine mcp   # macOS 提示无法打开时
+
+# 或本地构建（本机控制需要 CGO；仅 remote 模式可用 CGO_ENABLED=0）
 CGO_ENABLED=1 go build -o bin/mcp ./cmd/mcp
 
 # local：控本机
-./bin/mcp
+./mcp
 
 # remote：控远端（也可用 DESKTOP_AGENT_REMOTE / DESKTOP_AGENT_TOKEN）
-./bin/mcp --remote http://192.168.1.10:8080 --token <token>
+./mcp --remote http://192.168.1.10:8080 --token <token>
 ```
 
 Cursor MCP 配置示例（本机 local）：
@@ -172,7 +178,7 @@ Cursor MCP 配置示例（本机 local）：
 {
   "mcpServers": {
     "desktop-agent": {
-      "command": "/absolute/path/to/bin/mcp"
+      "command": "/absolute/path/to/mcp"
     }
   }
 }
@@ -184,7 +190,7 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 {
   "mcpServers": {
     "desktop-agent-remote": {
-      "command": "/absolute/path/to/bin/mcp",
+      "command": "/absolute/path/to/mcp",
       "args": ["--remote", "http://192.168.1.10:8080", "--token", "your-token"]
     }
   }

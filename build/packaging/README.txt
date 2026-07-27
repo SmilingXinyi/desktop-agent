@@ -6,6 +6,21 @@ What is in this package
   Official release packages ship for Windows and macOS only.
   Linux desktop control remains best-effort in-tree (not released).
 
+  GitHub Releases publish TWO forms of assets:
+
+  A) Full archive (this zip/tar.gz) — agent + mcp + README + config
+  B) Standalone binaries (no archive) — download a single file, e.g.:
+       mcp-darwin-arm64
+       mcp-darwin-amd64
+       mcp-windows-amd64.exe
+       agent-darwin-arm64
+       ...
+
+  Prefer (B) for Cursor MCP: one binary, chmod +x, point command at it.
+  Prefer (A) when you want agent serve + docs together.
+
+  Inside this archive:
+
   agent[.exe]              CLI + HTTP/WS/gRPC server (local desktop Driver)
   mcp[.exe]                MCP stdio entry (local Driver, or --remote to agent)
   config.example.yaml      Example server config
@@ -48,7 +63,14 @@ First commands
   # HTTP
   curl -s http://127.0.0.1:8080/api/v1/windows | jq .
 
-  # MCP (stdio; Cursor / Claude Desktop)
+  # MCP — Cursor / Claude Desktop
+  #
+  # Easiest: download the standalone mcp-* asset from GitHub Releases
+  # (no unzip). Example Apple Silicon:
+  #
+  #   curl -L -o mcp 'https://github.com/SmilingXinyi/desktop-agent/releases/download/vX.Y.Z/mcp-darwin-arm64'
+  #   chmod +x mcp
+  #   xattr -dr com.apple.quarantine mcp   # if macOS blocks it
   #
   # Backend is exclusive (chosen at process start):
   #   ./mcp
