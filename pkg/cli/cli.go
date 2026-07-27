@@ -79,6 +79,8 @@ func (a *App) Run(args []string) int {
 		return a.cmdServe(rest)
 	case "inspect", "doctor", "check":
 		return a.cmdInspect(rest)
+	case "setup":
+		return a.cmdSetup(rest)
 	case "windows", "window", "win":
 		return a.cmdWindows(rest)
 	case "screen":
@@ -108,6 +110,7 @@ Usage:
 
 Commands:
   inspect               Full-pipeline inspection (alias: doctor, check)
+  setup                 macOS: clear quarantine, open Privacy panes, check grants
   serve                 Start HTTP / WebSocket / gRPC servers
   windows list          List top-level windows ([--contains] [--title] [--owner] [--pid])
   windows get <id>      Get window info
@@ -132,6 +135,7 @@ Global flags:
   --json                Emit machine-readable JSON for query commands
 
 Examples:
+  agent setup
   agent inspect --out ./inspect-out
   agent windows list --json
   agent windows list --contains chrome

@@ -19,10 +19,16 @@ What is in this package
   Prefer (B) for Cursor MCP: one binary, chmod +x, point command at it.
   Prefer (A) when you want agent serve + docs together.
 
+  On macOS after download, run setup (clears quarantine + opens Privacy panes):
+
+       ./setup-macos.sh
+       # or: ./agent setup
+
   Inside this archive:
 
   agent[.exe]              CLI + HTTP/WS/gRPC server (local desktop Driver)
   mcp[.exe]                MCP stdio entry (local Driver, or --remote to agent)
+  setup-macos.sh           macOS helper (quarantine / Privacy Settings)
   config.example.yaml      Example server config
   LICENSE                  Apache-2.0
   README.txt               This file
@@ -39,9 +45,9 @@ WRONG:
 
 RIGHT:
   1) Use this native package for your OS/arch (file name has NO "-nocgo").
-  2) On macOS, grant Accessibility + Screen Recording to `agent`
-     (and to `mcp` if you use local MCP control)
-     (System Settings → Privacy & Security).
+  2) On macOS, run ./setup-macos.sh (or ./agent setup). It clears quarantine,
+     optionally ad-hoc signs binaries, and opens Accessibility + Screen Recording.
+     You still must flip the toggles ON yourself (macOS TCC requirement).
   3) Verify with:
 
        ./agent inspect

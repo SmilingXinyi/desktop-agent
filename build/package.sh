@@ -71,6 +71,10 @@ for bin in "${BIN}"/agent-*; do
   if [[ -f "${ROOT}/build/packaging/README.txt" ]]; then
     cp "${ROOT}/build/packaging/README.txt" "${staging}/README.txt"
   fi
+  if [[ -f "${ROOT}/scripts/macos/setup.sh" ]]; then
+    cp "${ROOT}/scripts/macos/setup.sh" "${staging}/setup-macos.sh"
+    chmod +x "${staging}/setup-macos.sh"
+  fi
   cp "${ROOT}/LICENSE" "${staging}/" 2>/dev/null || true
   cp "${ROOT}/AGENTS.md" "${staging}/" 2>/dev/null || true
   if [[ -f "${ROOT}/config/config.example.yaml" ]]; then
@@ -93,6 +97,13 @@ if [[ "${packaged}" -eq 0 ]]; then
   echo "error: no release binaries matched agent-<os>-<arch> in ${BIN}" >&2
   exit 1
 fi
+
+  # Also publish the macOS setup helper as a standalone release asset.
+  if [[ -f "${ROOT}/scripts/macos/setup.sh" ]]; then
+    cp "${ROOT}/scripts/macos/setup.sh" "${DIST}/setup-macos.sh"
+    chmod +x "${DIST}/setup-macos.sh"
+    echo "standalone ${DIST}/setup-macos.sh"
+  fi
 
 (
   cd "${DIST}"

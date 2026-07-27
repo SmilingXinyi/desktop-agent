@@ -211,6 +211,19 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 发布包内附带 `README.txt`，解压后先执行 `./agent inspect`。发布包同时包含 `agent` 与 `mcp` 两个二进制。
 
+macOS 授权助手：
+
+```bash
+# 解压完整包后
+./setup-macos.sh
+# 或
+./agent setup
+
+# 单文件下载 mcp 后，也可下载 setup-macos.sh 到同目录再执行
+```
+
+脚本会：去掉 quarantine、可选 ad-hoc 签名、打开「辅助功能 / 屏幕录制」设置页。**开关仍需你手动打开**（macOS TCC 限制）。
+
 ## 测试
 
 ```bash
