@@ -98,12 +98,12 @@ if [[ "${packaged}" -eq 0 ]]; then
   exit 1
 fi
 
-  # Also publish the macOS setup helper as a standalone release asset.
-  if [[ -f "${ROOT}/scripts/macos/setup.sh" ]]; then
-    cp "${ROOT}/scripts/macos/setup.sh" "${DIST}/setup-macos.sh"
-    chmod +x "${DIST}/setup-macos.sh"
-    echo "standalone ${DIST}/setup-macos.sh"
-  fi
+# Also publish the macOS setup helper as a standalone release asset.
+if [[ -f "${ROOT}/scripts/macos/setup.sh" ]]; then
+  cp "${ROOT}/scripts/macos/setup.sh" "${DIST}/setup-macos.sh"
+  chmod +x "${DIST}/setup-macos.sh"
+  echo "standalone ${DIST}/setup-macos.sh"
+fi
 
 (
   cd "${DIST}"
