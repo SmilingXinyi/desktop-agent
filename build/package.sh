@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Package bin/agent-* (+ matching mcp-*) into dist/ archives + checksums.
+# Package bin/agent-* (+ matching mcp-*) into dist/:
+#   - full archives (agent + mcp + README) for complete installs
+#   - standalone binaries for one-file downloads (esp. Cursor MCP)
+#   - checksums.txt covering every published artifact
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,6 +18,18 @@ if [[ ! -d "${BIN}" ]] || [[ -z "$(ls -A "${BIN}" 2>/dev/null || true)" ]]; then
   exit 1
 fi
 
+publish_standalone() {
+  local src="$1"
+  local base
+  base="$(basename "${src}")"
+  local dest="${DIST}/${base}"
+  cp "${src}" "${dest}"
+  if [[ "${dest}" != *.exe ]]; then
+    chmod +x "${dest}"
+  fi
+  echo "standalone ${dest}"
+}
+
 shopt -s nullglob
 packaged=0
 for bin in "${BIN}"/agent-*; do
@@ -24,12 +39,14 @@ for bin in "${BIN}"/agent-*; do
     echo "skip non-release binary: ${base}"
     continue
   fi
-  # Strip .exe for archive stem.
+
+  publish_standalone "${bin}"
+
   stem="${base%.exe}"
   staging="${DIST}/staging-${stem}"
   rm -rf "${staging}"
   mkdir -p "${staging}"
-  # Normalize binary name inside archive to agent[.exe]
+
   if [[ "${base}" == *.exe ]]; then
     cp "${bin}" "${staging}/agent.exe"
   else
@@ -37,10 +54,10 @@ for bin in "${BIN}"/agent-*; do
     chmod +x "${staging}/agent"
   fi
 
-  # Pair mcp binary for the same os/arch when present.
   mcp_base="${base/agent-/mcp-}"
   mcp_bin="${BIN}/${mcp_base}"
   if [[ -f "${mcp_bin}" ]]; then
+    publish_standalone "${mcp_bin}"
     if [[ "${mcp_base}" == *.exe ]]; then
       cp "${mcp_bin}" "${staging}/mcp.exe"
     else
@@ -51,7 +68,6 @@ for bin in "${BIN}"/agent-*; do
     echo "warning: missing companion binary ${mcp_base}" >&2
   fi
 
-  # User-facing quick start first (corrects how to enable the full pipeline).
   if [[ -f "${ROOT}/build/packaging/README.txt" ]]; then
     cp "${ROOT}/build/packaging/README.txt" "${staging}/README.txt"
   fi
@@ -80,10 +96,15 @@ fi
 
 (
   cd "${DIST}"
+  mapfile -t files < <(find . -maxdepth 1 -type f ! -name 'checksums.txt' ! -name 'staging-*' | sed 's|^\./||' | sort)
+  if [[ "${#files[@]}" -eq 0 ]]; then
+    echo "error: nothing to checksum in ${DIST}" >&2
+    exit 1
+  fi
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum agent-*-"${VERSION}".* > checksums.txt
+    sha256sum "${files[@]}" > checksums.txt
   else
-    shasum -a 256 agent-*-"${VERSION}".* > checksums.txt
+    shasum -a 256 "${files[@]}" > checksums.txt
   fi
 )
 
