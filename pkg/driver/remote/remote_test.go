@@ -1,0 +1,120 @@
+package remote_test
+
+import (
+	"context"
+	"errors"
+	"image"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/SmilingXinyi/desktop-agent/config"
+	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/driver/fake"
+	"github.com/SmilingXinyi/desktop-agent/pkg/driver/remote"
+	httpserver "github.com/SmilingXinyi/desktop-agent/pkg/server/http"
+)
+
+func TestRemoteDriverAgainstHTTP(t *testing.T) {
+	fakeDrv := &fake.Driver{
+		PlatformName: "fake",
+		Windows:      fake.SampleWindows(),
+		CursorX:      11,
+		CursorY:      22,
+	}
+	cfg := config.Default()
+	cfg.Security.Token = "secret"
+	httpSrv := httpserver.New(cfg, fakeDrv)
+	ts := httptest.NewServer(httpSrv.Handler())
+	t.Cleanup(ts.Close)
+
+	drv, err := remote.New(remote.Config{
+		BaseURL:    ts.URL,
+		Token:      "secret",
+		HTTPClient: ts.Client(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := context.Background()
+	list, err := drv.ListWindows(ctx)
+	if err != nil {
+		t.Fatalf("ListWindows: %v", err)
+	}
+	if len(list) != 2 {
+		t.Fatalf("windows=%d", len(list))
+	}
+
+	if err := drv.FocusWindow(ctx, "win:1"); err != nil {
+		t.Fatalf("FocusWindow: %v", err)
+	}
+	if err := drv.LockWindow(ctx, "win:1"); err != nil {
+		t.Fatalf("LockWindow: %v", err)
+	}
+	locked, err := drv.LockedWindow(ctx)
+	if err != nil || locked.ID != "win:1" {
+		t.Fatalf("LockedWindow: %+v err=%v", locked, err)
+	}
+
+	if err := drv.MouseMove(ctx, 100, 200); err != nil {
+		t.Fatalf("MouseMove: %v", err)
+	}
+	x, y, err := drv.CursorPosition(ctx)
+	if err != nil || x != 100 || y != 200 {
+		t.Fatalf("CursorPosition=%d,%d err=%v", x, y, err)
+	}
+	if err := drv.TypeText(ctx, "hi"); err != nil {
+		t.Fatalf("TypeText: %v", err)
+	}
+	if len(fakeDrv.Typed) != 1 || fakeDrv.Typed[0] != "hi" {
+		t.Fatalf("typed=%v", fakeDrv.Typed)
+	}
+
+	img, err := drv.CaptureDisplay(ctx, 0)
+	if err != nil {
+		t.Fatalf("CaptureDisplay: %v", err)
+	}
+	if img.Bounds().Empty() {
+		t.Fatal("empty capture")
+	}
+
+	scale, err := drv.ScreenScale(ctx)
+	if err != nil {
+		t.Fatalf("ScreenScale: %v", err)
+	}
+	if scale.Coords != "physical" || scale.Factor <= 0 {
+		t.Fatalf("scale=%+v", scale)
+	}
+
+	_, err = drv.GetWindow(ctx, "missing")
+	if !errors.Is(err, driver.ErrNotFound) {
+		t.Fatalf("GetWindow missing: %v", err)
+	}
+
+	bad, err := remote.New(remote.Config{BaseURL: ts.URL, Token: "wrong", HTTPClient: ts.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bad.ListWindows(ctx); err == nil {
+		t.Fatal("expected unauthorized")
+	}
+}
+
+func TestRemoteCaptureRect(t *testing.T) {
+	fakeDrv := &fake.Driver{}
+	httpSrv := httpserver.New(config.Default(), fakeDrv)
+	ts := httptest.NewServer(httpSrv.Handler())
+	t.Cleanup(ts.Close)
+
+	drv, err := remote.New(remote.Config{BaseURL: ts.URL, HTTPClient: ts.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := drv.CaptureRect(context.Background(), image.Rect(0, 0, 40, 30))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if img.Bounds().Dx() != 40 || img.Bounds().Dy() != 30 {
+		t.Fatalf("bounds=%v", img.Bounds())
+	}
+}

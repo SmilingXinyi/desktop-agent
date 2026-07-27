@@ -1,0 +1,199 @@
+package mcp_test
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/driver/fake"
+	mcpserver "github.com/SmilingXinyi/desktop-agent/pkg/server/mcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+func TestMCPToolsWithFakeDriver(t *testing.T) {
+	drv := &fake.Driver{
+		PlatformName: "fake",
+		Windows:      fake.SampleWindows(),
+		CursorX:      10,
+		CursorY:      20,
+	}
+	srv := mcpserver.New(drv)
+
+	ctx := context.Background()
+	t1, t2 := mcp.NewInMemoryTransports()
+	serverSession, err := srv.MCP().Connect(ctx, t1, nil)
+	if err != nil {
+		t.Fatalf("server connect: %v", err)
+	}
+	defer serverSession.Close()
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "v0.0.1"}, nil)
+	cs, err := client.Connect(ctx, t2, nil)
+	if err != nil {
+		t.Fatalf("client connect: %v", err)
+	}
+	defer cs.Close()
+
+	tools, err := cs.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatalf("ListTools: %v", err)
+	}
+	wantTools := map[string]bool{
+		"list_windows": true, "get_window": true, "focus_window": true,
+		"lock_window": true, "unlock_window": true, "locked_window": true,
+		"list_displays": true, "screen_scale": true, "capture_screen": true,
+		"mouse_position": true, "mouse_move": true, "mouse_click": true,
+		"mouse_drag": true, "mouse_scroll": true,
+		"key_tap": true, "type_text": true,
+	}
+	if len(tools.Tools) != len(wantTools) {
+		t.Fatalf("tool count=%d want %d", len(tools.Tools), len(wantTools))
+	}
+	for _, tool := range tools.Tools {
+		if !wantTools[tool.Name] {
+			t.Fatalf("unexpected tool %q", tool.Name)
+		}
+	}
+
+	res, err := cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "list_windows",
+		Arguments: map[string]any{"contains": "edit"},
+	})
+	if err != nil {
+		t.Fatalf("list_windows: %v", err)
+	}
+	if res.IsError {
+		t.Fatalf("list_windows isError: %+v", res)
+	}
+	var listed struct {
+		Count   int             `json:"count"`
+		Windows []driver.Window `json:"windows"`
+	}
+	mustUnmarshalStructured(t, res, &listed)
+	if listed.Count != 1 || listed.Windows[0].ID != "win:1" {
+		t.Fatalf("list_windows unexpected: %+v", listed)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "focus_window",
+		Arguments: map[string]any{"id": "win:1"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("focus_window: err=%v res=%+v", err, res)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "lock_window",
+		Arguments: map[string]any{"id": "win:1"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("lock_window: err=%v res=%+v", err, res)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "locked_window"})
+	if err != nil || res.IsError {
+		t.Fatalf("locked_window: err=%v res=%+v", err, res)
+	}
+	var locked driver.Window
+	mustUnmarshalStructured(t, res, &locked)
+	if locked.ID != "win:1" {
+		t.Fatalf("locked id=%s", locked.ID)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "mouse_move",
+		Arguments: map[string]any{"x": 100, "y": 200},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("mouse_move: err=%v res=%+v", err, res)
+	}
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "mouse_position"})
+	if err != nil || res.IsError {
+		t.Fatalf("mouse_position: err=%v res=%+v", err, res)
+	}
+	var pos struct {
+		X int `json:"x"`
+		Y int `json:"y"`
+	}
+	mustUnmarshalStructured(t, res, &pos)
+	if pos.X != 100 || pos.Y != 200 {
+		t.Fatalf("mouse_position=%+v", pos)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "type_text",
+		Arguments: map[string]any{"text": "hello"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("type_text: err=%v res=%+v", err, res)
+	}
+	if len(drv.Typed) != 1 || drv.Typed[0] != "hello" {
+		t.Fatalf("typed=%v", drv.Typed)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "capture_screen",
+		Arguments: map[string]any{"mode": "display", "display_index": 0},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("capture_screen: err=%v res=%+v", err, res)
+	}
+	foundImage := false
+	for _, c := range res.Content {
+		if img, ok := c.(*mcp.ImageContent); ok {
+			foundImage = true
+			if img.MIMEType != "image/png" || len(img.Data) == 0 {
+				t.Fatalf("bad image content: mime=%s len=%d", img.MIMEType, len(img.Data))
+			}
+		}
+	}
+	if !foundImage {
+		t.Fatal("capture_screen missing ImageContent")
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "get_window",
+		Arguments: map[string]any{"id": "missing"},
+	})
+	if err != nil {
+		t.Fatalf("get_window missing: %v", err)
+	}
+	if !res.IsError {
+		t.Fatal("expected IsError for missing window")
+	}
+}
+
+func mustUnmarshalStructured(t *testing.T, res *mcp.CallToolResult, dst any) {
+	t.Helper()
+	raw, err := json.Marshal(res.StructuredContent)
+	if err != nil {
+		t.Fatalf("marshal structured: %v", err)
+	}
+	// StructuredContent may already be json.RawMessage / map; prefer re-marshal of Content text fallback.
+	if res.StructuredContent == nil {
+		if len(res.Content) == 0 {
+			t.Fatal("no structured content")
+		}
+		tc, ok := res.Content[0].(*mcp.TextContent)
+		if !ok {
+			t.Fatalf("content[0]=%T", res.Content[0])
+		}
+		raw = []byte(tc.Text)
+	} else {
+		switch v := res.StructuredContent.(type) {
+		case json.RawMessage:
+			raw = v
+		case []byte:
+			raw = v
+		default:
+			raw, err = json.Marshal(v)
+			if err != nil {
+				t.Fatalf("marshal structured value: %v", err)
+			}
+		}
+	}
+	if err := json.Unmarshal(raw, dst); err != nil {
+		t.Fatalf("unmarshal structured %s: %v", string(raw), err)
+	}
+}
