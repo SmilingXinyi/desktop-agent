@@ -49,8 +49,18 @@ First commands
   curl -s http://127.0.0.1:8080/api/v1/windows | jq .
 
   # MCP (stdio; Cursor / Claude Desktop)
+  #
+  # Backend is exclusive (chosen at process start):
+  #   ./mcp
+  #       local — screenshots/input target THIS machine
+  #   ./mcp --remote http://HOST:8080 --token <token>
+  #       remote — ALL tools talk only to that agent serve; no local fallback
+  #
+  # Cursor args must be separate strings, e.g.:
+  #   "args": ["--remote", "http://HOST:8080", "--token", "TOKEN"]
+  # Check stderr for: mode=local  OR  mode=remote:http://...
   ./mcp
-  ./mcp --remote http://127.0.0.1:8080 --token <token>
+  ./mcp --remote http://192.168.1.10:8080 --token <token>
 
 
 Windows users: run `agent.exe` / `mcp.exe` from PowerShell or cmd in this folder.

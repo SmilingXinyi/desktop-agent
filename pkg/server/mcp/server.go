@@ -24,11 +24,23 @@ func New(drv driver.Driver) *Server {
 		server: mcp.NewServer(&mcp.Implementation{
 			Name:    "desktop-agent",
 			Version: Version,
-		}, nil),
+		}, &mcp.ServerOptions{
+			Instructions: serverInstructions,
+		}),
 	}
 	s.registerTools()
 	return s
 }
+
+// serverInstructions is shown to MCP clients (e.g. Cursor) so models know
+// which machine tools affect.
+const serverInstructions = `Desktop automation tools (windows, screen capture, mouse, keyboard).
+
+Backend is fixed when this MCP process starts (exclusive, no runtime switch):
+- Without --remote / DESKTOP_AGENT_REMOTE: LOCAL mode — tools control the machine running this mcp binary (screenshots are of that local desktop).
+- With --remote <agent-http-url>: REMOTE mode — every tool call is proxied to that agent serve HTTP API only. There is no fallback to the local desktop if remote fails.
+- capture_screen always captures whichever backend was selected above. If --remote points at 127.0.0.1 on the same machine as mcp, you will see this machine's screen because that is the remote target.
+`
 
 // MCP returns the underlying SDK server (for tests).
 func (s *Server) MCP() *mcp.Server { return s.server }

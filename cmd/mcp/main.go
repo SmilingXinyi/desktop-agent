@@ -24,8 +24,10 @@ func main() {
 
 	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
-	remoteURL := fs.String("remote", envOr("DESKTOP_AGENT_REMOTE", ""), "remote agent HTTP base URL (e.g. http://host:8080); empty = local Driver")
-	token := fs.String("token", envOr("DESKTOP_AGENT_TOKEN", ""), "Bearer token for remote agent (or DESKTOP_AGENT_TOKEN)")
+	remoteURL := fs.String("remote", envOr("DESKTOP_AGENT_REMOTE", ""),
+		"exclusive remote mode: agent HTTP base URL (e.g. http://host:8080). When set, ALL tools (including screenshots) use only that server; no local desktop fallback. Empty = local Driver")
+	token := fs.String("token", envOr("DESKTOP_AGENT_TOKEN", ""),
+		"Bearer token for --remote agent (or env DESKTOP_AGENT_TOKEN)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		os.Exit(2)
 	}

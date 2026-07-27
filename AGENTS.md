@@ -141,25 +141,32 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 
 独立进程入口，基于官方 [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk)，通过 stdin/stdout 暴露与 HTTP/CLI 对齐的 Tools（窗口 / 截屏 / 鼠标 / 键盘）。日志输出到 **stderr**。
 
-支持两种后端：
+### 后端选择（互斥，启动时固定）
 
-| 模式 | 说明 |
-|------|------|
-| **local**（默认） | MCP 进程内直接使用本机 `driver.New()` |
-| **remote** | MCP 作为代理，将 Tool 调用转发到远端 `agent serve` 的 HTTP API |
+| 模式 | 条件 | 行为 |
+|------|------|------|
+| **local**（默认） | 未传 `--remote`，且未设 `DESKTOP_AGENT_REMOTE` | 本机 `driver.New()`，截屏/键鼠都作用在**运行 mcp 的这台机器** |
+| **remote** | `--remote <url>` 或环境变量 `DESKTOP_AGENT_REMOTE` | 全部 Tool **只**转发到该 URL 上的 `agent serve` HTTP API |
+
+要点：
+
+- 有 `--remote` 时**不会**再用本机桌面；不是“优先远程、失败回落本机”。
+- 远程连不上会直接失败，不会悄悄改成本地截屏。
+- `capture_screen` 截的是**当前后端**的屏幕：remote 模式 = 远端桌面；local 模式 = 本机桌面。
+- 若 `--remote` 写成 `http://127.0.0.1:8080` 且本机也在跑 `agent serve`，截到的就是本机（因为远端就是本机）。
 
 ```bash
 # 构建 MCP 入口（本机控制需要 CGO；仅 remote 模式可用 CGO_ENABLED=0）
 CGO_ENABLED=1 go build -o bin/mcp ./cmd/mcp
 
-# 本机 Driver
+# local：控本机
 ./bin/mcp
 
-# 连接远端 agent serve（也可用环境变量 DESKTOP_AGENT_REMOTE / DESKTOP_AGENT_TOKEN）
+# remote：控远端（也可用 DESKTOP_AGENT_REMOTE / DESKTOP_AGENT_TOKEN）
 ./bin/mcp --remote http://192.168.1.10:8080 --token <token>
 ```
 
-Cursor MCP 配置示例（本机）：
+Cursor MCP 配置示例（本机 local）：
 
 ```json
 {
@@ -171,7 +178,7 @@ Cursor MCP 配置示例（本机）：
 }
 ```
 
-Cursor MCP 配置示例（连远端 agent）：
+Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 ```json
 {
@@ -183,6 +190,8 @@ Cursor MCP 配置示例（连远端 agent）：
   }
 }
 ```
+
+启动后看 stderr 日志：`mode=local` 或 `mode=remote:http://...`，可确认当前后端。
 
 主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`type_text` 等（完整列表见 `pkg/server/mcp`）。
 

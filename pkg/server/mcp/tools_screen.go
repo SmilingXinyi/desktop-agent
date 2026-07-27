@@ -50,7 +50,7 @@ func (s *Server) registerScreenTools() {
 
 	mcp.AddTool(s.server, &mcp.Tool{
 		Name:        "capture_screen",
-		Description: "Capture a screenshot (display, rect, or window) and return a PNG image",
+		Description: "Capture a screenshot (display, rect, or window) as PNG from the active MCP backend: local desktop if mcp was started without --remote, or the remote agent serve desktop if --remote was set. Never falls back across backends.",
 	}, s.toolCaptureScreen)
 }
 
