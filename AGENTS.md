@@ -233,8 +233,11 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 ```bash
 git tag v0.1.0
 git push origin v0.1.0
-# → release workflow 产出 Windows/macOS 包：agent-<os>-<arch>-v0.1.0.{zip|tar.gz} 与 checksums.txt
-#    （包内含 agent + mcp；不含 Linux；Linux 仅为仓库内备用实现）
+# → Release 资产示例：
+#    mcp-darwin-arm64 / mcp-darwin-amd64 / mcp-windows-amd64.exe  （单文件，Cursor 推荐）
+#    agent-darwin-arm64 / ...
+#    agent-darwin-arm64-v0.1.0.tar.gz  （完整包：agent+mcp+README）
+#    checksums.txt
 ```
 
 本地打包：
