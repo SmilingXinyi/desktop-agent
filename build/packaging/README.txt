@@ -6,7 +6,8 @@ What is in this package
   Official release packages ship for Windows and macOS only.
   Linux desktop control remains best-effort in-tree (not released).
 
-  agent[.exe]              CLI + local automation runtime
+  agent[.exe]              CLI + HTTP/WS/gRPC server (local desktop Driver)
+  mcp[.exe]                MCP stdio entry (local Driver, or --remote to agent)
   config.example.yaml      Example server config
   LICENSE                  Apache-2.0
   README.txt               This file
@@ -24,6 +25,7 @@ WRONG:
 RIGHT:
   1) Use this native package for your OS/arch (file name has NO "-nocgo").
   2) On macOS, grant Accessibility + Screen Recording to `agent`
+     (and to `mcp` if you use local MCP control)
      (System Settings → Privacy & Security).
   3) Verify with:
 
@@ -45,10 +47,13 @@ First commands
 
   # HTTP
   curl -s http://127.0.0.1:8080/api/v1/windows | jq .
-  curl -s 'http://127.0.0.1:8080/api/v1/windows?contains=chrome' | jq .
+
+  # MCP (stdio; Cursor / Claude Desktop)
+  ./mcp
+  ./mcp --remote http://127.0.0.1:8080 --token <token>
 
 
-Windows users: run `agent.exe` from PowerShell or cmd in this folder.
+Windows users: run `agent.exe` / `mcp.exe` from PowerShell or cmd in this folder.
 
 Server ports (defaults)
 -----------------------

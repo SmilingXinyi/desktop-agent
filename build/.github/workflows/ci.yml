@@ -27,30 +27,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25.x"
           cache: true
+
       - name: Vet
         env:
           CGO_ENABLED: "0"
         run: go vet ./...
+
       - name: Test
         env:
           CGO_ENABLED: "0"
         run: go test ./... -count=1
+
       - name: Build cross-platform stubs
         env:
           CGO_ENABLED: "0"
           VERSION: "ci-${{ github.sha }}"
         run: bash build/build.sh
+
       - name: Upload stub binaries
         uses: actions/upload-artifact@v4
         with:
           name: agent-stubs
-          path: bin/agent-*
+          path: |
+            bin/agent-*
+            bin/mcp-*
           if-no-files-found: error
 
+  # Desktop control targets Windows/macOS only. Ubuntu stays on the unit job above.
   integration:
     name: integration (${{ matrix.os }})
     needs: unit
@@ -66,27 +74,32 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25.x"
           cache: true
+
       - name: Install Windows C toolchain
         if: runner.os == 'Windows'
         shell: bash
         run: |
           choco install mingw -y --no-progress
           echo "C:\\ProgramData\\mingw64\\mingw64\\bin" >> "$GITHUB_PATH"
+
       - name: Integration tests (Windows)
         if: runner.os == 'Windows'
         env:
           CGO_ENABLED: "1"
         shell: bash
         run: go test ./pkg/driver ./pkg/cli -count=1 -v -run 'Integration|CLI_'
+
       - name: Integration tests (macOS)
         if: runner.os == 'macOS'
         env:
           CGO_ENABLED: "1"
         run: go test ./pkg/driver ./pkg/cli -count=1 -v -run 'Integration|CLI_'
+
       - name: Build native binary
         env:
           CGO_ENABLED: "1"
@@ -101,9 +114,12 @@ jobs:
           esac
           export BUILD_TARGETS="${{ matrix.platform }}/${goarch}"
           bash build/build.sh
+
       - name: Upload native binary
         uses: actions/upload-artifact@v4
         with:
           name: agent-native-${{ matrix.platform }}-${{ runner.arch }}
-          path: bin/agent-*
+          path: |
+            bin/agent-*
+            bin/mcp-*
           if-no-files-found: error

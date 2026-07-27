@@ -194,7 +194,7 @@ Cursor MCP 配置示例（连远端 agent）：
 | GitHub Actions 手动开关决定 push/PR 是否跑集成 | **push/PR 始终跑 Windows/macOS integration**；`workflow_dispatch` 开关只影响手动运行；Ubuntu 仅 unit |
 | 不授权也能在 macOS 截屏/控键鼠 | 需在系统设置中授予 Accessibility + Screen Recording |
 
-发布包内附带 `README.txt`，解压后先执行 `./agent inspect`。
+发布包内附带 `README.txt`，解压后先执行 `./agent inspect`。发布包同时包含 `agent` 与 `mcp` 两个二进制。
 
 ## 测试
 
@@ -219,7 +219,7 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 git tag v0.1.0
 git push origin v0.1.0
 # → release workflow 产出 Windows/macOS 包：agent-<os>-<arch>-v0.1.0.{zip|tar.gz} 与 checksums.txt
-#    （不含 Linux；Linux 仅为仓库内备用实现）
+#    （包内含 agent + mcp；不含 Linux；Linux 仅为仓库内备用实现）
 ```
 
 本地打包：
