@@ -35,7 +35,7 @@ type lockOut struct {
 func (s *Server) registerWindowTools() {
 	mcp.AddTool(s.server, &mcp.Tool{
 		Name:        "list_windows",
-		Description: "List top-level desktop windows, optionally filtered by contains/title/owner/pid",
+		Description: "List top-level desktop windows on the active backend (local machine, or remote agent if mcp was started with --remote), optionally filtered by contains/title/owner/pid",
 	}, s.toolListWindows)
 
 	mcp.AddTool(s.server, &mcp.Tool{
