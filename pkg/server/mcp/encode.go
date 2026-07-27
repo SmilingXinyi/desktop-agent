@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"image"
 	"image/png"
-
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func encodePNG(img image.Image) ([]byte, error) {
@@ -14,15 +12,4 @@ func encodePNG(img image.Image) ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
-}
-
-func imageResult(pngBytes []byte) *mcp.CallToolResult {
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{
-			&mcp.ImageContent{
-				Data:     pngBytes,
-				MIMEType: "image/png",
-			},
-		},
-	}
 }

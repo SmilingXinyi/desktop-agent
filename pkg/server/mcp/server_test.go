@@ -139,17 +139,29 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 	if err != nil || res.IsError {
 		t.Fatalf("capture_screen: err=%v res=%+v", err, res)
 	}
-	foundImage := false
+	if res.StructuredContent != nil {
+		t.Fatalf("capture_screen must omit structuredContent for image client compat, got %v", res.StructuredContent)
+	}
+	foundImage, foundText := false, false
 	for _, c := range res.Content {
-		if img, ok := c.(*mcp.ImageContent); ok {
+		switch v := c.(type) {
+		case *mcp.ImageContent:
 			foundImage = true
-			if img.MIMEType != "image/png" || len(img.Data) == 0 {
-				t.Fatalf("bad image content: mime=%s len=%d", img.MIMEType, len(img.Data))
+			if v.MIMEType != "image/png" || len(v.Data) == 0 {
+				t.Fatalf("bad image content: mime=%s len=%d", v.MIMEType, len(v.Data))
+			}
+		case *mcp.TextContent:
+			foundText = true
+			if v.Text == "" {
+				t.Fatal("empty text content")
 			}
 		}
 	}
 	if !foundImage {
 		t.Fatal("capture_screen missing ImageContent")
+	}
+	if !foundText {
+		t.Fatal("capture_screen missing TextContent")
 	}
 
 	res, err = cs.CallTool(ctx, &mcp.CallToolParams{

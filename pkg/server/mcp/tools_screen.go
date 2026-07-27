@@ -32,11 +32,6 @@ type captureScreenIn struct {
 	WindowID     string       `json:"window_id,omitempty" jsonschema:"window id when mode=window"`
 }
 
-type captureScreenOut struct {
-	MIME string `json:"mime" jsonschema:"image mime type"`
-	Mode string `json:"mode" jsonschema:"capture mode used"`
-}
-
 func (s *Server) registerScreenTools() {
 	mcp.AddTool(s.server, &mcp.Tool{
 		Name:        "list_displays",
@@ -91,7 +86,7 @@ func (s *Server) scaleInfo(ctx context.Context) dpi.Info {
 	return dpi.DefaultInfo()
 }
 
-func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, in captureScreenIn) (*mcp.CallToolResult, captureScreenOut, error) {
+func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, in captureScreenIn) (*mcp.CallToolResult, any, error) {
 	mode := strings.ToLower(strings.TrimSpace(in.Mode))
 	if mode == "" {
 		mode = "display"
@@ -106,24 +101,38 @@ func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, 
 		img, err = s.drv.CaptureDisplay(ctx, in.DisplayIndex)
 	case "rect":
 		if in.Rect == nil {
-			return nil, captureScreenOut{}, fmt.Errorf("%w: rect is required when mode=rect", driver.ErrInvalidArgument)
+			return nil, nil, fmt.Errorf("%w: rect is required when mode=rect", driver.ErrInvalidArgument)
 		}
 		img, err = s.drv.CaptureRect(ctx, in.Rect.ToImageRect())
 	case "window":
 		if in.WindowID == "" {
-			return nil, captureScreenOut{}, fmt.Errorf("%w: window_id is required when mode=window", driver.ErrInvalidArgument)
+			return nil, nil, fmt.Errorf("%w: window_id is required when mode=window", driver.ErrInvalidArgument)
 		}
 		img, err = s.drv.CaptureWindow(ctx, driver.WindowID(in.WindowID))
 	default:
-		return nil, captureScreenOut{}, fmt.Errorf("%w: mode must be display|rect|window", driver.ErrInvalidArgument)
+		return nil, nil, fmt.Errorf("%w: mode must be display|rect|window", driver.ErrInvalidArgument)
 	}
 	if err != nil {
-		return nil, captureScreenOut{}, err
+		return nil, nil, err
 	}
 
 	pngBytes, err := encodePNG(img)
 	if err != nil {
-		return nil, captureScreenOut{}, err
+		return nil, nil, err
 	}
-	return imageResult(pngBytes), captureScreenOut{MIME: "image/png", Mode: mode}, nil
+	// Return image via content only (Out=any/nil). Several MCP clients drop
+	// ImageContent when structuredContent is also present (Go SDK auto-fills
+	// structuredContent from a typed Out value).
+	b := img.Bounds()
+	return &mcp.CallToolResult{
+		Content: []mcp.Content{
+			&mcp.TextContent{
+				Text: fmt.Sprintf("screenshot png mode=%s size=%dx%d bytes=%d", mode, b.Dx(), b.Dy(), len(pngBytes)),
+			},
+			&mcp.ImageContent{
+				Data:     pngBytes,
+				MIMEType: "image/png",
+			},
+		},
+	}, nil, nil
 }
