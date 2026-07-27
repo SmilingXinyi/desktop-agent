@@ -51,7 +51,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agent-stubs
-          path: bin/agent-*
+          path: |
+            bin/agent-*
+            bin/mcp-*
           if-no-files-found: error
 
   # Desktop control targets Windows/macOS only. Ubuntu stays on the unit job above.
@@ -115,5 +117,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agent-native-${{ matrix.platform }}-${{ runner.arch }}
-          path: bin/agent-*
+          path: |
+            bin/agent-*
+            bin/mcp-*
           if-no-files-found: error

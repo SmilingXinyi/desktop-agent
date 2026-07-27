@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package bin/agent-* into dist/ archives + checksums.
+# Package bin/agent-* (+ matching mcp-*) into dist/ archives + checksums.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,6 +36,21 @@ for bin in "${BIN}"/agent-*; do
     cp "${bin}" "${staging}/agent"
     chmod +x "${staging}/agent"
   fi
+
+  # Pair mcp binary for the same os/arch when present.
+  mcp_base="${base/agent-/mcp-}"
+  mcp_bin="${BIN}/${mcp_base}"
+  if [[ -f "${mcp_bin}" ]]; then
+    if [[ "${mcp_base}" == *.exe ]]; then
+      cp "${mcp_bin}" "${staging}/mcp.exe"
+    else
+      cp "${mcp_bin}" "${staging}/mcp"
+      chmod +x "${staging}/mcp"
+    fi
+  else
+    echo "warning: missing companion binary ${mcp_base}" >&2
+  fi
+
   # User-facing quick start first (corrects how to enable the full pipeline).
   if [[ -f "${ROOT}/build/packaging/README.txt" ]]; then
     cp "${ROOT}/build/packaging/README.txt" "${staging}/README.txt"
