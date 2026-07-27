@@ -8,7 +8,7 @@
 - 屏幕：全屏/区域/窗口截图
 - 控制：鼠标移动/点击/拖拽、键盘按键/输入
 
-对外通过 HTTP / WebSocket / gRPC 暴露统一 Driver 能力。
+对外通过 HTTP / WebSocket / gRPC / MCP（stdio）暴露统一 Driver 能力。
 
 ## 推荐依赖与选型结论
 
@@ -27,8 +27,10 @@
 ```
 desktop-agent/
 ├── cmd/
-│   └── agent/
-│       └── main.go             // 程序入口：分发 CLI 子命令 / serve
+│   ├── agent/
+│   │   └── main.go             // 程序入口：分发 CLI 子命令 / serve
+│   └── mcp/
+│       └── main.go             // MCP 独立入口：stdio 暴露 Driver Tools
 ├── pkg/
 │   ├── cli/                    // CLI：一对一映射 Driver 能力，便于本地验证
 │   ├── driver/                 // 核心：跨平台原子操作驱动 (纯 SDK 层)
@@ -44,7 +46,8 @@ desktop-agent/
 │   ├── server/                 // 通讯层：将 Driver 能力通过 API 对外暴露
 │   │   ├── http/               // RESTful API 路由与 Handler
 │   │   ├── ws/                 // WebSocket 长连接 (实时控制 / 流式截屏)
-│   │   └── grpc/               // gRPC 接口定义与实现
+│   │   ├── grpc/               // gRPC 接口定义与实现
+│   │   └── mcp/                // MCP Tools（官方 go-sdk，stdio）
 │   └── utils/
 │       ├── dpi/                // 跨平台 DPI 缩放与逻辑/物理坐标转换
 │       └── permission/         // 系统权限检测与引导 (macOS TCC / Win 管理员)
@@ -62,7 +65,8 @@ desktop-agent/
 1. **`pkg/driver`**：无 UI、无传输协议；只做原子桌面操作。平台文件用 build tag 隔离。
 2. **`pkg/server/*`**：只依赖 `Driver` 接口，禁止直接调用 robotgo / Win32。
 3. **`cmd/agent`**：组装配置、Driver、权限检查与各传输层，负责进程生命周期。
-4. **锁定（Lock）语义**：`LockWindow` 将后续控制默认绑定到目标窗口（先激活再操作）；不是 OS 级窗口禁移，除非平台实现额外支持 always-on-top。
+4. **`cmd/mcp`**：独立 MCP 进程入口（stdio）；组装 Driver + `pkg/server/mcp`，不与 `agent serve` 共用进程。
+5. **锁定（Lock）语义**：`LockWindow` 将后续控制默认绑定到目标窗口（先激活再操作）；不是 OS 级窗口禁移，除非平台实现额外支持 always-on-top。
 
 ## HTTP API（v1 前缀）
 
@@ -131,6 +135,32 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 ./bin/agent serve --config config/config.example.yaml
 ```
 
+## MCP（stdio）
+
+独立进程入口，基于官方 [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk)，通过 stdin/stdout 暴露与 HTTP/CLI 对齐的 Tools（窗口 / 截屏 / 鼠标 / 键盘）。日志输出到 **stderr**。
+
+```bash
+# 构建 MCP 入口（生产能力需要 CGO）
+CGO_ENABLED=1 go build -o bin/mcp ./cmd/mcp
+
+# 直接跑（由 MCP 客户端拉起更常见）
+./bin/mcp
+```
+
+Cursor / Claude Desktop 配置示例：
+
+```json
+{
+  "mcpServers": {
+    "desktop-agent": {
+      "command": "/absolute/path/to/bin/mcp"
+    }
+  }
+}
+```
+
+主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`type_text` 等（完整列表见 `pkg/server/mcp`）。
+
 ### 如何开启全链路（纠正常见误区）
 
 | 错误理解 | 正确做法 |
@@ -145,7 +175,7 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 
 ```bash
 # 一对一 CLI 测试（fake Driver，CI 可跑）
-CGO_ENABLED=0 go test ./pkg/cli/ ./pkg/driver/...
+CGO_ENABLED=0 go test ./pkg/cli/ ./pkg/driver/... ./pkg/server/mcp/
 
 # 真实驱动集成测试（需 CGO + 桌面环境）
 CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
