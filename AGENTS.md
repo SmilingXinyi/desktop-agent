@@ -34,7 +34,8 @@ desktop-agent/
 ├── pkg/
 │   ├── cli/                    // CLI：一对一映射 Driver 能力，便于本地验证
 │   ├── driver/                 // 核心：跨平台原子操作驱动 (纯 SDK 层)
-│   │   └── fake/               // 测试用内存 Driver
+│   │   ├── fake/               // 测试用内存 Driver
+│   │   ├── remote/             // HTTP 客户端 Driver（对接远端 agent serve）
 │   │   ├── driver.go           // 统一接口定义 (Driver 接口)
 │   │   ├── keyboard.go         // 键盘通用定义/按键映射
 │   │   ├── mouse.go            // 鼠标通用定义
@@ -47,7 +48,7 @@ desktop-agent/
 │   │   ├── http/               // RESTful API 路由与 Handler
 │   │   ├── ws/                 // WebSocket 长连接 (实时控制 / 流式截屏)
 │   │   ├── grpc/               // gRPC 接口定义与实现
-│   │   └── mcp/                // MCP Tools（官方 go-sdk，stdio）
+│   │   └── mcp/                // MCP Tools（官方 go-sdk，stdio；可挂本地或 remote Driver）
 │   └── utils/
 │       ├── dpi/                // 跨平台 DPI 缩放与逻辑/物理坐标转换
 │       └── permission/         // 系统权限检测与引导 (macOS TCC / Win 管理员)
@@ -63,10 +64,11 @@ desktop-agent/
 ## 分层约定
 
 1. **`pkg/driver`**：无 UI、无传输协议；只做原子桌面操作。平台文件用 build tag 隔离。
-2. **`pkg/server/*`**：只依赖 `Driver` 接口，禁止直接调用 robotgo / Win32。
-3. **`cmd/agent`**：组装配置、Driver、权限检查与各传输层，负责进程生命周期。
-4. **`cmd/mcp`**：独立 MCP 进程入口（stdio）；组装 Driver + `pkg/server/mcp`，不与 `agent serve` 共用进程。
-5. **锁定（Lock）语义**：`LockWindow` 将后续控制默认绑定到目标窗口（先激活再操作）；不是 OS 级窗口禁移，除非平台实现额外支持 always-on-top。
+2. **`pkg/driver/remote`**：`Driver` 的 HTTP 客户端实现，对接远端 `agent serve`（供 MCP / 其他进程复用）。
+3. **`pkg/server/*`**：只依赖 `Driver` 接口，禁止直接调用 robotgo / Win32。
+4. **`cmd/agent`**：组装配置、Driver、权限检查与各传输层，负责进程生命周期。
+5. **`cmd/mcp`**：独立 MCP 进程入口（stdio）；默认本地 Driver，可用 `--remote` 转发到远端 HTTP agent。
+6. **锁定（Lock）语义**：`LockWindow` 将后续控制默认绑定到目标窗口（先激活再操作）；不是 OS 级窗口禁移，除非平台实现额外支持 always-on-top。
 
 ## HTTP API（v1 前缀）
 
@@ -139,21 +141,44 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 
 独立进程入口，基于官方 [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk)，通过 stdin/stdout 暴露与 HTTP/CLI 对齐的 Tools（窗口 / 截屏 / 鼠标 / 键盘）。日志输出到 **stderr**。
 
+支持两种后端：
+
+| 模式 | 说明 |
+|------|------|
+| **local**（默认） | MCP 进程内直接使用本机 `driver.New()` |
+| **remote** | MCP 作为代理，将 Tool 调用转发到远端 `agent serve` 的 HTTP API |
+
 ```bash
-# 构建 MCP 入口（生产能力需要 CGO）
+# 构建 MCP 入口（本机控制需要 CGO；仅 remote 模式可用 CGO_ENABLED=0）
 CGO_ENABLED=1 go build -o bin/mcp ./cmd/mcp
 
-# 直接跑（由 MCP 客户端拉起更常见）
+# 本机 Driver
 ./bin/mcp
+
+# 连接远端 agent serve（也可用环境变量 DESKTOP_AGENT_REMOTE / DESKTOP_AGENT_TOKEN）
+./bin/mcp --remote http://192.168.1.10:8080 --token <token>
 ```
 
-Cursor / Claude Desktop 配置示例：
+Cursor MCP 配置示例（本机）：
 
 ```json
 {
   "mcpServers": {
     "desktop-agent": {
       "command": "/absolute/path/to/bin/mcp"
+    }
+  }
+}
+```
+
+Cursor MCP 配置示例（连远端 agent）：
+
+```json
+{
+  "mcpServers": {
+    "desktop-agent-remote": {
+      "command": "/absolute/path/to/bin/mcp",
+      "args": ["--remote", "http://192.168.1.10:8080", "--token", "your-token"]
     }
   }
 }

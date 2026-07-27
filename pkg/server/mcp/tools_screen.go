@@ -61,12 +61,12 @@ func (s *Server) toolListDisplays(ctx context.Context, _ *mcp.CallToolRequest, _
 	}
 	return nil, listDisplaysOut{
 		Displays: list,
-		Scale:    dpi.DefaultInfo(),
+		Scale:    s.scaleInfo(ctx),
 	}, nil
 }
 
-func (s *Server) toolScreenScale(_ context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, screenScaleOut, error) {
-	info := dpi.DefaultInfo()
+func (s *Server) toolScreenScale(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, screenScaleOut, error) {
+	info := s.scaleInfo(ctx)
 	return nil, screenScaleOut{
 		Factor:    info.Factor,
 		DPI:       info.DPI,
@@ -75,6 +75,20 @@ func (s *Server) toolScreenScale(_ context.Context, _ *mcp.CallToolRequest, _ st
 		DPIAware:  info.Aware,
 		Platform:  s.drv.Platform(),
 	}, nil
+}
+
+// scaleProvider is implemented by remote HTTP drivers.
+type scaleProvider interface {
+	ScreenScale(ctx context.Context) (dpi.Info, error)
+}
+
+func (s *Server) scaleInfo(ctx context.Context) dpi.Info {
+	if p, ok := s.drv.(scaleProvider); ok {
+		if info, err := p.ScreenScale(ctx); err == nil {
+			return info
+		}
+	}
+	return dpi.DefaultInfo()
 }
 
 func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, in captureScreenIn) (*mcp.CallToolResult, captureScreenOut, error) {

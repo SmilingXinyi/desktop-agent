@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"flag"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/driver/remote"
 	mcpserver "github.com/SmilingXinyi/desktop-agent/pkg/server/mcp"
 	"github.com/SmilingXinyi/desktop-agent/pkg/utils/dpi"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -19,18 +22,49 @@ func main() {
 	log.SetFlags(log.LstdFlags | log.Lmsgprefix)
 	log.SetPrefix("desktop-agent-mcp: ")
 
-	// Windows: enable Per-Monitor DPI awareness before any desktop APIs.
-	dpi.Enable()
+	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+	remoteURL := fs.String("remote", envOr("DESKTOP_AGENT_REMOTE", ""), "remote agent HTTP base URL (e.g. http://host:8080); empty = local Driver")
+	token := fs.String("token", envOr("DESKTOP_AGENT_TOKEN", ""), "Bearer token for remote agent (or DESKTOP_AGENT_TOKEN)")
+	if err := fs.Parse(os.Args[1:]); err != nil {
+		os.Exit(2)
+	}
 
-	drv := driver.New()
+	drv, mode, err := openDriver(*remoteURL, *token)
+	if err != nil {
+		log.Fatal(err)
+	}
 	defer func() { _ = drv.Close() }()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	srv := mcpserver.New(drv)
-	log.Printf("starting stdio MCP server platform=%s version=%s", drv.Platform(), mcpserver.Version)
+	log.Printf("starting stdio MCP server mode=%s platform=%s version=%s", mode, drv.Platform(), mcpserver.Version)
 	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil && err != context.Canceled {
 		log.Fatal(err)
 	}
+}
+
+func openDriver(remoteURL, token string) (driver.Driver, string, error) {
+	if remoteURL == "" {
+		// Local desktop control: enable DPI awareness before any desktop APIs.
+		dpi.Enable()
+		return driver.New(), "local", nil
+	}
+	drv, err := remote.New(remote.Config{
+		BaseURL: remoteURL,
+		Token:   token,
+	})
+	if err != nil {
+		return nil, "", fmt.Errorf("remote driver: %w", err)
+	}
+	return drv, "remote:"+remoteURL, nil
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
 }
