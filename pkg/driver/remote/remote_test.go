@@ -35,6 +35,9 @@ func TestRemoteDriverAgainstHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := drv.Ping(context.Background()); err != nil {
+		t.Fatalf("Ping: %v", err)
+	}
 
 	ctx := context.Background()
 	list, err := drv.ListWindows(ctx)

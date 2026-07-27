@@ -184,7 +184,9 @@ Cursor MCP 配置示例（连远端 agent）：
 }
 ```
 
-主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`type_text` 等（完整列表见 `pkg/server/mcp`）。
+主要 Tools：`backend_info`、`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`type_text` 等（完整列表见 `pkg/server/mcp`）。
+
+远程截屏前先调用 `backend_info`：应看到 `"mode":"remote"` 与远端 `endpoint`。若是 `"mode":"local"`，说明 MCP 没带上 `--remote`（截的是本机）。
 
 ### 如何开启全链路（纠正常见误区）
 

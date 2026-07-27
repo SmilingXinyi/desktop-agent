@@ -40,6 +40,7 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 		t.Fatalf("ListTools: %v", err)
 	}
 	wantTools := map[string]bool{
+		"backend_info": true,
 		"list_windows": true, "get_window": true, "focus_window": true,
 		"lock_window": true, "unlock_window": true, "locked_window": true,
 		"list_displays": true, "screen_scale": true, "capture_screen": true,
@@ -150,6 +151,19 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 	}
 	if !foundImage {
 		t.Fatal("capture_screen missing ImageContent")
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "backend_info"})
+	if err != nil || res.IsError {
+		t.Fatalf("backend_info: err=%v res=%+v", err, res)
+	}
+	var backend struct {
+		Mode     string `json:"mode"`
+		Platform string `json:"platform"`
+	}
+	mustUnmarshalStructured(t, res, &backend)
+	if backend.Mode != "local" || backend.Platform != "fake" {
+		t.Fatalf("backend=%+v", backend)
 	}
 
 	res, err = cs.CallTool(ctx, &mcp.CallToolParams{

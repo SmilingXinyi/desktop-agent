@@ -44,6 +44,9 @@ func New(cfg Config) (*Driver, error) {
 	if base == "" {
 		return nil, fmt.Errorf("remote: base URL is required")
 	}
+	if !strings.Contains(base, "://") {
+		base = "http://" + base
+	}
 	if _, err := url.ParseRequestURI(base); err != nil {
 		return nil, fmt.Errorf("remote: invalid base URL: %w", err)
 	}
@@ -51,12 +54,20 @@ func New(cfg Config) (*Driver, error) {
 	if client == nil {
 		client = &http.Client{Timeout: 60 * time.Second}
 	}
-	d := &Driver{base: base, token: cfg.Token, client: client}
-	// Best-effort platform probe; failures leave platform empty until health succeeds later.
-	if p, err := d.fetchPlatform(context.Background()); err == nil {
-		d.platform = p
+	return &Driver{base: base, token: cfg.Token, client: client}, nil
+}
+
+// BaseURL returns the remote agent HTTP root.
+func (d *Driver) BaseURL() string { return d.base }
+
+// Ping verifies the remote /api/health endpoint and caches platform.
+func (d *Driver) Ping(ctx context.Context) error {
+	p, err := d.fetchPlatform(ctx)
+	if err != nil {
+		return err
 	}
-	return d, nil
+	d.platform = p
+	return nil
 }
 
 func (d *Driver) Platform() string {

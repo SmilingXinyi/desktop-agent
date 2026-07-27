@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/png"
 
@@ -16,13 +17,20 @@ func encodePNG(img image.Image) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func imageResult(pngBytes []byte) *mcp.CallToolResult {
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{
-			&mcp.ImageContent{
-				Data:     pngBytes,
-				MIMEType: "image/png",
-			},
+func imageResult(pngBytes []byte, note string) *mcp.CallToolResult {
+	content := []mcp.Content{
+		&mcp.ImageContent{
+			Data:     pngBytes,
+			MIMEType: "image/png",
 		},
 	}
+	if note != "" {
+		content = append([]mcp.Content{&mcp.TextContent{Text: note}}, content...)
+	}
+	return &mcp.CallToolResult{Content: content}
+}
+
+func imageBoundsNote(img image.Image) string {
+	b := img.Bounds()
+	return fmt.Sprintf(", size=%dx%d", b.Dx(), b.Dy())
 }

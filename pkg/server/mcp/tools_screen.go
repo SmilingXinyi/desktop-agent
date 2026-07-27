@@ -14,6 +14,7 @@ import (
 type listDisplaysOut struct {
 	Displays []driver.Display `json:"displays" jsonschema:"available displays"`
 	Scale    dpi.Info         `json:"scale" jsonschema:"desktop DPI scale info"`
+	Backend  Backend          `json:"backend" jsonschema:"local vs remote backend currently in use"`
 }
 
 type screenScaleOut struct {
@@ -23,6 +24,7 @@ type screenScaleOut struct {
 	Awareness string  `json:"awareness,omitempty" jsonschema:"DPI awareness mode"`
 	DPIAware  bool    `json:"dpi_aware" jsonschema:"whether process DPI awareness is enabled"`
 	Platform  string  `json:"platform" jsonschema:"runtime OS platform"`
+	Backend   Backend `json:"backend" jsonschema:"local vs remote backend currently in use"`
 }
 
 type captureScreenIn struct {
@@ -33,8 +35,9 @@ type captureScreenIn struct {
 }
 
 type captureScreenOut struct {
-	MIME string `json:"mime" jsonschema:"image mime type"`
-	Mode string `json:"mode" jsonschema:"capture mode used"`
+	MIME    string  `json:"mime" jsonschema:"image mime type"`
+	Mode    string  `json:"mode" jsonschema:"capture mode used"`
+	Backend Backend `json:"backend" jsonschema:"local vs remote backend that produced this image"`
 }
 
 func (s *Server) registerScreenTools() {
@@ -50,7 +53,7 @@ func (s *Server) registerScreenTools() {
 
 	mcp.AddTool(s.server, &mcp.Tool{
 		Name:        "capture_screen",
-		Description: "Capture a screenshot (display, rect, or window) and return a PNG image",
+		Description: "Capture a screenshot (display, rect, or window) and return a PNG image. Check backend_info / result.backend to confirm local vs remote.",
 	}, s.toolCaptureScreen)
 }
 
@@ -59,14 +62,22 @@ func (s *Server) toolListDisplays(ctx context.Context, _ *mcp.CallToolRequest, _
 	if err != nil {
 		return nil, listDisplaysOut{}, err
 	}
+	scale, err := s.scaleInfo(ctx)
+	if err != nil {
+		return nil, listDisplaysOut{}, err
+	}
 	return nil, listDisplaysOut{
 		Displays: list,
-		Scale:    s.scaleInfo(ctx),
+		Scale:    scale,
+		Backend:  s.backend(),
 	}, nil
 }
 
 func (s *Server) toolScreenScale(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, screenScaleOut, error) {
-	info := s.scaleInfo(ctx)
+	info, err := s.scaleInfo(ctx)
+	if err != nil {
+		return nil, screenScaleOut{}, err
+	}
 	return nil, screenScaleOut{
 		Factor:    info.Factor,
 		DPI:       info.DPI,
@@ -74,21 +85,8 @@ func (s *Server) toolScreenScale(ctx context.Context, _ *mcp.CallToolRequest, _ 
 		Awareness: info.Awareness,
 		DPIAware:  info.Aware,
 		Platform:  s.drv.Platform(),
+		Backend:   s.backend(),
 	}, nil
-}
-
-// scaleProvider is implemented by remote HTTP drivers.
-type scaleProvider interface {
-	ScreenScale(ctx context.Context) (dpi.Info, error)
-}
-
-func (s *Server) scaleInfo(ctx context.Context) dpi.Info {
-	if p, ok := s.drv.(scaleProvider); ok {
-		if info, err := p.ScreenScale(ctx); err == nil {
-			return info
-		}
-	}
-	return dpi.DefaultInfo()
 }
 
 func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, in captureScreenIn) (*mcp.CallToolResult, captureScreenOut, error) {
@@ -121,9 +119,15 @@ func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, 
 		return nil, captureScreenOut{}, err
 	}
 
+	s.logCapture(mode)
 	pngBytes, err := encodePNG(img)
 	if err != nil {
 		return nil, captureScreenOut{}, err
 	}
-	return imageResult(pngBytes), captureScreenOut{MIME: "image/png", Mode: mode}, nil
+	note := s.captureNote(mode, imageBoundsNote(img))
+	return imageResult(pngBytes, note), captureScreenOut{
+		MIME:    "image/png",
+		Mode:    mode,
+		Backend: s.backend(),
+	}, nil
 }

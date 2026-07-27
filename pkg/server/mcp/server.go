@@ -39,6 +39,7 @@ func (s *Server) Run(ctx context.Context, t mcp.Transport) error {
 }
 
 func (s *Server) registerTools() {
+	s.registerMetaTools()
 	s.registerWindowTools()
 	s.registerScreenTools()
 	s.registerMouseTools()
