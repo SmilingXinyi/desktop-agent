@@ -187,6 +187,22 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 				OK:   true,
 				Data: map[string]any{"keys": chord, "key": key, "modifiers": mods},
 			})
+		case "open_app":
+			var body driver.OpenAppOptions
+			if err := json.Unmarshal(msg.Data, &body); err != nil {
+				_ = writeJSON(outbound{Type: "open_app", Error: err.Error()})
+				continue
+			}
+			err := s.drv.OpenApp(ctx, body)
+			if err != nil {
+				_ = writeResult(writeJSON, "open_app", err)
+				continue
+			}
+			_ = writeJSON(outbound{
+				Type: "open_app",
+				OK:   true,
+				Data: map[string]any{"target": body.Target()},
+			})
 		case "start_stream":
 			streamCancel()
 			var body struct {

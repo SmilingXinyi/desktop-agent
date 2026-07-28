@@ -19,6 +19,7 @@ service Agent {
   rpc KeyTap(KeyTapRequest) returns (Ack);
   rpc KeyShortcut(KeyShortcutRequest) returns (KeyShortcutResponse);
   rpc TypeText(TypeTextRequest) returns (Ack);
+  rpc OpenApp(OpenAppRequest) returns (OpenAppResponse);
 }
 
 message HealthRequest {}
@@ -137,3 +138,19 @@ message KeyShortcutResponse {
 message TypeTextRequest {
   string text = 1;
 }
+
+message OpenAppRequest {
+  // Application name (e.g. notepad, TextEdit). Mutually exclusive with path/uri.
+  string name = 1;
+  // Executable / .app / file path. Mutually exclusive with name/uri.
+  string path = 2;
+  // URL / URI to open. Mutually exclusive with name/path.
+  string uri = 3;
+  repeated string args = 4;
+}
+
+message OpenAppResponse {
+  bool ok = 1;
+  string target = 2;
+}
+

@@ -267,6 +267,13 @@ func TestCLI_MouseAndKeyboard(t *testing.T) {
 	if len(drv.Typed) != 1 || drv.Typed[0] != "hello world" {
 		t.Fatalf("typed=%v", drv.Typed)
 	}
+
+	if code := app.Run([]string{"app", "open", "--name", "notepad"}); code != cli.ExitOK {
+		t.Fatalf("app open exit=%d stderr=%s", code, stderr.String())
+	}
+	if len(drv.Opened) != 1 || drv.Opened[0].Name != "notepad" {
+		t.Fatalf("opened=%v", drv.Opened)
+	}
 }
 
 func TestCLI_OneToOneMatrix(t *testing.T) {
@@ -353,6 +360,15 @@ func TestCLI_OneToOneMatrix(t *testing.T) {
 			check: func(t *testing.T, drv *fake.Driver, _ string) {
 				if len(drv.Typed) == 0 || drv.Typed[0] != "ping" {
 					t.Fatalf("typed=%v", drv.Typed)
+				}
+			},
+		},
+		{
+			name: "app_open",
+			args: []string{"app", "open", "--uri", "https://example.com"},
+			check: func(t *testing.T, drv *fake.Driver, _ string) {
+				if len(drv.Opened) == 0 || drv.Opened[0].URI != "https://example.com" {
+					t.Fatalf("opened=%v", drv.Opened)
 				}
 			},
 		},

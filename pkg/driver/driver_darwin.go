@@ -198,6 +198,9 @@ func (d *darwinDriver) KeyToggle(ctx context.Context, key string, down bool) err
 func (d *darwinDriver) TypeText(ctx context.Context, text string) error {
 	return d.ops.typeText(ctx, text)
 }
+func (d *darwinDriver) OpenApp(ctx context.Context, opts OpenAppOptions) error {
+	return openApp(ctx, opts)
+}
 
 func parseCGWindow(dict C.CFDictionaryRef) (Window, bool) {
 	number := int(C.dictInt64(dict, C.kCGWindowNumber))

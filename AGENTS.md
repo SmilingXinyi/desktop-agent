@@ -70,24 +70,50 @@ desktop-agent/
 5. **`cmd/mcp`**：独立 MCP 进程入口（stdio）；默认本地 Driver，可用 `--remote` 转发到远端 HTTP agent。
 6. **锁定（Lock）语义**：`LockWindow` 将后续控制默认绑定到目标窗口（先激活再操作）；不是 OS 级窗口禁移，除非平台实现额外支持 always-on-top。
 
+## API 文档同步规则（必须遵守）
+
+**每次新增、修改或删除对外接口时，必须同步更新文档与契约文件，禁止只改代码不改文档。**
+
+至少同步这些文件（按变更面勾选）：
+
+| 变更面 | 必须更新 |
+|--------|----------|
+| HTTP 路由 / 请求体 / 响应体 | `api/v1/openapi.yaml`（路径、method、requestBody、responses 与实现一致） |
+| 本文件中的 HTTP 一览表 | `AGENTS.md`「HTTP API」表格 |
+| gRPC | `api/v1/agent.proto`，并执行 `bash build/gen-proto.sh` 再生 `*.pb.go` |
+| MCP Tools | `pkg/server/mcp/tools_*.go`（及必要时本文件 MCP Tools 列表） |
+| CLI | `pkg/cli/*` 与本文件 CLI 示例 |
+| WebSocket 消息类型 | `pkg/server/ws` 与相关说明 |
+| remote 客户端 | `pkg/driver/remote`（若 HTTP 路径有变） |
+
+自检（改接口后提交前）：
+
+1. 对比 `pkg/server/http/server.go` 里所有 `HandleFunc` 与 `api/v1/openapi.yaml` 的 `paths`，**不得缺漏**。
+2. requestBody / 查询参数字段名与 handler 结构体 `json` tag **完全一致**。
+3. 若只改了实现、未改契约，PR / commit 说明里写清原因；默认视为遗漏，应补文档。
+
 ## HTTP API（v1 前缀）
 
 | Method | Path | 说明 |
 |--------|------|------|
 | GET | `/api/health` | 健康检查 |
+| GET | `/api/v1/permissions` | 权限探测（macOS TCC / Windows DPI 等） |
 | GET | `/api/v1/windows` | 窗口列表 |
 | POST | `/api/v1/windows/{id}/focus` | 聚焦/选择窗口 |
 | POST | `/api/v1/windows/{id}/lock` | 锁定窗口 |
 | POST | `/api/v1/windows/unlock` | 解除锁定 |
+| GET | `/api/v1/windows/locked` | 当前锁定窗口 |
 | GET | `/api/v1/screen/displays` | 显示器列表（附带 scale） |
 | GET | `/api/v1/screen/scale` | 桌面缩放 / DPI（`factor`、`dpi`、`awareness`；坐标为物理像素） |
 | POST | `/api/v1/screen/capture` | 截图（display / rect / window） |
+| GET | `/api/v1/mouse/position` | 鼠标当前位置 |
 | POST | `/api/v1/mouse/move` | 移动鼠标 |
 | POST | `/api/v1/mouse/click` | 点击 |
 | POST | `/api/v1/mouse/drag` | 拖拽（from_x/from_y → to_x/to_y） |
 | POST | `/api/v1/keyboard/tap` | 按键 |
 | POST | `/api/v1/keyboard/shortcut` | 发射快捷键和弦（如 `ctrl+shift+s`） |
 | POST | `/api/v1/keyboard/type` | 输入文本 |
+| POST | `/api/v1/apps/open` | 打开应用 / 文件 / URI（`name` / `path` / `uri` 三选一） |
 
 鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。
 
@@ -134,6 +160,11 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 ./bin/agent keyboard tap enter --mod ctrl
 ./bin/agent keyboard shortcut ctrl+shift+s
 ./bin/agent keyboard type "hello"
+
+# 打开应用 / 网页
+./bin/agent app open --name notepad
+./bin/agent app open --uri https://example.com
+# POST /api/v1/apps/open  {"name":"notepad"}
 
 # 启动服务（也兼容旧用法：直接传 --http/--config）
 ./bin/agent serve --config config/config.example.yaml
@@ -201,7 +232,7 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 启动后看 stderr 日志：`mode=local` 或 `mode=remote:http://...`，可确认当前后端。
 
-主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`fire_shortcut`、`type_text` 等（完整列表见 `pkg/server/mcp`）。
+主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`fire_shortcut`、`type_text`、`open_app` 等（完整列表见 `pkg/server/mcp`）。
 
 ### 如何开启全链路（纠正常见误区）
 

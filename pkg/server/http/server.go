@@ -100,6 +100,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/v1/keyboard/tap", s.handleKeyTap)
 	s.mux.HandleFunc("POST /api/v1/keyboard/shortcut", s.handleKeyShortcut)
 	s.mux.HandleFunc("POST /api/v1/keyboard/type", s.handleTypeText)
+	s.mux.HandleFunc("POST /api/v1/apps/open", s.handleOpenApp)
 }
 
 func (s *Server) authMiddleware(next http.Handler) http.Handler {
@@ -448,6 +449,22 @@ func (s *Server) handleTypeText(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (s *Server) handleOpenApp(w http.ResponseWriter, r *http.Request) {
+	var body driver.OpenAppOptions
+	if err := decodeJSON(r, &body); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := s.drv.OpenApp(r.Context(), body); err != nil {
+		writeDriverErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":     true,
+		"target": body.Target(),
+	})
 }
 
 func decodeJSON(r *http.Request, dst any) error {

@@ -201,6 +201,9 @@ func (d *windowsDriver) KeyToggle(ctx context.Context, key string, down bool) er
 func (d *windowsDriver) TypeText(ctx context.Context, text string) error {
 	return d.ops.typeText(ctx, text)
 }
+func (d *windowsDriver) OpenApp(ctx context.Context, opts OpenAppOptions) error {
+	return openApp(ctx, opts)
+}
 
 func hwndID(hwnd uintptr) WindowID {
 	return WindowID(fmt.Sprintf("hwnd:%d", hwnd))

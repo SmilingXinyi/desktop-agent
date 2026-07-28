@@ -216,6 +216,10 @@ func (d *Driver) TypeText(ctx context.Context, text string) error {
 	return d.postJSON(ctx, "/api/v1/keyboard/type", map[string]any{"text": text}, nil)
 }
 
+func (d *Driver) OpenApp(ctx context.Context, opts driver.OpenAppOptions) error {
+	return d.postJSON(ctx, "/api/v1/apps/open", opts, nil)
+}
+
 func (d *Driver) capture(ctx context.Context, body map[string]any) (image.Image, error) {
 	data, contentType, err := d.postRaw(ctx, "/api/v1/screen/capture", body)
 	if err != nil {

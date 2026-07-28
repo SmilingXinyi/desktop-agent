@@ -54,8 +54,8 @@ func (d *stubDriver) MouseMove(context.Context, int, int) error { return ErrUnsu
 func (d *stubDriver) MouseClick(context.Context, MouseButton, bool) error {
 	return ErrUnsupported
 }
-func (d *stubDriver) MouseDown(context.Context, MouseButton) error  { return ErrUnsupported }
-func (d *stubDriver) MouseUp(context.Context, MouseButton) error    { return ErrUnsupported }
+func (d *stubDriver) MouseDown(context.Context, MouseButton) error { return ErrUnsupported }
+func (d *stubDriver) MouseUp(context.Context, MouseButton) error   { return ErrUnsupported }
 func (d *stubDriver) MouseDrag(context.Context, int, int, int, int, MouseButton) error {
 	return ErrUnsupported
 }
@@ -66,3 +66,8 @@ func (d *stubDriver) CursorPosition(context.Context) (int, int, error) {
 func (d *stubDriver) KeyTap(context.Context, string, ...string) error { return ErrUnsupported }
 func (d *stubDriver) KeyToggle(context.Context, string, bool) error   { return ErrUnsupported }
 func (d *stubDriver) TypeText(context.Context, string) error          { return ErrUnsupported }
+
+// OpenApp works without CGO (os/exec / shell open).
+func (d *stubDriver) OpenApp(ctx context.Context, opts OpenAppOptions) error {
+	return openApp(ctx, opts)
+}
