@@ -127,6 +127,7 @@ Commands:
   mouse drag            Drag (--from-x --from-y --to-x --to-y [--button])
   mouse scroll          Scroll (--dx --dy)
   keyboard tap <key>    Tap a key ([--mod ctrl,shift])
+  keyboard shortcut     Fire a chord (e.g. ctrl+shift+s)
   keyboard type <text>  Type text
   version               Print version
   help                  Show this help
@@ -145,6 +146,7 @@ Examples:
   agent mouse move --x 100 --y 200
   agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
   agent keyboard type "hello"
+  agent keyboard shortcut ctrl+shift+s
 `) + "\n")
 }
 

@@ -254,6 +254,13 @@ func TestCLI_MouseAndKeyboard(t *testing.T) {
 		t.Fatalf("tapped=%v", drv.Tapped)
 	}
 
+	if code := app.Run([]string{"keyboard", "shortcut", "ctrl+shift+s"}); code != cli.ExitOK {
+		t.Fatalf("shortcut exit=%d stderr=%s", code, stderr.String())
+	}
+	if len(drv.Tapped) != 2 || drv.Tapped[1] != "s+ctrl+shift" {
+		t.Fatalf("tapped after shortcut=%v", drv.Tapped)
+	}
+
 	if code := app.Run([]string{"keyboard", "type", "hello", "world"}); code != cli.ExitOK {
 		t.Fatalf("type exit=%d stderr=%s", code, stderr.String())
 	}
@@ -327,6 +334,15 @@ func TestCLI_OneToOneMatrix(t *testing.T) {
 			args: []string{"keyboard", "tap", "enter"},
 			check: func(t *testing.T, drv *fake.Driver, _ string) {
 				if len(drv.Tapped) == 0 || drv.Tapped[0] != "enter" {
+					t.Fatalf("tapped=%v", drv.Tapped)
+				}
+			},
+		},
+		{
+			name: "keyboard_shortcut",
+			args: []string{"keyboard", "shortcut", "ctrl+c"},
+			check: func(t *testing.T, drv *fake.Driver, _ string) {
+				if len(drv.Tapped) == 0 || drv.Tapped[0] != "c+ctrl" {
 					t.Fatalf("tapped=%v", drv.Tapped)
 				}
 			},

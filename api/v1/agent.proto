@@ -17,6 +17,7 @@ service Agent {
   rpc MouseClick(MouseClickRequest) returns (Ack);
   rpc MouseDrag(MouseDragRequest) returns (Ack);
   rpc KeyTap(KeyTapRequest) returns (Ack);
+  rpc KeyShortcut(KeyShortcutRequest) returns (KeyShortcutResponse);
   rpc TypeText(TypeTextRequest) returns (Ack);
 }
 
@@ -119,6 +120,18 @@ message MouseDragRequest {
 message KeyTapRequest {
   string key = 1;
   repeated string modifiers = 2;
+}
+
+message KeyShortcutRequest {
+  // Chord such as "ctrl+shift+s" or "cmd+c".
+  string keys = 1;
+}
+
+message KeyShortcutResponse {
+  bool ok = 1;
+  string keys = 2;
+  string key = 3;
+  repeated string modifiers = 4;
 }
 
 message TypeTextRequest {

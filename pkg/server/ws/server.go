@@ -159,6 +159,34 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 			}
 			err := s.drv.KeyTap(ctx, body.Key, body.Modifiers...)
 			_ = writeResult(writeJSON, "key_tap", err)
+		case "key_shortcut", "fire_shortcut":
+			var body struct {
+				Keys  string `json:"keys"`
+				Chord string `json:"chord"`
+			}
+			if err := json.Unmarshal(msg.Data, &body); err != nil {
+				_ = writeJSON(outbound{Type: "key_shortcut", Error: err.Error()})
+				continue
+			}
+			chord := body.Keys
+			if chord == "" {
+				chord = body.Chord
+			}
+			key, mods, err := driver.ParseShortcut(chord)
+			if err != nil {
+				_ = writeJSON(outbound{Type: "key_shortcut", Error: err.Error()})
+				continue
+			}
+			err = s.drv.KeyTap(ctx, key, mods...)
+			if err != nil {
+				_ = writeResult(writeJSON, "key_shortcut", err)
+				continue
+			}
+			_ = writeJSON(outbound{
+				Type: "key_shortcut",
+				OK:   true,
+				Data: map[string]any{"keys": chord, "key": key, "modifiers": mods},
+			})
 		case "start_stream":
 			streamCancel()
 			var body struct {

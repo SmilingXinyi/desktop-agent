@@ -91,6 +91,16 @@ func TestRemoteDriverAgainstHTTP(t *testing.T) {
 		t.Fatalf("GetWindow missing: %v", err)
 	}
 
+	if err := drv.KeyTap(ctx, "a", "ctrl"); err != nil {
+		t.Fatal(err)
+	}
+	if err := drv.FireShortcut(ctx, "ctrl+shift+s"); err != nil {
+		t.Fatal(err)
+	}
+	if len(fakeDrv.Tapped) < 2 {
+		t.Fatalf("tapped=%v", fakeDrv.Tapped)
+	}
+
 	bad, err := remote.New(remote.Config{BaseURL: ts.URL, Token: "wrong", HTTPClient: ts.Client()})
 	if err != nil {
 		t.Fatal(err)

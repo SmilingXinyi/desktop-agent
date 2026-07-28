@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 
+	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -11,8 +12,19 @@ type keyTapIn struct {
 	Modifiers []string `json:"modifiers,omitempty" jsonschema:"modifier keys such as ctrl, alt, shift, cmd"`
 }
 
+type fireShortcutIn struct {
+	Keys string `json:"keys" jsonschema:"shortcut chord to fire, e.g. ctrl+c, ctrl+shift+s, cmd+s, alt+f4"`
+}
+
 type typeTextIn struct {
 	Text string `json:"text" jsonschema:"text to type via the keyboard"`
+}
+
+type shortcutOut struct {
+	OK        bool     `json:"ok"`
+	Keys      string   `json:"keys"`
+	Key       string   `json:"key"`
+	Modifiers []string `json:"modifiers,omitempty"`
 }
 
 func (s *Server) registerKeyboardTools() {
@@ -20,6 +32,12 @@ func (s *Server) registerKeyboardTools() {
 		Name:        "key_tap",
 		Description: "Tap a key, optionally with modifiers",
 	}, s.toolKeyTap)
+
+	mcp.AddTool(s.server, &mcp.Tool{
+		Name: "fire_shortcut",
+		Description: "Fire a keyboard shortcut/hotkey chord such as ctrl+c, ctrl+shift+s, cmd+s, or alt+f4. " +
+			"Prefer this over key_tap when the caller has a single chord string.",
+	}, s.toolFireShortcut)
 
 	mcp.AddTool(s.server, &mcp.Tool{
 		Name:        "type_text",
@@ -32,6 +50,17 @@ func (s *Server) toolKeyTap(ctx context.Context, _ *mcp.CallToolRequest, in keyT
 		return nil, okOut{}, err
 	}
 	return nil, okOut{OK: true}, nil
+}
+
+func (s *Server) toolFireShortcut(ctx context.Context, _ *mcp.CallToolRequest, in fireShortcutIn) (*mcp.CallToolResult, shortcutOut, error) {
+	key, mods, err := driver.ParseShortcut(in.Keys)
+	if err != nil {
+		return nil, shortcutOut{}, err
+	}
+	if err := s.drv.KeyTap(ctx, key, mods...); err != nil {
+		return nil, shortcutOut{}, err
+	}
+	return nil, shortcutOut{OK: true, Keys: in.Keys, Key: key, Modifiers: mods}, nil
 }
 
 func (s *Server) toolTypeText(ctx context.Context, _ *mcp.CallToolRequest, in typeTextIn) (*mcp.CallToolResult, okOut, error) {
