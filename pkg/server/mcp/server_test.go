@@ -45,7 +45,7 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 		"list_displays": true, "screen_scale": true, "capture_screen": true,
 		"mouse_position": true, "mouse_move": true, "mouse_click": true,
 		"mouse_drag": true, "mouse_scroll": true,
-		"key_tap": true, "type_text": true,
+		"key_tap": true, "fire_shortcut": true, "type_text": true,
 	}
 	if len(tools.Tools) != len(wantTools) {
 		t.Fatalf("tool count=%d want %d", len(tools.Tools), len(wantTools))
@@ -130,6 +130,27 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 	}
 	if len(drv.Typed) != 1 || drv.Typed[0] != "hello" {
 		t.Fatalf("typed=%v", drv.Typed)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "fire_shortcut",
+		Arguments: map[string]any{"keys": "ctrl+shift+s"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("fire_shortcut: err=%v res=%+v", err, res)
+	}
+	var shortcut struct {
+		OK        bool     `json:"ok"`
+		Keys      string   `json:"keys"`
+		Key       string   `json:"key"`
+		Modifiers []string `json:"modifiers"`
+	}
+	mustUnmarshalStructured(t, res, &shortcut)
+	if !shortcut.OK || shortcut.Key != "s" || len(shortcut.Modifiers) != 2 {
+		t.Fatalf("fire_shortcut structured=%+v tapped=%v", shortcut, drv.Tapped)
+	}
+	if len(drv.Tapped) == 0 || drv.Tapped[len(drv.Tapped)-1] != "s+ctrl+shift" {
+		t.Fatalf("tapped=%v", drv.Tapped)
 	}
 
 	res, err = cs.CallTool(ctx, &mcp.CallToolParams{

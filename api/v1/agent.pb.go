@@ -1120,6 +1120,119 @@ func (x *KeyTapRequest) GetModifiers() []string {
 	return nil
 }
 
+type KeyShortcutRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Chord such as "ctrl+shift+s" or "cmd+c".
+	Keys          string `protobuf:"bytes,1,opt,name=keys,proto3" json:"keys,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KeyShortcutRequest) Reset() {
+	*x = KeyShortcutRequest{}
+	mi := &file_agent_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KeyShortcutRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KeyShortcutRequest) ProtoMessage() {}
+
+func (x *KeyShortcutRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KeyShortcutRequest.ProtoReflect.Descriptor instead.
+func (*KeyShortcutRequest) Descriptor() ([]byte, []int) {
+	return file_agent_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *KeyShortcutRequest) GetKeys() string {
+	if x != nil {
+		return x.Keys
+	}
+	return ""
+}
+
+type KeyShortcutResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	Keys          string                 `protobuf:"bytes,2,opt,name=keys,proto3" json:"keys,omitempty"`
+	Key           string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
+	Modifiers     []string               `protobuf:"bytes,4,rep,name=modifiers,proto3" json:"modifiers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KeyShortcutResponse) Reset() {
+	*x = KeyShortcutResponse{}
+	mi := &file_agent_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KeyShortcutResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KeyShortcutResponse) ProtoMessage() {}
+
+func (x *KeyShortcutResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KeyShortcutResponse.ProtoReflect.Descriptor instead.
+func (*KeyShortcutResponse) Descriptor() ([]byte, []int) {
+	return file_agent_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *KeyShortcutResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *KeyShortcutResponse) GetKeys() string {
+	if x != nil {
+		return x.Keys
+	}
+	return ""
+}
+
+func (x *KeyShortcutResponse) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *KeyShortcutResponse) GetModifiers() []string {
+	if x != nil {
+		return x.Modifiers
+	}
+	return nil
+}
+
 type TypeTextRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
@@ -1129,7 +1242,7 @@ type TypeTextRequest struct {
 
 func (x *TypeTextRequest) Reset() {
 	*x = TypeTextRequest{}
-	mi := &file_agent_proto_msgTypes[20]
+	mi := &file_agent_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1141,7 +1254,7 @@ func (x *TypeTextRequest) String() string {
 func (*TypeTextRequest) ProtoMessage() {}
 
 func (x *TypeTextRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[20]
+	mi := &file_agent_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1154,7 +1267,7 @@ func (x *TypeTextRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TypeTextRequest.ProtoReflect.Descriptor instead.
 func (*TypeTextRequest) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{20}
+	return file_agent_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TypeTextRequest) GetText() string {
@@ -1235,9 +1348,16 @@ const file_agent_proto_rawDesc = "" +
 	"\x06button\x18\x05 \x01(\tR\x06button\"?\n" +
 	"\rKeyTapRequest\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1c\n" +
-	"\tmodifiers\x18\x02 \x03(\tR\tmodifiers\"%\n" +
+	"\tmodifiers\x18\x02 \x03(\tR\tmodifiers\"(\n" +
+	"\x12KeyShortcutRequest\x12\x12\n" +
+	"\x04keys\x18\x01 \x01(\tR\x04keys\"i\n" +
+	"\x13KeyShortcutResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x12\n" +
+	"\x04keys\x18\x02 \x01(\tR\x04keys\x12\x10\n" +
+	"\x03key\x18\x03 \x01(\tR\x03key\x12\x1c\n" +
+	"\tmodifiers\x18\x04 \x03(\tR\tmodifiers\"%\n" +
 	"\x0fTypeTextRequest\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text2\xd9\a\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text2\xb3\b\n" +
 	"\x05Agent\x12I\n" +
 	"\x06Health\x12\x1e.desktopagent.v1.HealthRequest\x1a\x1f.desktopagent.v1.HealthResponse\x12X\n" +
 	"\vListWindows\x12#.desktopagent.v1.ListWindowsRequest\x1a$.desktopagent.v1.ListWindowsResponse\x12E\n" +
@@ -1252,7 +1372,8 @@ const file_agent_proto_rawDesc = "" +
 	"\n" +
 	"MouseClick\x12\".desktopagent.v1.MouseClickRequest\x1a\x14.desktopagent.v1.Ack\x12D\n" +
 	"\tMouseDrag\x12!.desktopagent.v1.MouseDragRequest\x1a\x14.desktopagent.v1.Ack\x12>\n" +
-	"\x06KeyTap\x12\x1e.desktopagent.v1.KeyTapRequest\x1a\x14.desktopagent.v1.Ack\x12B\n" +
+	"\x06KeyTap\x12\x1e.desktopagent.v1.KeyTapRequest\x1a\x14.desktopagent.v1.Ack\x12X\n" +
+	"\vKeyShortcut\x12#.desktopagent.v1.KeyShortcutRequest\x1a$.desktopagent.v1.KeyShortcutResponse\x12B\n" +
 	"\bTypeText\x12 .desktopagent.v1.TypeTextRequest\x1a\x14.desktopagent.v1.AckB6Z4github.com/SmilingXinyi/desktop-agent/api/v1;agentv1b\x06proto3"
 
 var (
@@ -1267,7 +1388,7 @@ func file_agent_proto_rawDescGZIP() []byte {
 	return file_agent_proto_rawDescData
 }
 
-var file_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_agent_proto_goTypes = []any{
 	(*HealthRequest)(nil),        // 0: desktopagent.v1.HealthRequest
 	(*HealthResponse)(nil),       // 1: desktopagent.v1.HealthResponse
@@ -1289,7 +1410,9 @@ var file_agent_proto_goTypes = []any{
 	(*MouseClickRequest)(nil),    // 17: desktopagent.v1.MouseClickRequest
 	(*MouseDragRequest)(nil),     // 18: desktopagent.v1.MouseDragRequest
 	(*KeyTapRequest)(nil),        // 19: desktopagent.v1.KeyTapRequest
-	(*TypeTextRequest)(nil),      // 20: desktopagent.v1.TypeTextRequest
+	(*KeyShortcutRequest)(nil),   // 20: desktopagent.v1.KeyShortcutRequest
+	(*KeyShortcutResponse)(nil),  // 21: desktopagent.v1.KeyShortcutResponse
+	(*TypeTextRequest)(nil),      // 22: desktopagent.v1.TypeTextRequest
 }
 var file_agent_proto_depIdxs = []int32{
 	2,  // 0: desktopagent.v1.Window.bounds:type_name -> desktopagent.v1.Rect
@@ -1309,22 +1432,24 @@ var file_agent_proto_depIdxs = []int32{
 	17, // 14: desktopagent.v1.Agent.MouseClick:input_type -> desktopagent.v1.MouseClickRequest
 	18, // 15: desktopagent.v1.Agent.MouseDrag:input_type -> desktopagent.v1.MouseDragRequest
 	19, // 16: desktopagent.v1.Agent.KeyTap:input_type -> desktopagent.v1.KeyTapRequest
-	20, // 17: desktopagent.v1.Agent.TypeText:input_type -> desktopagent.v1.TypeTextRequest
-	1,  // 18: desktopagent.v1.Agent.Health:output_type -> desktopagent.v1.HealthResponse
-	5,  // 19: desktopagent.v1.Agent.ListWindows:output_type -> desktopagent.v1.ListWindowsResponse
-	8,  // 20: desktopagent.v1.Agent.FocusWindow:output_type -> desktopagent.v1.Ack
-	8,  // 21: desktopagent.v1.Agent.LockWindow:output_type -> desktopagent.v1.Ack
-	8,  // 22: desktopagent.v1.Agent.UnlockWindow:output_type -> desktopagent.v1.Ack
-	11, // 23: desktopagent.v1.Agent.ListDisplays:output_type -> desktopagent.v1.ListDisplaysResponse
-	13, // 24: desktopagent.v1.Agent.GetScale:output_type -> desktopagent.v1.GetScaleResponse
-	15, // 25: desktopagent.v1.Agent.Capture:output_type -> desktopagent.v1.CaptureResponse
-	8,  // 26: desktopagent.v1.Agent.MouseMove:output_type -> desktopagent.v1.Ack
-	8,  // 27: desktopagent.v1.Agent.MouseClick:output_type -> desktopagent.v1.Ack
-	8,  // 28: desktopagent.v1.Agent.MouseDrag:output_type -> desktopagent.v1.Ack
-	8,  // 29: desktopagent.v1.Agent.KeyTap:output_type -> desktopagent.v1.Ack
-	8,  // 30: desktopagent.v1.Agent.TypeText:output_type -> desktopagent.v1.Ack
-	18, // [18:31] is the sub-list for method output_type
-	5,  // [5:18] is the sub-list for method input_type
+	20, // 17: desktopagent.v1.Agent.KeyShortcut:input_type -> desktopagent.v1.KeyShortcutRequest
+	22, // 18: desktopagent.v1.Agent.TypeText:input_type -> desktopagent.v1.TypeTextRequest
+	1,  // 19: desktopagent.v1.Agent.Health:output_type -> desktopagent.v1.HealthResponse
+	5,  // 20: desktopagent.v1.Agent.ListWindows:output_type -> desktopagent.v1.ListWindowsResponse
+	8,  // 21: desktopagent.v1.Agent.FocusWindow:output_type -> desktopagent.v1.Ack
+	8,  // 22: desktopagent.v1.Agent.LockWindow:output_type -> desktopagent.v1.Ack
+	8,  // 23: desktopagent.v1.Agent.UnlockWindow:output_type -> desktopagent.v1.Ack
+	11, // 24: desktopagent.v1.Agent.ListDisplays:output_type -> desktopagent.v1.ListDisplaysResponse
+	13, // 25: desktopagent.v1.Agent.GetScale:output_type -> desktopagent.v1.GetScaleResponse
+	15, // 26: desktopagent.v1.Agent.Capture:output_type -> desktopagent.v1.CaptureResponse
+	8,  // 27: desktopagent.v1.Agent.MouseMove:output_type -> desktopagent.v1.Ack
+	8,  // 28: desktopagent.v1.Agent.MouseClick:output_type -> desktopagent.v1.Ack
+	8,  // 29: desktopagent.v1.Agent.MouseDrag:output_type -> desktopagent.v1.Ack
+	8,  // 30: desktopagent.v1.Agent.KeyTap:output_type -> desktopagent.v1.Ack
+	21, // 31: desktopagent.v1.Agent.KeyShortcut:output_type -> desktopagent.v1.KeyShortcutResponse
+	8,  // 32: desktopagent.v1.Agent.TypeText:output_type -> desktopagent.v1.Ack
+	19, // [19:33] is the sub-list for method output_type
+	5,  // [5:19] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -1341,7 +1466,7 @@ func file_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_proto_rawDesc), len(file_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

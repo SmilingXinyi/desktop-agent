@@ -332,6 +332,44 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean }
+  /api/v1/keyboard/shortcut:
+    post:
+      summary: Fire a keyboard shortcut chord
+      description: >
+        Parses a chord such as ctrl+shift+s and taps it. Aliases include
+        control→ctrl, win/meta/command→cmd, option→alt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                keys:
+                  type: string
+                  description: Chord string (preferred)
+                chord:
+                  type: string
+                  description: Alias of keys
+              anyOf:
+                - required: [keys]
+                - required: [chord]
+            example:
+              keys: ctrl+shift+s
+      responses:
+        "200":
+          description: Shortcut fired
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  keys: { type: string }
+                  key: { type: string }
+                  modifiers:
+                    type: array
+                    items: { type: string }
   /api/v1/keyboard/type:
     post:
       summary: Type text

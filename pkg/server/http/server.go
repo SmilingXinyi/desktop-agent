@@ -98,6 +98,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/v1/mouse/drag", s.handleMouseDrag)
 	s.mux.HandleFunc("POST /api/v1/mouse/scroll", s.handleMouseScroll)
 	s.mux.HandleFunc("POST /api/v1/keyboard/tap", s.handleKeyTap)
+	s.mux.HandleFunc("POST /api/v1/keyboard/shortcut", s.handleKeyShortcut)
 	s.mux.HandleFunc("POST /api/v1/keyboard/type", s.handleTypeText)
 }
 
@@ -398,6 +399,38 @@ func (s *Server) handleKeyTap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+type shortcutBody struct {
+	Keys  string `json:"keys"`
+	Chord string `json:"chord"` // alias of keys
+}
+
+func (s *Server) handleKeyShortcut(w http.ResponseWriter, r *http.Request) {
+	var body shortcutBody
+	if err := decodeJSON(r, &body); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	chord := body.Keys
+	if chord == "" {
+		chord = body.Chord
+	}
+	key, mods, err := driver.ParseShortcut(chord)
+	if err != nil {
+		writeDriverErr(w, err)
+		return
+	}
+	if err := s.drv.KeyTap(r.Context(), key, mods...); err != nil {
+		writeDriverErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":        true,
+		"key":       key,
+		"modifiers": mods,
+		"keys":      chord,
+	})
 }
 
 type typeBody struct {

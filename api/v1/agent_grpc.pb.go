@@ -31,6 +31,7 @@ const (
 	Agent_MouseClick_FullMethodName   = "/desktopagent.v1.Agent/MouseClick"
 	Agent_MouseDrag_FullMethodName    = "/desktopagent.v1.Agent/MouseDrag"
 	Agent_KeyTap_FullMethodName       = "/desktopagent.v1.Agent/KeyTap"
+	Agent_KeyShortcut_FullMethodName  = "/desktopagent.v1.Agent/KeyShortcut"
 	Agent_TypeText_FullMethodName     = "/desktopagent.v1.Agent/TypeText"
 )
 
@@ -50,6 +51,7 @@ type AgentClient interface {
 	MouseClick(ctx context.Context, in *MouseClickRequest, opts ...grpc.CallOption) (*Ack, error)
 	MouseDrag(ctx context.Context, in *MouseDragRequest, opts ...grpc.CallOption) (*Ack, error)
 	KeyTap(ctx context.Context, in *KeyTapRequest, opts ...grpc.CallOption) (*Ack, error)
+	KeyShortcut(ctx context.Context, in *KeyShortcutRequest, opts ...grpc.CallOption) (*KeyShortcutResponse, error)
 	TypeText(ctx context.Context, in *TypeTextRequest, opts ...grpc.CallOption) (*Ack, error)
 }
 
@@ -181,6 +183,16 @@ func (c *agentClient) KeyTap(ctx context.Context, in *KeyTapRequest, opts ...grp
 	return out, nil
 }
 
+func (c *agentClient) KeyShortcut(ctx context.Context, in *KeyShortcutRequest, opts ...grpc.CallOption) (*KeyShortcutResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(KeyShortcutResponse)
+	err := c.cc.Invoke(ctx, Agent_KeyShortcut_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentClient) TypeText(ctx context.Context, in *TypeTextRequest, opts ...grpc.CallOption) (*Ack, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Ack)
@@ -207,6 +219,7 @@ type AgentServer interface {
 	MouseClick(context.Context, *MouseClickRequest) (*Ack, error)
 	MouseDrag(context.Context, *MouseDragRequest) (*Ack, error)
 	KeyTap(context.Context, *KeyTapRequest) (*Ack, error)
+	KeyShortcut(context.Context, *KeyShortcutRequest) (*KeyShortcutResponse, error)
 	TypeText(context.Context, *TypeTextRequest) (*Ack, error)
 	mustEmbedUnimplementedAgentServer()
 }
@@ -253,6 +266,9 @@ func (UnimplementedAgentServer) MouseDrag(context.Context, *MouseDragRequest) (*
 }
 func (UnimplementedAgentServer) KeyTap(context.Context, *KeyTapRequest) (*Ack, error) {
 	return nil, status.Error(codes.Unimplemented, "method KeyTap not implemented")
+}
+func (UnimplementedAgentServer) KeyShortcut(context.Context, *KeyShortcutRequest) (*KeyShortcutResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method KeyShortcut not implemented")
 }
 func (UnimplementedAgentServer) TypeText(context.Context, *TypeTextRequest) (*Ack, error) {
 	return nil, status.Error(codes.Unimplemented, "method TypeText not implemented")
@@ -494,6 +510,24 @@ func _Agent_KeyTap_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Agent_KeyShortcut_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(KeyShortcutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServer).KeyShortcut(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agent_KeyShortcut_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServer).KeyShortcut(ctx, req.(*KeyShortcutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Agent_TypeText_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(TypeTextRequest)
 	if err := dec(in); err != nil {
@@ -566,6 +600,10 @@ var Agent_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "KeyTap",
 			Handler:    _Agent_KeyTap_Handler,
+		},
+		{
+			MethodName: "KeyShortcut",
+			Handler:    _Agent_KeyShortcut_Handler,
 		},
 		{
 			MethodName: "TypeText",

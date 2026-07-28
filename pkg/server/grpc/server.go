@@ -182,6 +182,22 @@ func (s *Server) KeyTap(ctx context.Context, req *agentv1.KeyTapRequest) (*agent
 	return &agentv1.Ack{Ok: true}, nil
 }
 
+func (s *Server) KeyShortcut(ctx context.Context, req *agentv1.KeyShortcutRequest) (*agentv1.KeyShortcutResponse, error) {
+	key, mods, err := driver.ParseShortcut(req.GetKeys())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if err := s.drv.KeyTap(ctx, key, mods...); err != nil {
+		return nil, mapErr(err)
+	}
+	return &agentv1.KeyShortcutResponse{
+		Ok:        true,
+		Keys:      req.GetKeys(),
+		Key:       key,
+		Modifiers: mods,
+	}, nil
+}
+
 func (s *Server) TypeText(ctx context.Context, req *agentv1.TypeTextRequest) (*agentv1.Ack, error) {
 	if err := s.drv.TypeText(ctx, req.GetText()); err != nil {
 		return nil, mapErr(err)

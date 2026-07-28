@@ -201,6 +201,13 @@ func (d *Driver) KeyTap(ctx context.Context, key string, modifiers ...string) er
 	}, nil)
 }
 
+// FireShortcut sends a chord such as "ctrl+shift+s" to the remote agent.
+func (d *Driver) FireShortcut(ctx context.Context, chord string) error {
+	return d.postJSON(ctx, "/api/v1/keyboard/shortcut", map[string]any{
+		"keys": chord,
+	}, nil)
+}
+
 func (d *Driver) KeyToggle(context.Context, string, bool) error {
 	return driver.ErrUnsupported
 }

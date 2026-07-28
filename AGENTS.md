@@ -86,6 +86,7 @@ desktop-agent/
 | POST | `/api/v1/mouse/click` | 点击 |
 | POST | `/api/v1/mouse/drag` | 拖拽（from_x/from_y → to_x/to_y） |
 | POST | `/api/v1/keyboard/tap` | 按键 |
+| POST | `/api/v1/keyboard/shortcut` | 发射快捷键和弦（如 `ctrl+shift+s`） |
 | POST | `/api/v1/keyboard/type` | 输入文本 |
 
 鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。
@@ -131,6 +132,7 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 ./bin/agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
 ./bin/agent mouse scroll --dy -3
 ./bin/agent keyboard tap enter --mod ctrl
+./bin/agent keyboard shortcut ctrl+shift+s
 ./bin/agent keyboard type "hello"
 
 # 启动服务（也兼容旧用法：直接传 --http/--config）
@@ -199,7 +201,7 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 启动后看 stderr 日志：`mode=local` 或 `mode=remote:http://...`，可确认当前后端。
 
-主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`type_text` 等（完整列表见 `pkg/server/mcp`）。
+主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`fire_shortcut`、`type_text` 等（完整列表见 `pkg/server/mcp`）。
 
 ### 如何开启全链路（纠正常见误区）
 
