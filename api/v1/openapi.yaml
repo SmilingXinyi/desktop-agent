@@ -12,6 +12,26 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  platform: { type: string }
+  /api/v1/permissions:
+    get:
+      summary: Check desktop automation permissions
+      description: >
+        Platform-specific permission probes (e.g. macOS Accessibility /
+        Screen Recording, Windows DPI awareness / admin).
+      responses:
+        "200":
+          description: Permission report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionReport'
   /api/v1/windows:
     get:
       summary: List top-level windows
@@ -103,6 +123,18 @@ paths:
       responses:
         "200":
           description: Unlocked
+  /api/v1/windows/locked:
+    get:
+      summary: Get the currently locked window
+      responses:
+        "200":
+          description: Locked window info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Window'
+        "409":
+          description: No window is currently locked
   /api/v1/screen/displays:
     get:
       summary: List displays
@@ -187,6 +219,24 @@ paths:
           content:
             image/png: {}
             image/jpeg: {}
+  /api/v1/mouse/position:
+    get:
+      summary: Get current mouse cursor position
+      description: Coordinates are in physical screen pixels.
+      responses:
+        "200":
+          description: Cursor position
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [x, y]
+                properties:
+                  x: { type: integer }
+                  y: { type: integer }
+              example:
+                x: 100
+                y: 200
   /api/v1/mouse/move:
     post:
       summary: Move mouse
@@ -446,6 +496,40 @@ paths:
 
 components:
   schemas:
+    Window:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        owner: { type: string }
+        pid: { type: integer }
+        bounds:
+          type: object
+          properties:
+            x: { type: integer }
+            y: { type: integer }
+            width: { type: integer }
+            height: { type: integer }
+        focused: { type: boolean }
+        visible: { type: boolean }
+        on_screen: { type: boolean }
+    PermissionStatus:
+      type: object
+      properties:
+        name: { type: string }
+        granted: { type: boolean }
+        required: { type: boolean }
+        guidance: { type: string }
+        platform_tip: { type: string }
+    PermissionReport:
+      type: object
+      properties:
+        platform: { type: string }
+        ok: { type: boolean }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionStatus'
     Scale:
       type: object
       properties:

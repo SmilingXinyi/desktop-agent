@@ -75,13 +75,16 @@ desktop-agent/
 | Method | Path | 说明 |
 |--------|------|------|
 | GET | `/api/health` | 健康检查 |
+| GET | `/api/v1/permissions` | 权限探测（macOS TCC / Windows DPI 等） |
 | GET | `/api/v1/windows` | 窗口列表 |
 | POST | `/api/v1/windows/{id}/focus` | 聚焦/选择窗口 |
 | POST | `/api/v1/windows/{id}/lock` | 锁定窗口 |
 | POST | `/api/v1/windows/unlock` | 解除锁定 |
+| GET | `/api/v1/windows/locked` | 当前锁定窗口 |
 | GET | `/api/v1/screen/displays` | 显示器列表（附带 scale） |
 | GET | `/api/v1/screen/scale` | 桌面缩放 / DPI（`factor`、`dpi`、`awareness`；坐标为物理像素） |
 | POST | `/api/v1/screen/capture` | 截图（display / rect / window） |
+| GET | `/api/v1/mouse/position` | 鼠标当前位置 |
 | POST | `/api/v1/mouse/move` | 移动鼠标 |
 | POST | `/api/v1/mouse/click` | 点击 |
 | POST | `/api/v1/mouse/drag` | 拖拽（from_x/from_y → to_x/to_y） |
