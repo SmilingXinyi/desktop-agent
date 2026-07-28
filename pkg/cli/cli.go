@@ -6,7 +6,8 @@
 //	agent windows list|get|focus|lock|unlock|locked
 //	agent screen displays|scale|capture
 //	agent mouse position|move|click|scroll
-//	agent keyboard tap|type
+//	agent keyboard tap|shortcut|type
+//	agent app open
 package cli
 
 import (
@@ -89,6 +90,8 @@ func (a *App) Run(args []string) int {
 		return a.cmdMouse(rest)
 	case "keyboard", "key":
 		return a.cmdKeyboard(rest)
+	case "app", "apps":
+		return a.cmdApp(rest)
 	default:
 		fmt.Fprintf(a.opts.Stderr, "unknown command %q\n\n", cmd)
 		a.printUsage()
@@ -129,6 +132,7 @@ Commands:
   keyboard tap <key>    Tap a key ([--mod ctrl,shift])
   keyboard shortcut     Fire a chord (e.g. ctrl+shift+s)
   keyboard type <text>  Type text
+  app open              Launch an app/file/URI (--name|--path|--uri)
   version               Print version
   help                  Show this help
 
@@ -147,7 +151,9 @@ Examples:
   agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
   agent keyboard type "hello"
   agent keyboard shortcut ctrl+shift+s
-`) + "\n")
+  agent app open --name notepad
+  agent app open --uri https://example.com
+`)+"\n")
 }
 
 func stripGlobalFlags(args []string, opts *Options) []string {

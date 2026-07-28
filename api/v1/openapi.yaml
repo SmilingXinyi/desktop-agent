@@ -395,6 +395,54 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean }
+  /api/v1/apps/open:
+    post:
+      summary: Open/launch an application, file, or URI
+      description: >
+        Provide exactly one of name, path, or uri. On Windows, name uses shell
+        start (App Paths). On macOS, name uses `open -a`. URI opens with the
+        default handler.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Application name (e.g. notepad, TextEdit)
+                path:
+                  type: string
+                  description: Executable, .app bundle, or file path
+                uri:
+                  type: string
+                  description: URL/URI to open
+                args:
+                  type: array
+                  items: { type: string }
+                  description: Optional arguments
+              oneOf:
+                - required: [name]
+                - required: [path]
+                - required: [uri]
+            examples:
+              byName:
+                value: { name: notepad }
+              byURI:
+                value: { uri: "https://example.com" }
+              byPath:
+                value: { path: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", args: ["--new-window"] }
+      responses:
+        "200":
+          description: Launch started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  target: { type: string }
 
 components:
   schemas:

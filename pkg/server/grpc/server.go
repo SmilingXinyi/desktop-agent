@@ -205,6 +205,19 @@ func (s *Server) TypeText(ctx context.Context, req *agentv1.TypeTextRequest) (*a
 	return &agentv1.Ack{Ok: true}, nil
 }
 
+func (s *Server) OpenApp(ctx context.Context, req *agentv1.OpenAppRequest) (*agentv1.OpenAppResponse, error) {
+	opts := driver.OpenAppOptions{
+		Name: req.GetName(),
+		Path: req.GetPath(),
+		URI:  req.GetUri(),
+		Args: req.GetArgs(),
+	}
+	if err := s.drv.OpenApp(ctx, opts); err != nil {
+		return nil, mapErr(err)
+	}
+	return &agentv1.OpenAppResponse{Ok: true, Target: opts.Target()}, nil
+}
+
 func encodeImage(img image.Image, format string, quality, defaultQuality int) (*agentv1.CaptureResponse, error) {
 	if quality <= 0 {
 		quality = defaultQuality

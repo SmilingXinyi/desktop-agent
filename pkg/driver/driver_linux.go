@@ -177,6 +177,9 @@ func (d *linuxDriver) KeyToggle(ctx context.Context, key string, down bool) erro
 func (d *linuxDriver) TypeText(ctx context.Context, text string) error {
 	return d.ops.typeText(ctx, text)
 }
+func (d *linuxDriver) OpenApp(ctx context.Context, opts OpenAppOptions) error {
+	return openApp(ctx, opts)
+}
 
 func parsePID(id WindowID) (int, error) {
 	s := string(id)

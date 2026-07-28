@@ -28,6 +28,7 @@ type Driver struct {
 	Drags            []Drag
 	Focused          []driver.WindowID
 	CapturedModes    []string
+	Opened           []driver.OpenAppOptions
 
 	FailListWindows error
 	FailGetWindow   error
@@ -35,6 +36,7 @@ type Driver struct {
 	FailCapture     error
 	FailMouse       error
 	FailKeyboard    error
+	FailOpenApp     error
 
 	lockedID driver.WindowID
 	locked   bool
@@ -291,6 +293,19 @@ func (d *Driver) TypeText(_ context.Context, text string) error {
 		return d.FailKeyboard
 	}
 	d.Typed = append(d.Typed, text)
+	return nil
+}
+
+func (d *Driver) OpenApp(_ context.Context, opts driver.OpenAppOptions) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailOpenApp != nil {
+		return d.FailOpenApp
+	}
+	if err := opts.Validate(); err != nil {
+		return err
+	}
+	d.Opened = append(d.Opened, opts)
 	return nil
 }
 

@@ -88,6 +88,7 @@ desktop-agent/
 | POST | `/api/v1/keyboard/tap` | 按键 |
 | POST | `/api/v1/keyboard/shortcut` | 发射快捷键和弦（如 `ctrl+shift+s`） |
 | POST | `/api/v1/keyboard/type` | 输入文本 |
+| POST | `/api/v1/apps/open` | 打开应用 / 文件 / URI（`name` / `path` / `uri` 三选一） |
 
 鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。
 
@@ -134,6 +135,11 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 ./bin/agent keyboard tap enter --mod ctrl
 ./bin/agent keyboard shortcut ctrl+shift+s
 ./bin/agent keyboard type "hello"
+
+# 打开应用 / 网页
+./bin/agent app open --name notepad
+./bin/agent app open --uri https://example.com
+# POST /api/v1/apps/open  {"name":"notepad"}
 
 # 启动服务（也兼容旧用法：直接传 --http/--config）
 ./bin/agent serve --config config/config.example.yaml
@@ -201,7 +207,7 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 启动后看 stderr 日志：`mode=local` 或 `mode=remote:http://...`，可确认当前后端。
 
-主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`fire_shortcut`、`type_text` 等（完整列表见 `pkg/server/mcp`）。
+主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`fire_shortcut`、`type_text`、`open_app` 等（完整列表见 `pkg/server/mcp`）。
 
 ### 如何开启全链路（纠正常见误区）
 

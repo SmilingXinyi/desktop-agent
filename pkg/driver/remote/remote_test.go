@@ -100,6 +100,12 @@ func TestRemoteDriverAgainstHTTP(t *testing.T) {
 	if len(fakeDrv.Tapped) < 2 {
 		t.Fatalf("tapped=%v", fakeDrv.Tapped)
 	}
+	if err := drv.OpenApp(ctx, driver.OpenAppOptions{Name: "notepad"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(fakeDrv.Opened) != 1 || fakeDrv.Opened[0].Name != "notepad" {
+		t.Fatalf("opened=%v", fakeDrv.Opened)
+	}
 
 	bad, err := remote.New(remote.Config{BaseURL: ts.URL, Token: "wrong", HTTPClient: ts.Client()})
 	if err != nil {

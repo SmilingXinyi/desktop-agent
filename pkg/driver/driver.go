@@ -57,6 +57,10 @@ type Driver interface {
 	KeyTap(ctx context.Context, key string, modifiers ...string) error
 	KeyToggle(ctx context.Context, key string, down bool) error
 	TypeText(ctx context.Context, text string) error
+
+	// Apps
+	// OpenApp launches an application, file, or URI on the local desktop.
+	OpenApp(ctx context.Context, opts OpenAppOptions) error
 }
 
 // base holds shared mutable state for platform drivers.

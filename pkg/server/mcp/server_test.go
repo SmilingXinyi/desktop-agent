@@ -46,6 +46,7 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 		"mouse_position": true, "mouse_move": true, "mouse_click": true,
 		"mouse_drag": true, "mouse_scroll": true,
 		"key_tap": true, "fire_shortcut": true, "type_text": true,
+		"open_app": true,
 	}
 	if len(tools.Tools) != len(wantTools) {
 		t.Fatalf("tool count=%d want %d", len(tools.Tools), len(wantTools))
@@ -151,6 +152,25 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 	}
 	if len(drv.Tapped) == 0 || drv.Tapped[len(drv.Tapped)-1] != "s+ctrl+shift" {
 		t.Fatalf("tapped=%v", drv.Tapped)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "open_app",
+		Arguments: map[string]any{"name": "notepad"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("open_app: err=%v res=%+v", err, res)
+	}
+	var opened struct {
+		OK     bool   `json:"ok"`
+		Target string `json:"target"`
+	}
+	mustUnmarshalStructured(t, res, &opened)
+	if !opened.OK || opened.Target != "notepad" {
+		t.Fatalf("open_app=%+v opened=%v", opened, drv.Opened)
+	}
+	if len(drv.Opened) != 1 || drv.Opened[0].Name != "notepad" {
+		t.Fatalf("opened=%v", drv.Opened)
 	}
 
 	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
