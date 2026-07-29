@@ -865,9 +865,11 @@ func (x *CaptureResponse) GetData() []byte {
 }
 
 type MouseMoveRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	X             int32                  `protobuf:"varint,1,opt,name=x,proto3" json:"x,omitempty"`
-	Y             int32                  `protobuf:"varint,2,opt,name=y,proto3" json:"y,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	X     int32                  `protobuf:"varint,1,opt,name=x,proto3" json:"x,omitempty"`
+	Y     int32                  `protobuf:"varint,2,opt,name=y,proto3" json:"y,omitempty"`
+	// When true, slide linearly to (x,y); otherwise teleport.
+	Smooth        bool `protobuf:"varint,3,opt,name=smooth,proto3" json:"smooth,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -914,6 +916,13 @@ func (x *MouseMoveRequest) GetY() int32 {
 		return x.Y
 	}
 	return 0
+}
+
+func (x *MouseMoveRequest) GetSmooth() bool {
+	if x != nil {
+		return x.Smooth
+	}
+	return false
 }
 
 type MouseClickRequest struct {
@@ -1453,10 +1462,11 @@ const file_agent_proto_rawDesc = "" +
 	"\aquality\x18\x06 \x01(\x05R\aquality\"9\n" +
 	"\x0fCaptureResponse\x12\x12\n" +
 	"\x04mime\x18\x01 \x01(\tR\x04mime\x12\x12\n" +
-	"\x04data\x18\x02 \x01(\fR\x04data\".\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"F\n" +
 	"\x10MouseMoveRequest\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x05R\x01x\x12\f\n" +
-	"\x01y\x18\x02 \x01(\x05R\x01y\"v\n" +
+	"\x01y\x18\x02 \x01(\x05R\x01y\x12\x16\n" +
+	"\x06smooth\x18\x03 \x01(\bR\x06smooth\"v\n" +
 	"\x11MouseClickRequest\x12\x16\n" +
 	"\x06button\x18\x01 \x01(\tR\x06button\x12\x16\n" +
 	"\x06double\x18\x02 \x01(\bR\x06double\x12\f\n" +

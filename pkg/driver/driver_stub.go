@@ -50,7 +50,7 @@ func (d *stubDriver) CaptureRect(context.Context, image.Rectangle) (image.Image,
 func (d *stubDriver) CaptureWindow(context.Context, WindowID) (image.Image, error) {
 	return nil, ErrUnsupported
 }
-func (d *stubDriver) MouseMove(context.Context, int, int) error { return ErrUnsupported }
+func (d *stubDriver) MouseMove(context.Context, int, int, bool) error { return ErrUnsupported }
 func (d *stubDriver) MouseClick(context.Context, MouseButton, bool) error {
 	return ErrUnsupported
 }

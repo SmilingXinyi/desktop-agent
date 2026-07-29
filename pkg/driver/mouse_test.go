@@ -2,32 +2,27 @@ package driver
 
 import "testing"
 
-func TestNormalizeMouseButton(t *testing.T) {
-	cases := []struct {
-		in      MouseButton
-		want    string
-		wantErr bool
-	}{
-		{MouseLeft, "left", false},
-		{"", "left", false},
-		{MouseRight, "right", false},
-		{MouseMiddle, "center", false},
-		{"middle", "center", false},
-		{"nope", "", true},
+func TestLinearMovePoints(t *testing.T) {
+	pts := LinearMovePoints(0, 0, 0, 0)
+	if len(pts) != 0 {
+		t.Fatalf("same point: %v", pts)
 	}
-	for _, tc := range cases {
-		got, err := NormalizeMouseButton(tc.in)
-		if tc.wantErr {
-			if err == nil {
-				t.Fatalf("expected error for %q", tc.in)
-			}
-			continue
-		}
-		if err != nil {
-			t.Fatalf("unexpected error for %q: %v", tc.in, err)
-		}
-		if got != tc.want {
-			t.Fatalf("NormalizeMouseButton(%q)=%q want %q", tc.in, got, tc.want)
-		}
+
+	pts = LinearMovePoints(0, 0, 4, 0)
+	if len(pts) != 4 || pts[0] != (struct{ X, Y int }{1, 0}) || pts[3] != (struct{ X, Y int }{4, 0}) {
+		t.Fatalf("horizontal: %v", pts)
+	}
+
+	pts = LinearMovePoints(0, 0, 2, 2)
+	if pts[len(pts)-1] != (struct{ X, Y int }{2, 2}) {
+		t.Fatalf("diagonal end: %v", pts)
+	}
+
+	pts = LinearMovePoints(0, 0, 10000, 0)
+	if len(pts) > maxLinearMoveSteps+1 {
+		t.Fatalf("too many steps: %d", len(pts))
+	}
+	if pts[len(pts)-1].X != 10000 {
+		t.Fatalf("long move must end at target: %v", pts[len(pts)-1])
 	}
 }

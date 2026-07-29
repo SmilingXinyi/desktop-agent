@@ -168,8 +168,8 @@ func (d *darwinDriver) CaptureWindow(ctx context.Context, id WindowID) (image.Im
 	return d.ops.captureRect(ctx, w.Bounds.ToImageRect())
 }
 
-func (d *darwinDriver) MouseMove(ctx context.Context, x, y int) error {
-	return d.ops.mouseMove(ctx, x, y)
+func (d *darwinDriver) MouseMove(ctx context.Context, x, y int, smooth bool) error {
+	return d.ops.mouseMove(ctx, x, y, smooth)
 }
 func (d *darwinDriver) MouseClick(ctx context.Context, b MouseButton, double bool) error {
 	return d.ops.mouseClick(ctx, b, double)

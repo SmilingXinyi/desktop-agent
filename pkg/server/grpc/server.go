@@ -142,7 +142,7 @@ func (s *Server) Capture(ctx context.Context, req *agentv1.CaptureRequest) (*age
 }
 
 func (s *Server) MouseMove(ctx context.Context, req *agentv1.MouseMoveRequest) (*agentv1.Ack, error) {
-	if err := s.drv.MouseMove(ctx, int(req.GetX()), int(req.GetY())); err != nil {
+	if err := s.drv.MouseMove(ctx, int(req.GetX()), int(req.GetY()), req.GetSmooth()); err != nil {
 		return nil, mapErr(err)
 	}
 	return &agentv1.Ack{Ok: true}, nil
@@ -150,7 +150,7 @@ func (s *Server) MouseMove(ctx context.Context, req *agentv1.MouseMoveRequest) (
 
 func (s *Server) MouseClick(ctx context.Context, req *agentv1.MouseClickRequest) (*agentv1.Ack, error) {
 	if req.GetHasXy() {
-		if err := s.drv.MouseMove(ctx, int(req.GetX()), int(req.GetY())); err != nil {
+		if err := s.drv.MouseMove(ctx, int(req.GetX()), int(req.GetY()), false); err != nil {
 			return nil, mapErr(err)
 		}
 	}

@@ -121,6 +121,16 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 	if pos.X != 100 || pos.Y != 200 {
 		t.Fatalf("mouse_position=%+v", pos)
 	}
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "mouse_move",
+		Arguments: map[string]any{"x": 110, "y": 210, "smooth": true},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("mouse_move smooth: err=%v res=%+v", err, res)
+	}
+	if len(drv.Moves) < 2 || !drv.Moves[len(drv.Moves)-1].Smooth {
+		t.Fatalf("moves=%v", drv.Moves)
+	}
 
 	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
 		Name:      "type_text",

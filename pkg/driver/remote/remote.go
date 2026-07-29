@@ -150,8 +150,8 @@ func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID) (image.I
 	})
 }
 
-func (d *Driver) MouseMove(ctx context.Context, x, y int) error {
-	return d.postJSON(ctx, "/api/v1/mouse/move", map[string]any{"x": x, "y": y}, nil)
+func (d *Driver) MouseMove(ctx context.Context, x, y int, smooth bool) error {
+	return d.postJSON(ctx, "/api/v1/mouse/move", map[string]any{"x": x, "y": y, "smooth": smooth}, nil)
 }
 
 func (d *Driver) MouseClick(ctx context.Context, button driver.MouseButton, double bool) error {

@@ -250,9 +250,14 @@ paths:
               properties:
                 x: { type: integer, description: Screen X in physical pixels }
                 y: { type: integer, description: Screen Y in physical pixels }
+                smooth:
+                  type: boolean
+                  default: false
+                  description: When true, slide linearly to the target; otherwise teleport instantly
             example:
               x: 100
               y: 200
+              smooth: false
       responses:
         "200":
           description: OK

@@ -147,8 +147,8 @@ func (d *linuxDriver) CaptureWindow(ctx context.Context, id WindowID) (image.Ima
 	return d.ops.captureRect(ctx, w.Bounds.ToImageRect())
 }
 
-func (d *linuxDriver) MouseMove(ctx context.Context, x, y int) error {
-	return d.ops.mouseMove(ctx, x, y)
+func (d *linuxDriver) MouseMove(ctx context.Context, x, y int, smooth bool) error {
+	return d.ops.mouseMove(ctx, x, y, smooth)
 }
 func (d *linuxDriver) MouseClick(ctx context.Context, b MouseButton, double bool) error {
 	return d.ops.mouseClick(ctx, b, double)

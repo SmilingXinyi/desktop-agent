@@ -107,7 +107,7 @@ desktop-agent/
 | GET | `/api/v1/screen/scale` | 桌面缩放 / DPI（`factor`、`dpi`、`awareness`；坐标为物理像素） |
 | POST | `/api/v1/screen/capture` | 截图（display / rect / window） |
 | GET | `/api/v1/mouse/position` | 鼠标当前位置 |
-| POST | `/api/v1/mouse/move` | 移动鼠标 |
+| POST | `/api/v1/mouse/move` | 移动鼠标（`smooth=true` 时线性滑动，否则瞬移） |
 | POST | `/api/v1/mouse/click` | 点击 |
 | POST | `/api/v1/mouse/drag` | 拖拽（from_x/from_y → to_x/to_y） |
 | POST | `/api/v1/keyboard/tap` | 按键 |
@@ -154,6 +154,7 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 # 鼠标 / 键盘
 ./bin/agent mouse position --json
 ./bin/agent mouse move --x 100 --y 200
+./bin/agent mouse move --x 100 --y 200 --smooth   # linear slide
 ./bin/agent mouse click --button left
 ./bin/agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
 ./bin/agent mouse scroll --dy -3

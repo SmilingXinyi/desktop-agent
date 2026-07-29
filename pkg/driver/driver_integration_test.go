@@ -120,7 +120,7 @@ func TestIntegration_MouseKeyboardBestEffort(t *testing.T) {
 	}
 
 	targetX, targetY := x0+1, y0+1
-	if err := drv.MouseMove(ctx, targetX, targetY); err != nil {
+	if err := drv.MouseMove(ctx, targetX, targetY, false); err != nil {
 		t.Fatalf("mouse move: %v", err)
 	}
 	x1, y1, err := drv.CursorPosition(ctx)
@@ -141,7 +141,7 @@ func TestIntegration_MouseKeyboardBestEffort(t *testing.T) {
 	t.Logf("drag %d,%d -> cursor %d,%d", fromX, fromY, x2, y2)
 
 	// Restore roughly to avoid disturbing the operator too much.
-	_ = drv.MouseMove(ctx, x0, y0)
+	_ = drv.MouseMove(ctx, x0, y0, false)
 
 	if err := drv.KeyTap(ctx, "shift"); err != nil {
 		t.Logf("key tap skipped: %v", err)
@@ -164,7 +164,7 @@ func TestStub_UnsupportedContract(t *testing.T) {
 	if _, err := drv.CaptureDisplay(ctx, 0); !errors.Is(err, driver.ErrUnsupported) {
 		t.Fatalf("CaptureDisplay err=%v", err)
 	}
-	if err := drv.MouseMove(ctx, 1, 1); !errors.Is(err, driver.ErrUnsupported) {
+	if err := drv.MouseMove(ctx, 1, 1, false); !errors.Is(err, driver.ErrUnsupported) {
 		t.Fatalf("MouseMove err=%v", err)
 	}
 }
