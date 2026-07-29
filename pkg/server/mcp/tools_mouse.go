@@ -13,8 +13,9 @@ type mousePositionOut struct {
 }
 
 type mouseMoveIn struct {
-	X int `json:"x" jsonschema:"target x in physical pixels"`
-	Y int `json:"y" jsonschema:"target y in physical pixels"`
+	X      int  `json:"x" jsonschema:"target x in physical pixels"`
+	Y      int  `json:"y" jsonschema:"target y in physical pixels"`
+	Smooth bool `json:"smooth,omitempty" jsonschema:"when true, slide linearly to the target instead of teleporting"`
 }
 
 type mouseClickIn struct {
@@ -43,7 +44,7 @@ func (s *Server) registerMouseTools() {
 
 	mcp.AddTool(s.server, &mcp.Tool{
 		Name:        "mouse_move",
-		Description: "Move the mouse cursor to absolute physical-pixel coordinates",
+		Description: "Move the mouse cursor to absolute physical-pixel coordinates (optional linear smooth slide)",
 	}, s.toolMouseMove)
 
 	mcp.AddTool(s.server, &mcp.Tool{
@@ -71,7 +72,7 @@ func (s *Server) toolMousePosition(ctx context.Context, _ *mcp.CallToolRequest, 
 }
 
 func (s *Server) toolMouseMove(ctx context.Context, _ *mcp.CallToolRequest, in mouseMoveIn) (*mcp.CallToolResult, okOut, error) {
-	if err := s.drv.MouseMove(ctx, in.X, in.Y); err != nil {
+	if err := s.drv.MouseMove(ctx, in.X, in.Y, in.Smooth); err != nil {
 		return nil, okOut{}, err
 	}
 	return nil, okOut{OK: true}, nil

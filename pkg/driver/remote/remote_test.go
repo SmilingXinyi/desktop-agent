@@ -56,12 +56,18 @@ func TestRemoteDriverAgainstHTTP(t *testing.T) {
 		t.Fatalf("LockedWindow: %+v err=%v", locked, err)
 	}
 
-	if err := drv.MouseMove(ctx, 100, 200); err != nil {
+	if err := drv.MouseMove(ctx, 100, 200, false); err != nil {
 		t.Fatalf("MouseMove: %v", err)
 	}
 	x, y, err := drv.CursorPosition(ctx)
 	if err != nil || x != 100 || y != 200 {
 		t.Fatalf("CursorPosition=%d,%d err=%v", x, y, err)
+	}
+	if err := drv.MouseMove(ctx, 150, 250, true); err != nil {
+		t.Fatalf("MouseMove smooth: %v", err)
+	}
+	if len(fakeDrv.Moves) < 2 || !fakeDrv.Moves[len(fakeDrv.Moves)-1].Smooth {
+		t.Fatalf("moves=%v", fakeDrv.Moves)
 	}
 	if err := drv.TypeText(ctx, "hi"); err != nil {
 		t.Fatalf("TypeText: %v", err)

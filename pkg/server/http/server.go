@@ -294,8 +294,9 @@ func (s *Server) handleMousePosition(w http.ResponseWriter, r *http.Request) {
 }
 
 type moveBody struct {
-	X int `json:"x"`
-	Y int `json:"y"`
+	X      int  `json:"x"`
+	Y      int  `json:"y"`
+	Smooth bool `json:"smooth"`
 }
 
 func (s *Server) handleMouseMove(w http.ResponseWriter, r *http.Request) {
@@ -304,7 +305,7 @@ func (s *Server) handleMouseMove(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if err := s.drv.MouseMove(r.Context(), body.X, body.Y); err != nil {
+	if err := s.drv.MouseMove(r.Context(), body.X, body.Y, body.Smooth); err != nil {
 		writeDriverErr(w, err)
 		return
 	}
@@ -325,7 +326,7 @@ func (s *Server) handleMouseClick(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.X != nil && body.Y != nil {
-		if err := s.drv.MouseMove(r.Context(), *body.X, *body.Y); err != nil {
+		if err := s.drv.MouseMove(r.Context(), *body.X, *body.Y, false); err != nil {
 			writeDriverErr(w, err)
 			return
 		}

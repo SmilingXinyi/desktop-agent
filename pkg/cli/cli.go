@@ -125,7 +125,7 @@ Commands:
   screen scale          Show desktop DPI / scale factor
   screen capture        Capture display / window / rect (--display|--window|--rect)
   mouse position        Print cursor position
-  mouse move            Move cursor (--x --y)
+  mouse move            Move cursor (--x --y [--smooth])
   mouse click           Click (--button --double [--x --y])
   mouse drag            Drag (--from-x --from-y --to-x --to-y [--button])
   mouse scroll          Scroll (--dx --dy)
@@ -148,6 +148,7 @@ Examples:
   agent screen capture --display 0 -o desktop.png
   agent screen capture --window win:1 -o window.png
   agent mouse move --x 100 --y 200
+  agent mouse move --x 100 --y 200 --smooth
   agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
   agent keyboard type "hello"
   agent keyboard shortcut ctrl+shift+s

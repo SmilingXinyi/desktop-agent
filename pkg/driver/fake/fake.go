@@ -23,7 +23,7 @@ type Driver struct {
 	Typed            []string
 	Tapped           []string
 	Clicks           []Click
-	Moves            []Point
+	Moves            []Move
 	Scrolls          []Point
 	Drags            []Drag
 	Focused          []driver.WindowID
@@ -46,6 +46,12 @@ type Driver struct {
 type Click struct {
 	Button driver.MouseButton
 	Double bool
+}
+
+// Move records a mouse move invocation.
+type Move struct {
+	X, Y   int
+	Smooth bool
 }
 
 // Point is a 2D coordinate or scroll delta.
@@ -207,14 +213,14 @@ func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID) (image.I
 	return solidImage(w.Bounds.Width, w.Bounds.Height, color.RGBA{R: 255, G: 140, B: 0, A: 255}), nil
 }
 
-func (d *Driver) MouseMove(_ context.Context, x, y int) error {
+func (d *Driver) MouseMove(_ context.Context, x, y int, smooth bool) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.FailMouse != nil {
 		return d.FailMouse
 	}
 	d.CursorX, d.CursorY = x, y
-	d.Moves = append(d.Moves, Point{X: x, Y: y})
+	d.Moves = append(d.Moves, Move{X: x, Y: y, Smooth: smooth})
 	return nil
 }
 

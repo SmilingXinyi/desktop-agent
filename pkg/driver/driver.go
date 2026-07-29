@@ -44,7 +44,9 @@ type Driver interface {
 	CaptureWindow(ctx context.Context, id WindowID) (image.Image, error)
 
 	// Mouse
-	MouseMove(ctx context.Context, x, y int) error
+	// MouseMove moves the cursor to (x,y). When smooth is true, slides linearly
+	// from the current position; otherwise teleports instantly.
+	MouseMove(ctx context.Context, x, y int, smooth bool) error
 	MouseClick(ctx context.Context, button MouseButton, double bool) error
 	MouseDown(ctx context.Context, button MouseButton) error
 	MouseUp(ctx context.Context, button MouseButton) error

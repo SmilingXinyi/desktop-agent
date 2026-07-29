@@ -210,6 +210,9 @@ func TestCLI_MouseAndKeyboard(t *testing.T) {
 	if drv.CursorX != 120 || drv.CursorY != 340 {
 		t.Fatalf("cursor=%d,%d", drv.CursorX, drv.CursorY)
 	}
+	if len(drv.Moves) != 1 || drv.Moves[0].Smooth {
+		t.Fatalf("moves=%v", drv.Moves)
+	}
 
 	stdout.Reset()
 	if code := app.Run([]string{"mouse", "position", "--json"}); code != cli.ExitOK {
@@ -221,6 +224,13 @@ func TestCLI_MouseAndKeyboard(t *testing.T) {
 	}
 	if pos.X != 120 || pos.Y != 340 {
 		t.Fatalf("pos=%+v", pos)
+	}
+
+	if code := app.Run([]string{"mouse", "move", "--x", "130", "--y", "350", "--smooth"}); code != cli.ExitOK {
+		t.Fatalf("smooth move exit=%d stderr=%s", code, stderr.String())
+	}
+	if len(drv.Moves) != 2 || !drv.Moves[1].Smooth || drv.Moves[1].X != 130 {
+		t.Fatalf("smooth moves=%v", drv.Moves)
 	}
 
 	if code := app.Run([]string{"mouse", "click", "--button", "right", "--double"}); code != cli.ExitOK {

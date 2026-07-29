@@ -106,14 +106,15 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 			_ = writeJSON(outbound{Type: "list_windows", OK: true, Data: list})
 		case "mouse_move":
 			var body struct {
-				X int `json:"x"`
-				Y int `json:"y"`
+				X      int  `json:"x"`
+				Y      int  `json:"y"`
+				Smooth bool `json:"smooth"`
 			}
 			if err := json.Unmarshal(msg.Data, &body); err != nil {
 				_ = writeJSON(outbound{Type: "mouse_move", Error: err.Error()})
 				continue
 			}
-			err := s.drv.MouseMove(ctx, body.X, body.Y)
+			err := s.drv.MouseMove(ctx, body.X, body.Y, body.Smooth)
 			_ = writeResult(writeJSON, "mouse_move", err)
 		case "mouse_click":
 			var body struct {

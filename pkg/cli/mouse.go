@@ -32,14 +32,15 @@ func (a *App) cmdMouse(args []string) int {
 		fs.SetOutput(a.opts.Stderr)
 		x := fs.Int("x", 0, "x coordinate")
 		y := fs.Int("y", 0, "y coordinate")
+		smooth := fs.Bool("smooth", false, "slide linearly to the target instead of teleporting")
 		if err := fs.Parse(rest); err != nil {
 			return ExitUsage
 		}
 		return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
-			if err := drv.MouseMove(ctx, *x, *y); err != nil {
+			if err := drv.MouseMove(ctx, *x, *y, *smooth); err != nil {
 				return err
 			}
-			fmt.Fprintf(a.opts.Stdout, "moved to %d,%d\n", *x, *y)
+			fmt.Fprintf(a.opts.Stdout, "moved to %d,%d smooth=%v\n", *x, *y, *smooth)
 			return nil
 		})
 	case "click":
@@ -55,7 +56,7 @@ func (a *App) cmdMouse(args []string) int {
 		}
 		return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
 			if *hasXY {
-				if err := drv.MouseMove(ctx, *x, *y); err != nil {
+				if err := drv.MouseMove(ctx, *x, *y, false); err != nil {
 					return err
 				}
 			}

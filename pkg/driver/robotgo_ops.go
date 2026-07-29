@@ -46,7 +46,19 @@ func (robotgoOps) captureRect(_ context.Context, rect image.Rectangle) (image.Im
 	return screenshot.CaptureRect(rect)
 }
 
-func (robotgoOps) mouseMove(_ context.Context, x, y int) error {
+func (robotgoOps) mouseMove(ctx context.Context, x, y int, smooth bool) error {
+	if !smooth {
+		robotgo.Move(x, y)
+		return nil
+	}
+	fromX, fromY := robotgo.Location()
+	for _, p := range LinearMovePoints(fromX, fromY, x, y) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		robotgo.Move(p.X, p.Y)
+		robotgo.MilliSleep(1)
+	}
 	robotgo.Move(x, y)
 	return nil
 }

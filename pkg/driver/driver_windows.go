@@ -171,8 +171,8 @@ func (d *windowsDriver) CaptureWindow(ctx context.Context, id WindowID) (image.I
 	return d.ops.captureRect(ctx, w.Bounds.ToImageRect())
 }
 
-func (d *windowsDriver) MouseMove(ctx context.Context, x, y int) error {
-	return d.ops.mouseMove(ctx, x, y)
+func (d *windowsDriver) MouseMove(ctx context.Context, x, y int, smooth bool) error {
+	return d.ops.mouseMove(ctx, x, y, smooth)
 }
 func (d *windowsDriver) MouseClick(ctx context.Context, b MouseButton, double bool) error {
 	return d.ops.mouseClick(ctx, b, double)
