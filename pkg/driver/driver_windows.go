@@ -204,6 +204,9 @@ func (d *windowsDriver) TypeText(ctx context.Context, text string) error {
 func (d *windowsDriver) OpenApp(ctx context.Context, opts OpenAppOptions) error {
 	return openApp(ctx, opts)
 }
+func (d *windowsDriver) Exec(ctx context.Context, opts ExecOptions) (ExecResult, error) {
+	return runExec(ctx, opts)
+}
 
 func hwndID(hwnd uintptr) WindowID {
 	return WindowID(fmt.Sprintf("hwnd:%d", hwnd))

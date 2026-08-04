@@ -71,3 +71,8 @@ func (d *stubDriver) TypeText(context.Context, string) error          { return E
 func (d *stubDriver) OpenApp(ctx context.Context, opts OpenAppOptions) error {
 	return openApp(ctx, opts)
 }
+
+// Exec works without CGO (os/exec).
+func (d *stubDriver) Exec(ctx context.Context, opts ExecOptions) (ExecResult, error) {
+	return runExec(ctx, opts)
+}

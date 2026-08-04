@@ -180,6 +180,9 @@ func (d *linuxDriver) TypeText(ctx context.Context, text string) error {
 func (d *linuxDriver) OpenApp(ctx context.Context, opts OpenAppOptions) error {
 	return openApp(ctx, opts)
 }
+func (d *linuxDriver) Exec(ctx context.Context, opts ExecOptions) (ExecResult, error) {
+	return runExec(ctx, opts)
+}
 
 func parsePID(id WindowID) (int, error) {
 	s := string(id)

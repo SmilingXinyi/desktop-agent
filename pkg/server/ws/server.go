@@ -204,6 +204,18 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 				OK:   true,
 				Data: map[string]any{"target": body.Target()},
 			})
+		case "exec", "system_exec":
+			var body driver.ExecOptions
+			if err := json.Unmarshal(msg.Data, &body); err != nil {
+				_ = writeJSON(outbound{Type: "exec", Error: err.Error()})
+				continue
+			}
+			res, err := s.drv.Exec(ctx, body)
+			if err != nil {
+				_ = writeResult(writeJSON, "exec", err)
+				continue
+			}
+			_ = writeJSON(outbound{Type: "exec", OK: res.OK, Data: res})
 		case "start_stream":
 			streamCancel()
 			var body struct {

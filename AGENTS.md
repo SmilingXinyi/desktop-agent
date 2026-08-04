@@ -7,6 +7,7 @@
 - 窗口：获取列表、选择/聚焦、锁定目标、边界查询
 - 屏幕：全屏/区域/窗口截图
 - 控制：鼠标移动/点击/拖拽、键盘按键/输入
+- 系统：打开应用、执行主机命令（可关机等）
 
 对外通过 HTTP / WebSocket / gRPC / MCP（stdio）暴露统一 Driver 能力。
 
@@ -114,8 +115,11 @@ desktop-agent/
 | POST | `/api/v1/keyboard/shortcut` | 发射快捷键和弦（如 `ctrl+shift+s`） |
 | POST | `/api/v1/keyboard/type` | 输入文本 |
 | POST | `/api/v1/apps/open` | 打开应用 / 文件 / URI（`name` / `path` / `uri` 三选一） |
+| POST | `/api/v1/system/exec` | 在 agent 主机执行命令（`command`+`args` 或 `shell`；`detach` 适合关机） |
 
 鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。
+
+> `system/exec` 可执行任意主机命令（含关机），务必配合 token / 网络访问控制使用。
 
 ## CLI（一对一本地验证）
 
@@ -166,6 +170,11 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 ./bin/agent app open --name notepad
 ./bin/agent app open --uri https://example.com
 # POST /api/v1/apps/open  {"name":"notepad"}
+
+# 执行主机命令（关机示例请加 --detach）
+./bin/agent exec --shell "echo hello"
+./bin/agent exec --detach -- shutdown /s /t 0
+# POST /api/v1/system/exec  {"command":"shutdown","args":["/s","/t","0"],"detach":true}
 
 # 启动服务（也兼容旧用法：直接传 --http/--config）
 ./bin/agent serve --config config/config.example.yaml
@@ -233,7 +242,7 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 启动后看 stderr 日志：`mode=local` 或 `mode=remote:http://...`，可确认当前后端。
 
-主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`fire_shortcut`、`type_text`、`open_app` 等（完整列表见 `pkg/server/mcp`）。
+主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`fire_shortcut`、`type_text`、`open_app`、`exec_command` 等（完整列表见 `pkg/server/mcp`）。
 
 ### 如何开启全链路（纠正常见误区）
 

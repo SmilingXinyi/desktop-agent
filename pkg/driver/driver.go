@@ -63,6 +63,11 @@ type Driver interface {
 	// Apps
 	// OpenApp launches an application, file, or URI on the local desktop.
 	OpenApp(ctx context.Context, opts OpenAppOptions) error
+
+	// System
+	// Exec runs a command on the agent host (argv or shell). Non-zero exit is
+	// returned in ExecResult, not as an error, unless the process fails to start.
+	Exec(ctx context.Context, opts ExecOptions) (ExecResult, error)
 }
 
 // base holds shared mutable state for platform drivers.

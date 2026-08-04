@@ -20,6 +20,7 @@ service Agent {
   rpc KeyShortcut(KeyShortcutRequest) returns (KeyShortcutResponse);
   rpc TypeText(TypeTextRequest) returns (Ack);
   rpc OpenApp(OpenAppRequest) returns (OpenAppResponse);
+  rpc Exec(ExecRequest) returns (ExecResponse);
 }
 
 message HealthRequest {}
@@ -154,5 +155,28 @@ message OpenAppRequest {
 message OpenAppResponse {
   bool ok = 1;
   string target = 2;
+}
+
+message ExecRequest {
+  // Executable name/path. Mutually exclusive with shell.
+  string command = 1;
+  repeated string args = 2;
+  // Shell script string (cmd /C or sh -c). Mutually exclusive with command.
+  string shell = 3;
+  string dir = 4;
+  // Wait timeout in milliseconds when detach=false. 0 = default 30s.
+  int32 timeout_ms = 5;
+  // When true, start and return without waiting (e.g. shutdown).
+  bool detach = 6;
+}
+
+message ExecResponse {
+  bool ok = 1;
+  int32 exit_code = 2;
+  string stdout = 3;
+  string stderr = 4;
+  bool timed_out = 5;
+  bool detached = 6;
+  int32 pid = 7;
 }
 

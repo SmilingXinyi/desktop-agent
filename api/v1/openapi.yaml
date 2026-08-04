@@ -499,6 +499,72 @@ paths:
                   ok: { type: boolean }
                   target: { type: string }
 
+  /api/v1/system/exec:
+    post:
+      summary: Execute a command on the agent host
+      description: >
+        Run an argv command (`command`+`args`) or a shell string (`shell`).
+        Exactly one of command/shell is required. Non-zero exit codes are returned
+        in the body (HTTP 200) rather than as transport errors. Use `detach: true`
+        for fire-and-forget actions such as shutdown.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                command:
+                  type: string
+                  description: Executable name or path (mutually exclusive with shell)
+                args:
+                  type: array
+                  items: { type: string }
+                shell:
+                  type: string
+                  description: Shell script via cmd /C (Windows) or sh -c (macOS/Linux)
+                dir:
+                  type: string
+                  description: Optional working directory
+                timeout_ms:
+                  type: integer
+                  default: 30000
+                  description: Wait timeout when detach is false (0 = 30s default, max 10m)
+                detach:
+                  type: boolean
+                  default: false
+                  description: Start without waiting (recommended for shutdown/reboot)
+              oneOf:
+                - required: [command]
+                - required: [shell]
+            examples:
+              echo:
+                value: { shell: "echo hello" }
+              windowsShutdown:
+                summary: Windows shutdown (detached)
+                value: { command: shutdown, args: ["/s", "/t", "0"], detach: true }
+              macShutdown:
+                summary: macOS shutdown (detached)
+                value:
+                  command: osascript
+                  args: ["-e", "tell application \"System Events\" to shut down"]
+                  detach: true
+      responses:
+        "200":
+          description: Command finished or was detached
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  exit_code: { type: integer }
+                  stdout: { type: string }
+                  stderr: { type: string }
+                  timed_out: { type: boolean }
+                  detached: { type: boolean }
+                  pid: { type: integer }
+
 components:
   schemas:
     Window:

@@ -29,6 +29,7 @@ type Driver struct {
 	Focused          []driver.WindowID
 	CapturedModes    []string
 	Opened           []driver.OpenAppOptions
+	Execs            []driver.ExecOptions
 
 	FailListWindows error
 	FailGetWindow   error
@@ -37,9 +38,11 @@ type Driver struct {
 	FailMouse       error
 	FailKeyboard    error
 	FailOpenApp     error
+	FailExec        error
 
-	lockedID driver.WindowID
-	locked   bool
+	ExecResult driver.ExecResult
+	lockedID   driver.WindowID
+	locked     bool
 }
 
 // Click records a mouse click invocation.
@@ -313,6 +316,23 @@ func (d *Driver) OpenApp(_ context.Context, opts driver.OpenAppOptions) error {
 	}
 	d.Opened = append(d.Opened, opts)
 	return nil
+}
+
+func (d *Driver) Exec(_ context.Context, opts driver.ExecOptions) (driver.ExecResult, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.FailExec != nil {
+		return driver.ExecResult{}, d.FailExec
+	}
+	if err := opts.Validate(); err != nil {
+		return driver.ExecResult{}, err
+	}
+	d.Execs = append(d.Execs, opts)
+	res := d.ExecResult
+	if res.OK || res.ExitCode != 0 || res.Detached || res.Stdout != "" || res.Stderr != "" {
+		return res, nil
+	}
+	return driver.ExecResult{OK: true, ExitCode: 0, Detached: opts.Detach, PID: 4242}, nil
 }
 
 func (d *Driver) failMouse() error {
