@@ -34,6 +34,7 @@ const (
 	Agent_KeyShortcut_FullMethodName  = "/desktopagent.v1.Agent/KeyShortcut"
 	Agent_TypeText_FullMethodName     = "/desktopagent.v1.Agent/TypeText"
 	Agent_OpenApp_FullMethodName      = "/desktopagent.v1.Agent/OpenApp"
+	Agent_Exec_FullMethodName         = "/desktopagent.v1.Agent/Exec"
 )
 
 // AgentClient is the client API for Agent service.
@@ -55,6 +56,7 @@ type AgentClient interface {
 	KeyShortcut(ctx context.Context, in *KeyShortcutRequest, opts ...grpc.CallOption) (*KeyShortcutResponse, error)
 	TypeText(ctx context.Context, in *TypeTextRequest, opts ...grpc.CallOption) (*Ack, error)
 	OpenApp(ctx context.Context, in *OpenAppRequest, opts ...grpc.CallOption) (*OpenAppResponse, error)
+	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*ExecResponse, error)
 }
 
 type agentClient struct {
@@ -215,6 +217,16 @@ func (c *agentClient) OpenApp(ctx context.Context, in *OpenAppRequest, opts ...g
 	return out, nil
 }
 
+func (c *agentClient) Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (*ExecResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExecResponse)
+	err := c.cc.Invoke(ctx, Agent_Exec_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AgentServer is the server API for Agent service.
 // All implementations must embed UnimplementedAgentServer
 // for forward compatibility.
@@ -234,6 +246,7 @@ type AgentServer interface {
 	KeyShortcut(context.Context, *KeyShortcutRequest) (*KeyShortcutResponse, error)
 	TypeText(context.Context, *TypeTextRequest) (*Ack, error)
 	OpenApp(context.Context, *OpenAppRequest) (*OpenAppResponse, error)
+	Exec(context.Context, *ExecRequest) (*ExecResponse, error)
 	mustEmbedUnimplementedAgentServer()
 }
 
@@ -288,6 +301,9 @@ func (UnimplementedAgentServer) TypeText(context.Context, *TypeTextRequest) (*Ac
 }
 func (UnimplementedAgentServer) OpenApp(context.Context, *OpenAppRequest) (*OpenAppResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method OpenApp not implemented")
+}
+func (UnimplementedAgentServer) Exec(context.Context, *ExecRequest) (*ExecResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Exec not implemented")
 }
 func (UnimplementedAgentServer) mustEmbedUnimplementedAgentServer() {}
 func (UnimplementedAgentServer) testEmbeddedByValue()               {}
@@ -580,6 +596,24 @@ func _Agent_OpenApp_Handler(srv interface{}, ctx context.Context, dec func(inter
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Agent_Exec_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExecRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServer).Exec(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agent_Exec_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServer).Exec(ctx, req.(*ExecRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Agent_ServiceDesc is the grpc.ServiceDesc for Agent service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -646,6 +680,10 @@ var Agent_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "OpenApp",
 			Handler:    _Agent_OpenApp_Handler,
+		},
+		{
+			MethodName: "Exec",
+			Handler:    _Agent_Exec_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -284,6 +284,20 @@ func TestCLI_MouseAndKeyboard(t *testing.T) {
 	if len(drv.Opened) != 1 || drv.Opened[0].Name != "notepad" {
 		t.Fatalf("opened=%v", drv.Opened)
 	}
+
+	stdout.Reset()
+	if code := app.Run([]string{"exec", "--json", "--shell", "echo hi"}); code != cli.ExitOK {
+		t.Fatalf("exec exit=%d stderr=%s", code, stderr.String())
+	}
+	if len(drv.Execs) != 1 || drv.Execs[0].Shell != "echo hi" {
+		t.Fatalf("execs=%v", drv.Execs)
+	}
+	if code := app.Run([]string{"exec", "--detach", "--", "shutdown", "/s", "/t", "0"}); code != cli.ExitOK {
+		t.Fatalf("exec detach exit=%d stderr=%s", code, stderr.String())
+	}
+	if len(drv.Execs) != 2 || !drv.Execs[1].Detach || drv.Execs[1].Command != "shutdown" {
+		t.Fatalf("detach execs=%v", drv.Execs)
+	}
 }
 
 func TestCLI_OneToOneMatrix(t *testing.T) {

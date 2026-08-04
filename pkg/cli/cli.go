@@ -8,6 +8,7 @@
 //	agent mouse position|move|click|scroll
 //	agent keyboard tap|shortcut|type
 //	agent app open
+//	agent exec
 package cli
 
 import (
@@ -92,6 +93,15 @@ func (a *App) Run(args []string) int {
 		return a.cmdKeyboard(rest)
 	case "app", "apps":
 		return a.cmdApp(rest)
+	case "exec", "system":
+		if cmd == "system" {
+			if len(rest) == 0 || (rest[0] != "exec" && rest[0] != "run") {
+				fmt.Fprintln(a.opts.Stderr, "usage: agent system exec ...")
+				return ExitUsage
+			}
+			rest = rest[1:]
+		}
+		return a.cmdExec(rest)
 	default:
 		fmt.Fprintf(a.opts.Stderr, "unknown command %q\n\n", cmd)
 		a.printUsage()
@@ -133,6 +143,7 @@ Commands:
   keyboard shortcut     Fire a chord (e.g. ctrl+shift+s)
   keyboard type <text>  Type text
   app open              Launch an app/file/URI (--name|--path|--uri)
+  exec                  Run a host command (--shell | [--] cmd args...) [--detach]
   version               Print version
   help                  Show this help
 
@@ -154,6 +165,8 @@ Examples:
   agent keyboard shortcut ctrl+shift+s
   agent app open --name notepad
   agent app open --uri https://example.com
+  agent exec --shell "echo hello"
+  agent exec --detach -- shutdown /s /t 0
 `)+"\n")
 }
 

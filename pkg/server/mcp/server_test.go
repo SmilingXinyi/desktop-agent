@@ -46,7 +46,7 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 		"mouse_position": true, "mouse_move": true, "mouse_click": true,
 		"mouse_drag": true, "mouse_scroll": true,
 		"key_tap": true, "fire_shortcut": true, "type_text": true,
-		"open_app": true,
+		"open_app": true, "exec_command": true,
 	}
 	if len(tools.Tools) != len(wantTools) {
 		t.Fatalf("tool count=%d want %d", len(tools.Tools), len(wantTools))
@@ -181,6 +181,17 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 	}
 	if len(drv.Opened) != 1 || drv.Opened[0].Name != "notepad" {
 		t.Fatalf("opened=%v", drv.Opened)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "exec_command",
+		Arguments: map[string]any{"command": "shutdown", "args": []string{"/s", "/t", "0"}, "detach": true},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("exec_command: err=%v res=%+v", err, res)
+	}
+	if len(drv.Execs) != 1 || !drv.Execs[0].Detach || drv.Execs[0].Command != "shutdown" {
+		t.Fatalf("execs=%v", drv.Execs)
 	}
 
 	res, err = cs.CallTool(ctx, &mcp.CallToolParams{

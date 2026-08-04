@@ -112,6 +112,13 @@ func TestRemoteDriverAgainstHTTP(t *testing.T) {
 	if len(fakeDrv.Opened) != 1 || fakeDrv.Opened[0].Name != "notepad" {
 		t.Fatalf("opened=%v", fakeDrv.Opened)
 	}
+	res, err := drv.Exec(ctx, driver.ExecOptions{Shell: "echo hi", Detach: true})
+	if err != nil {
+		t.Fatalf("Exec: %v", err)
+	}
+	if !res.Detached || len(fakeDrv.Execs) != 1 || !fakeDrv.Execs[0].Detach {
+		t.Fatalf("exec res=%+v execs=%v", res, fakeDrv.Execs)
+	}
 
 	bad, err := remote.New(remote.Config{BaseURL: ts.URL, Token: "wrong", HTTPClient: ts.Client()})
 	if err != nil {

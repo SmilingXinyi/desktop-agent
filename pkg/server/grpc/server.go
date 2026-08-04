@@ -218,6 +218,30 @@ func (s *Server) OpenApp(ctx context.Context, req *agentv1.OpenAppRequest) (*age
 	return &agentv1.OpenAppResponse{Ok: true, Target: opts.Target()}, nil
 }
 
+func (s *Server) Exec(ctx context.Context, req *agentv1.ExecRequest) (*agentv1.ExecResponse, error) {
+	opts := driver.ExecOptions{
+		Command:   req.GetCommand(),
+		Args:      req.GetArgs(),
+		Shell:     req.GetShell(),
+		Dir:       req.GetDir(),
+		TimeoutMs: int(req.GetTimeoutMs()),
+		Detach:    req.GetDetach(),
+	}
+	res, err := s.drv.Exec(ctx, opts)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &agentv1.ExecResponse{
+		Ok:       res.OK,
+		ExitCode: int32(res.ExitCode),
+		Stdout:   res.Stdout,
+		Stderr:   res.Stderr,
+		TimedOut: res.TimedOut,
+		Detached: res.Detached,
+		Pid:      int32(res.PID),
+	}, nil
+}
+
 func encodeImage(img image.Image, format string, quality, defaultQuality int) (*agentv1.CaptureResponse, error) {
 	if quality <= 0 {
 		quality = defaultQuality

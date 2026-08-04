@@ -220,6 +220,14 @@ func (d *Driver) OpenApp(ctx context.Context, opts driver.OpenAppOptions) error 
 	return d.postJSON(ctx, "/api/v1/apps/open", opts, nil)
 }
 
+func (d *Driver) Exec(ctx context.Context, opts driver.ExecOptions) (driver.ExecResult, error) {
+	var out driver.ExecResult
+	if err := d.postJSON(ctx, "/api/v1/system/exec", opts, &out); err != nil {
+		return driver.ExecResult{}, err
+	}
+	return out, nil
+}
+
 func (d *Driver) capture(ctx context.Context, body map[string]any) (image.Image, error) {
 	data, contentType, err := d.postRaw(ctx, "/api/v1/screen/capture", body)
 	if err != nil {

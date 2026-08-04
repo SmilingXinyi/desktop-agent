@@ -201,6 +201,9 @@ func (d *darwinDriver) TypeText(ctx context.Context, text string) error {
 func (d *darwinDriver) OpenApp(ctx context.Context, opts OpenAppOptions) error {
 	return openApp(ctx, opts)
 }
+func (d *darwinDriver) Exec(ctx context.Context, opts ExecOptions) (ExecResult, error) {
+	return runExec(ctx, opts)
+}
 
 func parseCGWindow(dict C.CFDictionaryRef) (Window, bool) {
 	number := int(C.dictInt64(dict, C.kCGWindowNumber))
