@@ -113,6 +113,9 @@ bash setup-macos.sh --download mcp --ephemeral
 ./agent keyboard shortcut ctrl+shift+s
 ./agent app open --name TextEdit         # macOS 示例
 ./agent app open --uri https://example.com
+./agent exec --shell "echo hello"
+# Windows 关机（detach，不等待进程结束）:
+# ./agent exec --detach -- shutdown /s /t 0
 ```
 
 HTTP 示例：
@@ -122,6 +125,11 @@ curl http://127.0.0.1:8080/api/health
 curl -X POST http://127.0.0.1:8080/api/v1/apps/open \
   -H 'Content-Type: application/json' \
   -d '{"name":"TextEdit"}'
+curl -X POST http://127.0.0.1:8080/api/v1/system/exec \
+  -H 'Content-Type: application/json' \
+  -d '{"shell":"echo hello"}'
+# Windows shutdown:
+# curl -X POST .../api/v1/system/exec -d '{"command":"shutdown","args":["/s","/t","0"],"detach":true}'
 ```
 
 更多架构说明见仓库内 [`AGENTS.md`](./AGENTS.md)。
