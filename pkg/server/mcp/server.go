@@ -5,6 +5,7 @@ import (
 	"context"
 
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/pointer"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -15,6 +16,8 @@ var Version = "dev"
 type Server struct {
 	drv    driver.Driver
 	server *mcp.Server
+	// frames remembers the latest local capture. Remote drivers map on the agent instead.
+	frames pointer.Session
 }
 
 // New creates an MCP server that maps tools onto drv.
@@ -42,6 +45,7 @@ Backend is fixed when this MCP process starts (exclusive, no runtime switch):
 - capture_screen always captures whichever backend was selected above. If --remote points at 127.0.0.1 on the same machine as mcp, you will see this machine's screen because that is the remote target.
 - open_app launches apps/files/URIs on the selected backend desktop.
 - exec_command runs argv/shell commands on the selected backend host (use detach=true for shutdown).
+- click_image, move_image, and drag_image take pixels of the latest capture_screen image (top-left is 0,0). They map DPI scale and capture origin onto mouse coordinates. mouse_move, mouse_click, and mouse_drag still use raw mouse coordinates.
 `
 
 // MCP returns the underlying SDK server (for tests).
@@ -56,6 +60,7 @@ func (s *Server) registerTools() {
 	s.registerWindowTools()
 	s.registerScreenTools()
 	s.registerMouseTools()
+	s.registerImageTools()
 	s.registerKeyboardTools()
 	s.registerAppTools()
 	s.registerSystemTools()

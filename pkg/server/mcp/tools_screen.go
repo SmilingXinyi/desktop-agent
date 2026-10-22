@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/pointer"
 	"github.com/SmilingXinyi/desktop-agent/pkg/utils/dpi"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -91,23 +92,18 @@ func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, 
 	if mode == "" {
 		mode = "display"
 	}
+	screen, err := pointer.ScreenRect(ctx, s.drv, mode, in.DisplayIndex, in.Rect, driver.WindowID(in.WindowID))
+	if err != nil {
+		return nil, nil, err
+	}
 
-	var (
-		img image.Image
-		err error
-	)
+	var img image.Image
 	switch mode {
 	case "display":
 		img, err = s.drv.CaptureDisplay(ctx, in.DisplayIndex)
 	case "rect":
-		if in.Rect == nil {
-			return nil, nil, fmt.Errorf("%w: rect is required when mode=rect", driver.ErrInvalidArgument)
-		}
-		img, err = s.drv.CaptureRect(ctx, in.Rect.ToImageRect())
+		img, err = s.drv.CaptureRect(ctx, screen.ToImageRect())
 	case "window":
-		if in.WindowID == "" {
-			return nil, nil, fmt.Errorf("%w: window_id is required when mode=window", driver.ErrInvalidArgument)
-		}
 		img, err = s.drv.CaptureWindow(ctx, driver.WindowID(in.WindowID))
 	default:
 		return nil, nil, fmt.Errorf("%w: mode must be display|rect|window", driver.ErrInvalidArgument)
@@ -115,6 +111,13 @@ func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, 
 	if err != nil {
 		return nil, nil, err
 	}
+	frame, err := pointer.FrameFromImage(img, screen)
+	if err != nil {
+		return nil, nil, err
+	}
+	// Remote agents store the frame themselves. Keep a local copy too so a
+	// local driver can click without a second capture.
+	s.frames.Store(frame)
 
 	pngBytes, err := encodePNG(img)
 	if err != nil {
@@ -127,7 +130,7 @@ func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, 
 	return &mcp.CallToolResult{
 		Content: []mcp.Content{
 			&mcp.TextContent{
-				Text: fmt.Sprintf("screenshot png mode=%s size=%dx%d bytes=%d", mode, b.Dx(), b.Dy(), len(pngBytes)),
+				Text: fmt.Sprintf("screenshot png mode=%s size=%dx%d bytes=%d\nframe %s", mode, b.Dx(), b.Dy(), len(pngBytes), frame.Summary()),
 			},
 			&mcp.ImageContent{
 				Data:     pngBytes,

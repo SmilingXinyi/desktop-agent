@@ -30,6 +30,9 @@ const (
 	Agent_MouseMove_FullMethodName    = "/desktopagent.v1.Agent/MouseMove"
 	Agent_MouseClick_FullMethodName   = "/desktopagent.v1.Agent/MouseClick"
 	Agent_MouseDrag_FullMethodName    = "/desktopagent.v1.Agent/MouseDrag"
+	Agent_ClickImage_FullMethodName   = "/desktopagent.v1.Agent/ClickImage"
+	Agent_MoveImage_FullMethodName    = "/desktopagent.v1.Agent/MoveImage"
+	Agent_DragImage_FullMethodName    = "/desktopagent.v1.Agent/DragImage"
 	Agent_KeyTap_FullMethodName       = "/desktopagent.v1.Agent/KeyTap"
 	Agent_KeyShortcut_FullMethodName  = "/desktopagent.v1.Agent/KeyShortcut"
 	Agent_TypeText_FullMethodName     = "/desktopagent.v1.Agent/TypeText"
@@ -52,6 +55,12 @@ type AgentClient interface {
 	MouseMove(ctx context.Context, in *MouseMoveRequest, opts ...grpc.CallOption) (*Ack, error)
 	MouseClick(ctx context.Context, in *MouseClickRequest, opts ...grpc.CallOption) (*Ack, error)
 	MouseDrag(ctx context.Context, in *MouseDragRequest, opts ...grpc.CallOption) (*Ack, error)
+	// ClickImage clicks a point given in pixels of the latest Capture image.
+	ClickImage(ctx context.Context, in *ClickImageRequest, opts ...grpc.CallOption) (*ClickImageResponse, error)
+	// MoveImage moves to a point given in pixels of the latest Capture image.
+	MoveImage(ctx context.Context, in *MoveImageRequest, opts ...grpc.CallOption) (*MoveImageResponse, error)
+	// DragImage drags between points given in pixels of the latest Capture image.
+	DragImage(ctx context.Context, in *DragImageRequest, opts ...grpc.CallOption) (*DragImageResponse, error)
 	KeyTap(ctx context.Context, in *KeyTapRequest, opts ...grpc.CallOption) (*Ack, error)
 	KeyShortcut(ctx context.Context, in *KeyShortcutRequest, opts ...grpc.CallOption) (*KeyShortcutResponse, error)
 	TypeText(ctx context.Context, in *TypeTextRequest, opts ...grpc.CallOption) (*Ack, error)
@@ -177,6 +186,36 @@ func (c *agentClient) MouseDrag(ctx context.Context, in *MouseDragRequest, opts 
 	return out, nil
 }
 
+func (c *agentClient) ClickImage(ctx context.Context, in *ClickImageRequest, opts ...grpc.CallOption) (*ClickImageResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ClickImageResponse)
+	err := c.cc.Invoke(ctx, Agent_ClickImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentClient) MoveImage(ctx context.Context, in *MoveImageRequest, opts ...grpc.CallOption) (*MoveImageResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MoveImageResponse)
+	err := c.cc.Invoke(ctx, Agent_MoveImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentClient) DragImage(ctx context.Context, in *DragImageRequest, opts ...grpc.CallOption) (*DragImageResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DragImageResponse)
+	err := c.cc.Invoke(ctx, Agent_DragImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentClient) KeyTap(ctx context.Context, in *KeyTapRequest, opts ...grpc.CallOption) (*Ack, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Ack)
@@ -242,6 +281,12 @@ type AgentServer interface {
 	MouseMove(context.Context, *MouseMoveRequest) (*Ack, error)
 	MouseClick(context.Context, *MouseClickRequest) (*Ack, error)
 	MouseDrag(context.Context, *MouseDragRequest) (*Ack, error)
+	// ClickImage clicks a point given in pixels of the latest Capture image.
+	ClickImage(context.Context, *ClickImageRequest) (*ClickImageResponse, error)
+	// MoveImage moves to a point given in pixels of the latest Capture image.
+	MoveImage(context.Context, *MoveImageRequest) (*MoveImageResponse, error)
+	// DragImage drags between points given in pixels of the latest Capture image.
+	DragImage(context.Context, *DragImageRequest) (*DragImageResponse, error)
 	KeyTap(context.Context, *KeyTapRequest) (*Ack, error)
 	KeyShortcut(context.Context, *KeyShortcutRequest) (*KeyShortcutResponse, error)
 	TypeText(context.Context, *TypeTextRequest) (*Ack, error)
@@ -289,6 +334,15 @@ func (UnimplementedAgentServer) MouseClick(context.Context, *MouseClickRequest) 
 }
 func (UnimplementedAgentServer) MouseDrag(context.Context, *MouseDragRequest) (*Ack, error) {
 	return nil, status.Error(codes.Unimplemented, "method MouseDrag not implemented")
+}
+func (UnimplementedAgentServer) ClickImage(context.Context, *ClickImageRequest) (*ClickImageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ClickImage not implemented")
+}
+func (UnimplementedAgentServer) MoveImage(context.Context, *MoveImageRequest) (*MoveImageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MoveImage not implemented")
+}
+func (UnimplementedAgentServer) DragImage(context.Context, *DragImageRequest) (*DragImageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DragImage not implemented")
 }
 func (UnimplementedAgentServer) KeyTap(context.Context, *KeyTapRequest) (*Ack, error) {
 	return nil, status.Error(codes.Unimplemented, "method KeyTap not implemented")
@@ -524,6 +578,60 @@ func _Agent_MouseDrag_Handler(srv interface{}, ctx context.Context, dec func(int
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Agent_ClickImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClickImageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServer).ClickImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agent_ClickImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServer).ClickImage(ctx, req.(*ClickImageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Agent_MoveImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MoveImageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServer).MoveImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agent_MoveImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServer).MoveImage(ctx, req.(*MoveImageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Agent_DragImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DragImageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServer).DragImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Agent_DragImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServer).DragImage(ctx, req.(*DragImageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Agent_KeyTap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(KeyTapRequest)
 	if err := dec(in); err != nil {
@@ -664,6 +772,18 @@ var Agent_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MouseDrag",
 			Handler:    _Agent_MouseDrag_Handler,
+		},
+		{
+			MethodName: "ClickImage",
+			Handler:    _Agent_ClickImage_Handler,
+		},
+		{
+			MethodName: "MoveImage",
+			Handler:    _Agent_MoveImage_Handler,
+		},
+		{
+			MethodName: "DragImage",
+			Handler:    _Agent_DragImage_Handler,
 		},
 		{
 			MethodName: "KeyTap",

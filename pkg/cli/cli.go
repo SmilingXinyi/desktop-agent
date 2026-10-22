@@ -5,7 +5,7 @@
 //	agent serve
 //	agent windows list|get|focus|lock|unlock|locked
 //	agent screen displays|scale|capture
-//	agent mouse position|move|click|scroll
+//	agent mouse position|move|click|click-image|move-image|drag|drag-image|scroll
 //	agent keyboard tap|shortcut|type
 //	agent app open
 //	agent exec
@@ -137,7 +137,10 @@ Commands:
   mouse position        Print cursor position
   mouse move            Move cursor (--x --y [--smooth])
   mouse click           Click (--button --double [--x --y])
+  mouse click-image     Click a screenshot pixel (--x --y plus capture frame flags)
+  mouse move-image      Move to a screenshot pixel (--x --y plus capture frame flags)
   mouse drag            Drag (--from-x --from-y --to-x --to-y [--button])
+  mouse drag-image      Drag between screenshot pixels (frame flags required)
   mouse scroll          Scroll (--dx --dy)
   keyboard tap <key>    Tap a key ([--mod ctrl,shift])
   keyboard shortcut     Fire a chord (e.g. ctrl+shift+s)
@@ -160,6 +163,7 @@ Examples:
   agent screen capture --window win:1 -o window.png
   agent mouse move --x 100 --y 200
   agent mouse move --x 100 --y 200 --smooth
+  agent mouse click-image --x 1440 --y 900 --image-width 2880 --image-height 1800 --origin-x 0 --origin-y 0 --screen-width 1440 --screen-height 900
   agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
   agent keyboard type "hello"
   agent keyboard shortcut ctrl+shift+s

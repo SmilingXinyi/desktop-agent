@@ -18,6 +18,7 @@ import (
 
 	"github.com/SmilingXinyi/desktop-agent/config"
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/pointer"
 	"github.com/SmilingXinyi/desktop-agent/pkg/utils/dpi"
 	"github.com/SmilingXinyi/desktop-agent/pkg/utils/permission"
 )
@@ -28,6 +29,8 @@ type Server struct {
 	drv    driver.Driver
 	mux    *http.ServeMux
 	server *http.Server
+	// frames remembers the latest successful capture for click-image mapping.
+	frames pointer.Session
 }
 
 // New creates an HTTP server bound to drv.
@@ -95,7 +98,10 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/mouse/position", s.handleMousePosition)
 	s.mux.HandleFunc("POST /api/v1/mouse/move", s.handleMouseMove)
 	s.mux.HandleFunc("POST /api/v1/mouse/click", s.handleMouseClick)
+	s.mux.HandleFunc("POST /api/v1/mouse/click-image", s.handleClickImage)
+	s.mux.HandleFunc("POST /api/v1/mouse/move-image", s.handleMoveImage)
 	s.mux.HandleFunc("POST /api/v1/mouse/drag", s.handleMouseDrag)
+	s.mux.HandleFunc("POST /api/v1/mouse/drag-image", s.handleDragImage)
 	s.mux.HandleFunc("POST /api/v1/mouse/scroll", s.handleMouseScroll)
 	s.mux.HandleFunc("POST /api/v1/keyboard/tap", s.handleKeyTap)
 	s.mux.HandleFunc("POST /api/v1/keyboard/shortcut", s.handleKeyShortcut)
@@ -244,6 +250,12 @@ func (s *Server) handleCapture(w http.ResponseWriter, r *http.Request) {
 	if body.Mode == "" {
 		body.Mode = "display"
 	}
+	mode := strings.ToLower(body.Mode)
+	screen, err := pointer.ScreenRect(r.Context(), s.drv, mode, body.DisplayIndex, body.Rect, body.WindowID)
+	if err != nil {
+		writeDriverErr(w, err)
+		return
+	}
 	format := body.Format
 	if format == "" {
 		format = s.cfg.Capture.DefaultFormat
@@ -253,24 +265,13 @@ func (s *Server) handleCapture(w http.ResponseWriter, r *http.Request) {
 		quality = s.cfg.Capture.JPEGQuality
 	}
 
-	var (
-		img image.Image
-		err error
-	)
-	switch strings.ToLower(body.Mode) {
+	var img image.Image
+	switch mode {
 	case "display":
 		img, err = s.drv.CaptureDisplay(r.Context(), body.DisplayIndex)
 	case "rect":
-		if body.Rect == nil {
-			writeErr(w, http.StatusBadRequest, "rect is required")
-			return
-		}
-		img, err = s.drv.CaptureRect(r.Context(), body.Rect.ToImageRect())
+		img, err = s.drv.CaptureRect(r.Context(), screen.ToImageRect())
 	case "window":
-		if body.WindowID == "" {
-			writeErr(w, http.StatusBadRequest, "window_id is required")
-			return
-		}
 		img, err = s.drv.CaptureWindow(r.Context(), body.WindowID)
 	default:
 		writeErr(w, http.StatusBadRequest, "mode must be display|rect|window")
@@ -280,6 +281,13 @@ func (s *Server) handleCapture(w http.ResponseWriter, r *http.Request) {
 		writeDriverErr(w, err)
 		return
 	}
+	frame, err := pointer.FrameFromImage(img, screen)
+	if err != nil {
+		writeDriverErr(w, err)
+		return
+	}
+	s.frames.Store(frame)
+	setCaptureHeaders(w.Header(), frame)
 	if err := writeImage(w, img, format, quality); err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 	}

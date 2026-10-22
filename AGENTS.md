@@ -106,11 +106,14 @@ desktop-agent/
 | GET | `/api/v1/windows/locked` | 当前锁定窗口 |
 | GET | `/api/v1/screen/displays` | 显示器列表（附带 scale） |
 | GET | `/api/v1/screen/scale` | 桌面缩放 / DPI（`factor`、`dpi`、`awareness`；坐标为物理像素） |
-| POST | `/api/v1/screen/capture` | 截图（display / rect / window） |
+| POST | `/api/v1/screen/capture` | 截图（display / rect / window）；响应头带本次截图 frame |
 | GET | `/api/v1/mouse/position` | 鼠标当前位置 |
 | POST | `/api/v1/mouse/move` | 移动鼠标（`smooth=true` 时线性滑动，否则瞬移） |
-| POST | `/api/v1/mouse/click` | 点击 |
-| POST | `/api/v1/mouse/drag` | 拖拽（from_x/from_y → to_x/to_y） |
+| POST | `/api/v1/mouse/click` | 点击（鼠标坐标） |
+| POST | `/api/v1/mouse/click-image` | 按最近一张截图的像素点击（自动换算 DPI 与原点） |
+| POST | `/api/v1/mouse/move-image` | 移动到截图像素（可选 `smooth`、`view_width`/`view_height`） |
+| POST | `/api/v1/mouse/drag` | 拖拽（from_x/from_y → to_x/to_y，鼠标坐标） |
+| POST | `/api/v1/mouse/drag-image` | 在截图像素之间拖拽 |
 | POST | `/api/v1/keyboard/tap` | 按键 |
 | POST | `/api/v1/keyboard/shortcut` | 发射快捷键和弦（如 `ctrl+shift+s`） |
 | POST | `/api/v1/keyboard/type` | 输入文本 |
@@ -160,7 +163,20 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 ./bin/agent mouse move --x 100 --y 200
 ./bin/agent mouse move --x 100 --y 200 --smooth   # linear slide
 ./bin/agent mouse click --button left
+# 截图像素 → 鼠标坐标。2x 截图 (1440,900) 点到屏幕 (720,450)。
+./bin/agent mouse click-image --x 1440 --y 900 \
+  --image-width 2880 --image-height 1800 \
+  --origin-x 0 --origin-y 0 \
+  --screen-width 1440 --screen-height 900
+./bin/agent mouse move-image --x 100 --y 200 --smooth \
+  --image-width 2880 --image-height 1800 \
+  --origin-x 0 --origin-y 0 \
+  --screen-width 1440 --screen-height 900
 ./bin/agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
+./bin/agent mouse drag-image --from-x 0 --from-y 0 --to-x 200 --to-y 100 \
+  --image-width 2880 --image-height 1800 \
+  --origin-x 0 --origin-y 0 \
+  --screen-width 1440 --screen-height 900
 ./bin/agent mouse scroll --dy -3
 ./bin/agent keyboard tap enter --mod ctrl
 ./bin/agent keyboard shortcut ctrl+shift+s
@@ -242,7 +258,9 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 启动后看 stderr 日志：`mode=local` 或 `mode=remote:http://...`，可确认当前后端。
 
-主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`fire_shortcut`、`type_text`、`open_app`、`exec_command` 等（完整列表见 `pkg/server/mcp`）。
+主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`click_image`、`move_image`、`drag_image`、`key_tap`、`fire_shortcut`、`type_text`、`open_app`、`exec_command` 等（完整列表见 `pkg/server/mcp`）。
+
+`click_image` / `move_image` / `drag_image` 的坐标是最近一次 `capture_screen` 的像素（左上角为 0,0）。服务端用该次截图的位图尺寸和鼠标坐标系矩形做映射，因此高 DPI 下截图比屏幕大、或窗口截图带原点时，点击会落到对应位置。`mouse_click` 仍使用原始鼠标坐标。若模型看到的是缩放后的图，传入 `view_width` / `view_height`。
 
 ### 如何开启全链路（纠正常见误区）
 

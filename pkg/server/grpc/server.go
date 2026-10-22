@@ -14,6 +14,7 @@ import (
 	agentv1 "github.com/SmilingXinyi/desktop-agent/api/v1"
 	"github.com/SmilingXinyi/desktop-agent/config"
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/pointer"
 	"github.com/SmilingXinyi/desktop-agent/pkg/utils/dpi"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -25,6 +26,8 @@ type Server struct {
 	agentv1.UnimplementedAgentServer
 	cfg config.Config
 	drv driver.Driver
+	// frames remembers the latest successful Capture for ClickImage mapping.
+	frames pointer.Session
 }
 
 // New creates a gRPC agent service.
@@ -115,21 +118,24 @@ func (s *Server) GetScale(context.Context, *agentv1.GetScaleRequest) (*agentv1.G
 }
 
 func (s *Server) Capture(ctx context.Context, req *agentv1.CaptureRequest) (*agentv1.CaptureResponse, error) {
-	var (
-		img image.Image
-		err error
-	)
-	switch strings.ToLower(req.GetMode()) {
-	case "", "display":
+	mode := strings.ToLower(req.GetMode())
+	if mode == "" {
+		mode = "display"
+	}
+	var rect *driver.Rect
+	if r := req.GetRect(); r != nil {
+		rect = &driver.Rect{X: int(r.X), Y: int(r.Y), Width: int(r.Width), Height: int(r.Height)}
+	}
+	screen, err := pointer.ScreenRect(ctx, s.drv, mode, int(req.GetDisplayIndex()), rect, driver.WindowID(req.GetWindowId()))
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	var img image.Image
+	switch mode {
+	case "display":
 		img, err = s.drv.CaptureDisplay(ctx, int(req.GetDisplayIndex()))
 	case "rect":
-		if req.GetRect() == nil {
-			return nil, status.Error(codes.InvalidArgument, "rect is required")
-		}
-		r := req.GetRect()
-		img, err = s.drv.CaptureRect(ctx, driver.Rect{
-			X: int(r.X), Y: int(r.Y), Width: int(r.Width), Height: int(r.Height),
-		}.ToImageRect())
+		img, err = s.drv.CaptureRect(ctx, screen.ToImageRect())
 	case "window":
 		img, err = s.drv.CaptureWindow(ctx, driver.WindowID(req.GetWindowId()))
 	default:
@@ -138,7 +144,62 @@ func (s *Server) Capture(ctx context.Context, req *agentv1.CaptureRequest) (*age
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return encodeImage(img, req.GetFormat(), int(req.GetQuality()), s.cfg.Capture.JPEGQuality)
+	frame, err := pointer.FrameFromImage(img, screen)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	resp, err := encodeImage(img, req.GetFormat(), int(req.GetQuality()), s.cfg.Capture.JPEGQuality)
+	if err != nil {
+		return nil, err
+	}
+	s.frames.Store(frame)
+	resp.Frame = frameToProto(frame)
+	return resp, nil
+}
+
+func (s *Server) ClickImage(ctx context.Context, req *agentv1.ClickImageRequest) (*agentv1.ClickImageResponse, error) {
+	frame, err := pointer.Resolve(&s.frames, frameFromProto(req.GetFrame()), int(req.GetViewWidth()), int(req.GetViewHeight()))
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	sx, sy, err := pointer.Click(ctx, s.drv, frame, int(req.GetX()), int(req.GetY()), driver.MouseButton(req.GetButton()), req.GetDouble())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &agentv1.ClickImageResponse{
+		Ok: true, ScreenX: int32(sx), ScreenY: int32(sy), Frame: frameToProto(frame),
+	}, nil
+}
+
+func (s *Server) MoveImage(ctx context.Context, req *agentv1.MoveImageRequest) (*agentv1.MoveImageResponse, error) {
+	frame, err := pointer.Resolve(&s.frames, frameFromProto(req.GetFrame()), int(req.GetViewWidth()), int(req.GetViewHeight()))
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	sx, sy, err := pointer.Move(ctx, s.drv, frame, int(req.GetX()), int(req.GetY()), req.GetSmooth())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &agentv1.MoveImageResponse{
+		Ok: true, ScreenX: int32(sx), ScreenY: int32(sy), Frame: frameToProto(frame),
+	}, nil
+}
+
+func (s *Server) DragImage(ctx context.Context, req *agentv1.DragImageRequest) (*agentv1.DragImageResponse, error) {
+	frame, err := pointer.Resolve(&s.frames, frameFromProto(req.GetFrame()), int(req.GetViewWidth()), int(req.GetViewHeight()))
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	x1, y1, x2, y2, err := pointer.Drag(ctx, s.drv, frame, int(req.GetFromX()), int(req.GetFromY()), int(req.GetToX()), int(req.GetToY()), driver.MouseButton(req.GetButton()))
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &agentv1.DragImageResponse{
+		Ok:          true,
+		FromScreenX: int32(x1), FromScreenY: int32(y1),
+		ToScreenX: int32(x2), ToScreenY: int32(y2),
+		Frame: frameToProto(frame),
+	}, nil
 }
 
 func (s *Server) MouseMove(ctx context.Context, req *agentv1.MouseMoveRequest) (*agentv1.Ack, error) {
@@ -272,6 +333,31 @@ func toProtoWindow(w driver.Window) *agentv1.Window {
 		Focused:  w.Focused,
 		Visible:  w.Visible,
 		OnScreen: w.OnScreen,
+	}
+}
+
+func frameToProto(f pointer.Frame) *agentv1.CaptureFrame {
+	return &agentv1.CaptureFrame{
+		ImageWidth:   int32(f.ImageWidth),
+		ImageHeight:  int32(f.ImageHeight),
+		OriginX:      int32(f.OriginX),
+		OriginY:      int32(f.OriginY),
+		ScreenWidth:  int32(f.ScreenWidth),
+		ScreenHeight: int32(f.ScreenHeight),
+	}
+}
+
+func frameFromProto(f *agentv1.CaptureFrame) *pointer.Frame {
+	if f == nil {
+		return nil
+	}
+	return &pointer.Frame{
+		ImageWidth:   int(f.GetImageWidth()),
+		ImageHeight:  int(f.GetImageHeight()),
+		OriginX:      int(f.GetOriginX()),
+		OriginY:      int(f.GetOriginY()),
+		ScreenWidth:  int(f.GetScreenWidth()),
+		ScreenHeight: int(f.GetScreenHeight()),
 	}
 }
 

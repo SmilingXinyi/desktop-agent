@@ -6,11 +6,12 @@ import (
 	"fmt"
 
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/pointer"
 )
 
 func (a *App) cmdMouse(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent mouse <position|move|click|drag|scroll> ...")
+		fmt.Fprintln(a.opts.Stderr, "usage: agent mouse <position|move|click|click-image|move-image|drag|drag-image|scroll> ...")
 		return ExitUsage
 	}
 	sub, rest := args[0], args[1:]
@@ -66,6 +67,12 @@ func (a *App) cmdMouse(args []string) int {
 			fmt.Fprintf(a.opts.Stdout, "clicked %s double=%v\n", *button, *double)
 			return nil
 		})
+	case "click-image":
+		return a.cmdMouseClickImage(rest)
+	case "move-image":
+		return a.cmdMouseMoveImage(rest)
+	case "drag-image":
+		return a.cmdMouseDragImage(rest)
 	case "drag":
 		fs := flag.NewFlagSet("mouse drag", flag.ContinueOnError)
 		fs.SetOutput(a.opts.Stderr)
@@ -108,6 +115,155 @@ func (a *App) cmdMouse(args []string) int {
 		fmt.Fprintf(a.opts.Stderr, "unknown mouse subcommand %q\n", sub)
 		return ExitUsage
 	}
+}
+
+func (a *App) cmdMouseClickImage(args []string) int {
+	fs := flag.NewFlagSet("mouse click-image", flag.ContinueOnError)
+	fs.SetOutput(a.opts.Stderr)
+	x := fs.Int("x", 0, "screenshot x in pixels")
+	y := fs.Int("y", 0, "screenshot y in pixels")
+	button := fs.String("button", "left", "left|right|center")
+	double := fs.Bool("double", false, "double click")
+	ff := addFrameFlags(fs)
+	viewW := fs.Int("view-width", 0, "optional resized image width the coordinates refer to")
+	viewH := fs.Int("view-height", 0, "optional resized image height the coordinates refer to")
+	if err := fs.Parse(args); err != nil {
+		return ExitUsage
+	}
+	frame, ok := a.frameFromFlags(ff, args)
+	if !ok {
+		return ExitUsage
+	}
+	return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
+		mapped, err := frame.WithView(*viewW, *viewH)
+		if err != nil {
+			return err
+		}
+		sx, sy, err := pointer.Click(ctx, drv, mapped, *x, *y, driver.MouseButton(*button), *double)
+		if err != nil {
+			return err
+		}
+		if a.opts.JSON {
+			return writeJSON(a.opts.Stdout, pointer.PointResult{OK: true, ScreenX: sx, ScreenY: sy, Frame: mapped})
+		}
+		fmt.Fprintf(a.opts.Stdout, "clicked %s at screen %d,%d (image %d,%d)\n", *button, sx, sy, *x, *y)
+		return nil
+	})
+}
+
+func (a *App) cmdMouseMoveImage(args []string) int {
+	fs := flag.NewFlagSet("mouse move-image", flag.ContinueOnError)
+	fs.SetOutput(a.opts.Stderr)
+	x := fs.Int("x", 0, "screenshot x in pixels")
+	y := fs.Int("y", 0, "screenshot y in pixels")
+	smooth := fs.Bool("smooth", false, "slide linearly to the mapped point")
+	ff := addFrameFlags(fs)
+	viewW := fs.Int("view-width", 0, "optional resized image width the coordinates refer to")
+	viewH := fs.Int("view-height", 0, "optional resized image height the coordinates refer to")
+	if err := fs.Parse(args); err != nil {
+		return ExitUsage
+	}
+	frame, ok := a.frameFromFlags(ff, args)
+	if !ok {
+		return ExitUsage
+	}
+	return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
+		mapped, err := frame.WithView(*viewW, *viewH)
+		if err != nil {
+			return err
+		}
+		sx, sy, err := pointer.Move(ctx, drv, mapped, *x, *y, *smooth)
+		if err != nil {
+			return err
+		}
+		if a.opts.JSON {
+			return writeJSON(a.opts.Stdout, pointer.PointResult{OK: true, ScreenX: sx, ScreenY: sy, Frame: mapped})
+		}
+		fmt.Fprintf(a.opts.Stdout, "moved to screen %d,%d (image %d,%d) smooth=%v\n", sx, sy, *x, *y, *smooth)
+		return nil
+	})
+}
+
+func (a *App) cmdMouseDragImage(args []string) int {
+	fs := flag.NewFlagSet("mouse drag-image", flag.ContinueOnError)
+	fs.SetOutput(a.opts.Stderr)
+	fromX := fs.Int("from-x", 0, "start screenshot x")
+	fromY := fs.Int("from-y", 0, "start screenshot y")
+	toX := fs.Int("to-x", 0, "end screenshot x")
+	toY := fs.Int("to-y", 0, "end screenshot y")
+	button := fs.String("button", "left", "left|right|center")
+	ff := addFrameFlags(fs)
+	viewW := fs.Int("view-width", 0, "optional resized image width the coordinates refer to")
+	viewH := fs.Int("view-height", 0, "optional resized image height the coordinates refer to")
+	if err := fs.Parse(args); err != nil {
+		return ExitUsage
+	}
+	if !hasFlag(args, "from-x") || !hasFlag(args, "from-y") || !hasFlag(args, "to-x") || !hasFlag(args, "to-y") {
+		fmt.Fprintln(a.opts.Stderr, "usage: agent mouse drag-image --from-x N --from-y N --to-x N --to-y N --image-width N --image-height N --origin-x N --origin-y N --screen-width N --screen-height N")
+		return ExitUsage
+	}
+	frame, ok := a.frameFromFlags(ff, args)
+	if !ok {
+		return ExitUsage
+	}
+	return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
+		mapped, err := frame.WithView(*viewW, *viewH)
+		if err != nil {
+			return err
+		}
+		x1, y1, x2, y2, err := pointer.Drag(ctx, drv, mapped, *fromX, *fromY, *toX, *toY, driver.MouseButton(*button))
+		if err != nil {
+			return err
+		}
+		if a.opts.JSON {
+			return writeJSON(a.opts.Stdout, pointer.DragResult{
+				OK:          true,
+				FromScreenX: x1, FromScreenY: y1,
+				ToScreenX: x2, ToScreenY: y2,
+				Frame: mapped,
+			})
+		}
+		fmt.Fprintf(a.opts.Stdout, "dragged %s from screen %d,%d to %d,%d\n", *button, x1, y1, x2, y2)
+		return nil
+	})
+}
+
+type frameFlagSet struct {
+	imageW, imageH, originX, originY, screenW, screenH *int
+}
+
+func addFrameFlags(fs *flag.FlagSet) frameFlagSet {
+	return frameFlagSet{
+		imageW:  fs.Int("image-width", 0, "captured image width in pixels"),
+		imageH:  fs.Int("image-height", 0, "captured image height in pixels"),
+		originX: fs.Int("origin-x", 0, "mouse-space X of the screenshot top-left"),
+		originY: fs.Int("origin-y", 0, "mouse-space Y of the screenshot top-left"),
+		screenW: fs.Int("screen-width", 0, "mouse-space width covered by the screenshot"),
+		screenH: fs.Int("screen-height", 0, "mouse-space height covered by the screenshot"),
+	}
+}
+
+func (a *App) frameFromFlags(ff frameFlagSet, args []string) (pointer.Frame, bool) {
+	required := []string{"image-width", "image-height", "origin-x", "origin-y", "screen-width", "screen-height"}
+	for _, name := range required {
+		if !hasFlag(args, name) {
+			fmt.Fprintf(a.opts.Stderr, "missing --%s\n", name)
+			return pointer.Frame{}, false
+		}
+	}
+	frame := pointer.Frame{
+		ImageWidth:   *ff.imageW,
+		ImageHeight:  *ff.imageH,
+		OriginX:      *ff.originX,
+		OriginY:      *ff.originY,
+		ScreenWidth:  *ff.screenW,
+		ScreenHeight: *ff.screenH,
+	}
+	if err := frame.Validate(); err != nil {
+		fmt.Fprintln(a.opts.Stderr, err.Error())
+		return pointer.Frame{}, false
+	}
+	return frame, true
 }
 
 func hasFlag(args []string, name string) bool {

@@ -84,7 +84,6 @@ func TestCLI_WindowsListGetFocusLock(t *testing.T) {
 		t.Fatalf("default list exit=%d stderr=%s", code, stderr.String())
 	}
 
-
 	// get info
 	stdout.Reset()
 	if code := app.Run([]string{"windows", "get", "win:1", "--json"}); code != cli.ExitOK {
@@ -200,6 +199,69 @@ func TestCLI_ScreenDisplaysAndCapture(t *testing.T) {
 	assertPNGSize(t, windowPath, 800, 600)
 }
 
+func TestCLI_ClickImage(t *testing.T) {
+	drv := &fake.Driver{}
+	app, stdout, stderr := newTestApp(t, drv)
+	args := []string{
+		"mouse", "click-image", "--json",
+		"--x", "1440", "--y", "900",
+		"--button", "left", "--double",
+		"--image-width", "2880", "--image-height", "1800",
+		"--origin-x", "0", "--origin-y", "0",
+		"--screen-width", "1440", "--screen-height", "900",
+	}
+	if code := app.Run(args); code != cli.ExitOK {
+		t.Fatalf("exit=%d stderr=%s", code, stderr.String())
+	}
+	var got struct {
+		ScreenX int `json:"screen_x"`
+		ScreenY int `json:"screen_y"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.ScreenX != 720 || got.ScreenY != 450 || drv.CursorX != 720 || drv.CursorY != 450 {
+		t.Fatalf("got=%+v cursor=%d,%d", got, drv.CursorX, drv.CursorY)
+	}
+	if len(drv.Clicks) != 1 || !drv.Clicks[0].Double {
+		t.Fatalf("clicks=%v", drv.Clicks)
+	}
+
+	stderr.Reset()
+	if code := app.Run([]string{"mouse", "click-image", "--x", "1", "--y", "2"}); code != cli.ExitUsage {
+		t.Fatalf("missing frame exit=%d stderr=%s", code, stderr.String())
+	}
+
+	stdout.Reset()
+	moveArgs := []string{
+		"mouse", "move-image",
+		"--x", "0", "--y", "0", "--smooth",
+		"--image-width", "2880", "--image-height", "1800",
+		"--origin-x", "10", "--origin-y", "20",
+		"--screen-width", "1440", "--screen-height", "900",
+	}
+	if code := app.Run(moveArgs); code != cli.ExitOK {
+		t.Fatalf("move exit=%d stderr=%s", code, stderr.String())
+	}
+	if drv.CursorX != 10 || drv.CursorY != 20 || !drv.Moves[len(drv.Moves)-1].Smooth {
+		t.Fatalf("cursor=%d,%d moves=%v", drv.CursorX, drv.CursorY, drv.Moves)
+	}
+
+	dragArgs := []string{
+		"mouse", "drag-image",
+		"--from-x", "0", "--from-y", "0", "--to-x", "2879", "--to-y", "1799",
+		"--image-width", "2880", "--image-height", "1800",
+		"--origin-x", "0", "--origin-y", "0",
+		"--screen-width", "1440", "--screen-height", "900",
+	}
+	if code := app.Run(dragArgs); code != cli.ExitOK {
+		t.Fatalf("drag exit=%d stderr=%s", code, stderr.String())
+	}
+	if len(drv.Drags) != 1 || drv.Drags[0].ToX != 1439 || drv.Drags[0].ToY != 899 {
+		t.Fatalf("drags=%v", drv.Drags)
+	}
+}
+
 func TestCLI_MouseAndKeyboard(t *testing.T) {
 	drv := &fake.Driver{}
 	app, stdout, stderr := newTestApp(t, drv)
@@ -303,8 +365,8 @@ func TestCLI_MouseAndKeyboard(t *testing.T) {
 func TestCLI_OneToOneMatrix(t *testing.T) {
 	// Explicit one-to-one matrix: each capability has exactly one CLI invocation under test.
 	cases := []struct {
-		name string
-		args []string
+		name  string
+		args  []string
 		check func(t *testing.T, drv *fake.Driver, stdout string)
 	}{
 		{
