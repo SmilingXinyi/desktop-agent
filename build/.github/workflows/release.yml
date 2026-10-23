@@ -31,29 +31,50 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Job-level if cannot read matrix, so choose the include list before build.
+  # Tag pushes use every platform. A dispatch can pass only=windows or
+  # only=darwin and leave the other platform's release assets untouched.
+  platforms:
+    name: select platforms
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.set.outputs.include }}
+    steps:
+      - id: set
+        shell: bash
+        run: |
+          set -euo pipefail
+          only="all"
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            only="${{ inputs.only }}"
+          fi
+          # macos-14 cross-compiles darwin/amd64. macos-13 runners are often starved.
+          case "${only}" in
+            all)
+              include='[{"os":"windows-latest","goos":"windows","goarch":"amd64"},{"os":"macos-14","goos":"darwin","goarch":"amd64"},{"os":"macos-latest","goos":"darwin","goarch":"arm64"}]'
+              ;;
+            windows)
+              include='[{"os":"windows-latest","goos":"windows","goarch":"amd64"}]'
+              ;;
+            darwin)
+              include='[{"os":"macos-14","goos":"darwin","goarch":"amd64"},{"os":"macos-latest","goos":"darwin","goarch":"arm64"}]'
+              ;;
+            *)
+              echo "unsupported only=${only}" >&2
+              exit 1
+              ;;
+          esac
+          echo "include=${include}" >> "$GITHUB_OUTPUT"
+          echo "selected ${only}"
+
   build:
     name: build (${{ matrix.goos }}/${{ matrix.goarch }})
+    needs: platforms
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Desktop-control release targets: Windows + macOS only.
-          # Linux remains in-tree as a best-effort driver, not a shipped package.
-          - os: windows-latest
-            goos: windows
-            goarch: amd64
-          # macos-14 (arm64) can CGO-cross-compile darwin/amd64; macos-13 runners are often starved.
-          - os: macos-14
-            goos: darwin
-            goarch: amd64
-          - os: macos-latest
-            goos: darwin
-            goarch: arm64
+        include: ${{ fromJSON(needs.platforms.outputs.include) }}
     runs-on: ${{ matrix.os }}
-    # Tag pushes build every platform. A dispatch can limit the matrix so a
-    # re-publish (for example Windows only on an existing tag) does not
-    # rebuild the other OS.
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == matrix.goos }}
     env:
       CGO_ENABLED: ${{ matrix.cgo || '1' }}
       VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
