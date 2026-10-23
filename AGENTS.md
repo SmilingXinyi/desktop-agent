@@ -299,8 +299,8 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 
 | Workflow | 触发 | 作用 |
 |----------|------|------|
-| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成）。`upload-artifact` 失败（含配额满）不使 job 失败；integration 自己构建，不下载这些产物 |
-| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release）。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件 |
+| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成）。`upload-artifact` 失败（含配额满）不使 job 失败；integration 自己构建，不下载这些产物。Windows 优先用 runner 镜像自带的 MinGW gcc（`C:\mingw64\bin`，否则 `C:\msys64\mingw64\bin` 或 PATH 上的 `gcc`），找不到才用 `msys2/setup-msys2` 安装 `mingw-w64-x86_64-gcc`。`CC` 不设置，`CGO_ENABLED=1` |
+| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release）。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件。Windows 的 MinGW 选择与 CI 相同：先用镜像里的 gcc，找不到才安装 |
 
 发布示例：
 
