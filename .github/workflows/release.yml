@@ -171,16 +171,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if command -v zip >/dev/null 2>&1; then
-            zip -v | head -n 1
+          # Do not pipe `zip -v` into head. With pipefail, head closes the
+          # pipe early, Info-ZIP dies with SIGPIPE, and a real zip looks missing.
+          if command -v zip >/dev/null 2>&1 && zip -v >/dev/null 2>&1; then
             echo "using $(command -v zip)"
             exit 0
+          fi
+          if command -v zip >/dev/null 2>&1; then
+            echo "ignoring $(command -v zip); 'zip -v' failed" >&2
           fi
           py="python"
           if ! command -v python >/dev/null 2>&1; then
             py="python3"
           fi
-          shim_dir="${RUNNER_TEMP}/zip-shim"
+          # RUNNER_TEMP is a Windows path (D:\a\_temp). Git Bash does not
+          # search that form in PATH. Keep a Unix directory for this step
+          # and a Windows directory for GITHUB_PATH (later steps).
+          shim_dir="$(cygpath -u "${RUNNER_TEMP}")/zip-shim"
           mkdir -p "${shim_dir}"
           export SHIM_DIR="$(cygpath -w "${shim_dir}")"
           "${py}" - << 'PY'
@@ -258,12 +265,35 @@ jobs:
           dest.write_text(script, newline="\n")
           PY
           chmod +x "${shim_dir}/zip"
-          echo "$(cygpath -w "${shim_dir}")" >> "$GITHUB_PATH"
+          # noacl mounts ignore chmod. Git Bash still treats a file as
+          # executable when it starts with a shebang. Fail here if it does not.
+          first="$(head -n 1 "${shim_dir}/zip" | tr -d '\r')"
+          if [[ "${first}" != "#!"* ]]; then
+            echo "shim does not start with a shebang: ${first}" >&2
+            exit 1
+          fi
+          if [[ ! -x "${shim_dir}/zip" ]]; then
+            echo "Git Bash does not see the shim as executable" >&2
+            ls -l "${shim_dir}/zip" >&2
+            exit 1
+          fi
+          echo "${SHIM_DIR}" >> "$GITHUB_PATH"
           export PATH="${shim_dir}:${PATH}"
+          hash -r
+          resolved="$(command -v zip || true)"
+          resolved_u=""
+          if [[ -n "${resolved}" ]]; then
+            resolved_u="$(cygpath -u "${resolved}")"
+          fi
+          if [[ "${resolved_u}" != "${shim_dir}/zip" ]]; then
+            echo "zip is not the shim on PATH (resolved=${resolved:-<none>})" >&2
+            exit 1
+          fi
           work="$(mktemp -d)"
           echo hello > "${work}/hello.txt"
           mkdir -p "${work}/sub"
           echo nested > "${work}/sub/nested.txt"
+          # package.sh calls `zip`, so the self-test must resolve through PATH.
           (cd "${work}" && zip -qr "${work}/out.zip" .)
           export ZIP_OUT="$(cygpath -w "${work}/out.zip")"
           "${py}" - << 'PY'
