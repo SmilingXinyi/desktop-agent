@@ -12,6 +12,15 @@ on:
         description: "Tag to release as (must already exist, e.g. v1.0.0)"
         required: true
         type: string
+      only:
+        description: "OS to build. all builds every platform. windows or darwin leaves the other platform's existing release assets untouched."
+        required: true
+        type: choice
+        options:
+          - all
+          - windows
+          - darwin
+        default: all
 
 permissions:
   contents: write
@@ -41,6 +50,10 @@ jobs:
             goos: darwin
             goarch: arm64
     runs-on: ${{ matrix.os }}
+    # Tag pushes build every platform. A dispatch can limit the matrix so a
+    # re-publish (for example Windows only on an existing tag) does not
+    # rebuild the other OS.
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == matrix.goos }}
     env:
       CGO_ENABLED: ${{ matrix.cgo || '1' }}
       VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
@@ -130,6 +143,123 @@ jobs:
         shell: bash
         run: bash build/build.sh
 
+      # workflow_dispatch checks out the tag, so package.sh on an existing
+      # tag (v0.3.0) still calls `zip -qr`. windows-latest has 7-Zip and
+      # does not have Info-ZIP. Put a compatible `zip` on PATH here, in
+      # this workflow file, before Package.
+      - name: Ensure zip is on PATH
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v zip >/dev/null 2>&1; then
+            zip -v | head -n 1
+            echo "using $(command -v zip)"
+            exit 0
+          fi
+          py="python"
+          if ! command -v python >/dev/null 2>&1; then
+            py="python3"
+          fi
+          shim_dir="${RUNNER_TEMP}/zip-shim"
+          mkdir -p "${shim_dir}"
+          export SHIM_DIR="$(cygpath -w "${shim_dir}")"
+          "${py}" - << 'PY'
+          import os
+          import textwrap
+          from pathlib import Path
+
+          script = textwrap.dedent(
+              r"""
+              #!/usr/bin/env bash
+              # Info-ZIP stand-in: `zip -qr archive .` via the preinstalled 7-Zip.
+              set -euo pipefail
+              quiet=0
+              positional=()
+              for arg in "$@"; do
+                if [[ "${arg}" == -* ]]; then
+                  flags="${arg#-}"
+                  while [[ -n "${flags}" ]]; do
+                    case "${flags:0:1}" in
+                      q) quiet=1 ;;
+                      r) ;;
+                      *)
+                        echo "zip: unsupported flag -${flags:0:1}" >&2
+                        exit 1
+                        ;;
+                    esac
+                    flags="${flags:1}"
+                  done
+                else
+                  positional+=("${arg}")
+                fi
+              done
+              if [[ ${#positional[@]} -lt 2 ]]; then
+                echo "zip: usage: zip [-qr] archive files..." >&2
+                exit 1
+              fi
+              archive="${positional[0]}"
+              inputs=()
+              for path in "${positional[@]:1}"; do
+                if [[ "${path}" == "." ]]; then
+                  shopt -s nullglob dotglob
+                  for entry in *; do
+                    inputs+=("${entry}")
+                  done
+                  shopt -u dotglob nullglob
+                else
+                  inputs+=("${path}")
+                fi
+              done
+              if [[ ${#inputs[@]} -eq 0 ]]; then
+                echo "zip: nothing to archive" >&2
+                exit 1
+              fi
+              seven=""
+              if command -v 7z >/dev/null 2>&1; then
+                seven="$(command -v 7z)"
+              elif [[ -x "/c/Program Files/7-Zip/7z.exe" ]]; then
+                seven="/c/Program Files/7-Zip/7z.exe"
+              else
+                echo "zip: 7z not found" >&2
+                exit 1
+              fi
+              out="${archive}"
+              if command -v cygpath >/dev/null 2>&1; then
+                out="$(cygpath -w "${archive}")"
+              fi
+              if [[ "${quiet}" -eq 1 ]]; then
+                "${seven}" a -tzip -bd "${out}" "${inputs[@]}" >/dev/null
+              else
+                "${seven}" a -tzip -bd "${out}" "${inputs[@]}"
+              fi
+              """
+          ).strip() + "\n"
+          dest = Path(os.environ["SHIM_DIR"]) / "zip"
+          dest.write_text(script, newline="\n")
+          PY
+          chmod +x "${shim_dir}/zip"
+          echo "$(cygpath -w "${shim_dir}")" >> "$GITHUB_PATH"
+          export PATH="${shim_dir}:${PATH}"
+          work="$(mktemp -d)"
+          echo hello > "${work}/hello.txt"
+          mkdir -p "${work}/sub"
+          echo nested > "${work}/sub/nested.txt"
+          (cd "${work}" && zip -qr "${work}/out.zip" .)
+          export ZIP_OUT="$(cygpath -w "${work}/out.zip")"
+          "${py}" - << 'PY'
+          import os
+          import sys
+          import zipfile
+
+          names = zipfile.ZipFile(os.environ["ZIP_OUT"]).namelist()
+          print("zip entries:", names)
+          bad = [n for n in names if "\\" in n]
+          if bad or "hello.txt" not in names or "sub/nested.txt" not in names:
+              sys.exit("zip shim produced an unexpected archive: %s" % names)
+          PY
+          echo "using 7z shim ${shim_dir}/zip"
+
       # Package on this runner and upload straight to the tag's release.
       # Jobs do not pass files through Actions artifact storage.
       - name: Package
@@ -154,6 +284,11 @@ jobs:
           name: ${{ env.VERSION }}
           draft: false
           generate_release_notes: true
+          # Replace an asset only when this job uploads the same name.
+          # Other assets already on the release (the macOS files on v0.3.0,
+          # for example) are not deleted. Default is already true; set it
+          # so a re-run cannot be switched to "skip existing" by accident.
+          overwrite_files: true
           files: |
             dist/*
         env:
