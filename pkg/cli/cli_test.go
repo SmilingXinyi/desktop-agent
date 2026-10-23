@@ -569,6 +569,51 @@ func TestCLI_ServeHook(t *testing.T) {
 	}
 }
 
+func TestCLI_UIA(t *testing.T) {
+	norm := true
+	drv := &fake.Driver{
+		UIAWindowsOut: []driver.UIAWindow{{
+			HWND: 0x40128, Title: "迅雷", Class: "Chrome_WidgetWin_0", Process: "Thunder", Visible: true,
+			Rect: driver.UIARect{Left: 12, Top: 4, Right: 1012, Bottom: 724, Width: 1000, Height: 720},
+		}},
+		UIAElementOut: driver.UIAElement{
+			Name: "\uE65F 新建任务", ControlType: "Button", Enabled: true,
+			Patterns: []string{"Invoke"}, Path: []int{0, 2}, RuntimeID: []int32{42, 7},
+			Selector: driver.UIASelector{HWND: 0x40128, View: "raw", Path: []int{0, 2}, RuntimeID: []int32{42, 7}},
+		},
+	}
+	app, stdout, stderr := newTestApp(t, drv)
+	if code := app.Run([]string{"--json", "uia", "windows", "--process", "thunder", "--visible", "true"}); code != cli.ExitOK {
+		t.Fatalf("windows exit=%d stderr=%s", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "迅雷") {
+		t.Fatalf("stdout=%s", stdout.String())
+	}
+	stdout.Reset()
+	if code := app.Run([]string{"uia", "invoke", "--hwnd", "0x40128", "--path", "0/2", "--name", "新建任务"}); code != cli.ExitOK {
+		t.Fatalf("invoke exit=%d stderr=%s", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "Invoked via InvokePattern") {
+		t.Fatalf("invoke stdout=%s", stdout.String())
+	}
+	if drv.UIALastSelector.HWND != 0x40128 || len(drv.UIALastSelector.Path) != 2 || drv.UIALastSelector.Path[1] != 2 {
+		t.Fatalf("selector %+v", drv.UIALastSelector)
+	}
+	if drv.UIALastSelector.Normalize == nil || *drv.UIALastSelector.Normalize != norm {
+		t.Fatalf("normalize %+v", drv.UIALastSelector.Normalize)
+	}
+	stdout.Reset()
+	if code := app.Run([]string{"uia", "set", "--hwnd", "0x10", "--value", "https://example.com/a.zip"}); code != cli.ExitOK {
+		t.Fatalf("set exit=%d stderr=%s", code, stderr.String())
+	}
+	if drv.UIALastValue != "https://example.com/a.zip" {
+		t.Fatalf("value %q", drv.UIALastValue)
+	}
+	if code := app.Run([]string{"uia", "at"}); code != cli.ExitUsage {
+		t.Fatalf("at usage exit=%d", code)
+	}
+}
+
 func assertPNGSize(t *testing.T, path string, wantW, wantH int) {
 	t.Helper()
 	f, err := os.Open(path)

@@ -18,7 +18,7 @@ type stubDriver struct {
 }
 
 func (d *stubDriver) Platform() string { return runtime.GOOS + "+stub" }
-func (d *stubDriver) Close() error     { return nil }
+func (d *stubDriver) Close() error     { return d.closeUIA() }
 
 func (d *stubDriver) ListWindows(context.Context) ([]Window, error) {
 	return nil, ErrUnsupported

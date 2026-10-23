@@ -31,6 +31,17 @@ type Driver struct {
 	CapturedModes    []string
 	Opened           []driver.OpenAppOptions
 	Execs            []driver.ExecOptions
+	UIAOps           []string
+	UIALastQuery     driver.UIAWindowQuery
+	UIALastSelector  driver.UIASelector
+	UIALastValue     string
+	UIALastX         int
+	UIALastY         int
+
+	UIAWindowsOut []driver.UIAWindow
+	UIADumpOut    driver.UIADump
+	UIAFindOut    driver.UIAFindResult
+	UIAElementOut driver.UIAElement
 
 	FailListWindows error
 	FailGetWindow   error
@@ -40,6 +51,7 @@ type Driver struct {
 	FailKeyboard    error
 	FailOpenApp     error
 	FailExec        error
+	FailUIA         error
 
 	ExecResult driver.ExecResult
 	lockedID   driver.WindowID
@@ -371,6 +383,98 @@ func scaleDim(n int, scale float64) int {
 		return 1
 	}
 	return v
+}
+
+func (d *Driver) UIAWindows(_ context.Context, query driver.UIAWindowQuery) ([]driver.UIAWindow, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.UIAOps = append(d.UIAOps, "windows")
+	d.UIALastQuery = query
+	if d.FailUIA != nil {
+		return nil, d.FailUIA
+	}
+	out := make([]driver.UIAWindow, len(d.UIAWindowsOut))
+	copy(out, d.UIAWindowsOut)
+	return out, nil
+}
+
+func (d *Driver) UIADump(_ context.Context, req driver.UIADumpRequest) (driver.UIADump, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.UIAOps = append(d.UIAOps, "dump")
+	d.UIALastSelector = driver.UIASelector{
+		HWND: req.HWND, Class: req.Class, Process: req.Process, Title: req.Title, Visible: req.Visible, View: req.View,
+	}
+	if d.FailUIA != nil {
+		return driver.UIADump{}, d.FailUIA
+	}
+	return d.UIADumpOut, nil
+}
+
+func (d *Driver) UIAFind(_ context.Context, sel driver.UIASelector) (driver.UIAFindResult, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.UIAOps = append(d.UIAOps, "find")
+	d.UIALastSelector = sel
+	if d.FailUIA != nil {
+		return driver.UIAFindResult{}, d.FailUIA
+	}
+	out := d.UIAFindOut
+	if out.Elements == nil {
+		out.Elements = []driver.UIAElement{}
+	}
+	out.Count = len(out.Elements)
+	return out, nil
+}
+
+func (d *Driver) UIAInvoke(_ context.Context, sel driver.UIASelector) (driver.UIAElement, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.UIAOps = append(d.UIAOps, "invoke")
+	d.UIALastSelector = sel
+	if d.FailUIA != nil {
+		return driver.UIAElement{}, d.FailUIA
+	}
+	if d.UIAElementOut.Name == "" && d.UIAElementOut.ControlType == "" {
+		el := d.UIAElementOut
+		el.Name = sel.Name
+		el.Selector = sel
+		el.Patterns = []string{"Invoke"}
+		return el, nil
+	}
+	return d.UIAElementOut, nil
+}
+
+func (d *Driver) UIASetValue(_ context.Context, sel driver.UIASelector, value string) (driver.UIAElement, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.UIAOps = append(d.UIAOps, "set")
+	d.UIALastSelector = sel
+	d.UIALastValue = value
+	if d.FailUIA != nil {
+		return driver.UIAElement{}, d.FailUIA
+	}
+	el := d.UIAElementOut
+	el.Selector = sel
+	if el.Patterns == nil {
+		el.Patterns = []string{"Value"}
+	}
+	return el, nil
+}
+
+func (d *Driver) UIAElementAt(_ context.Context, x, y int) (driver.UIAElement, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.UIAOps = append(d.UIAOps, "at")
+	d.UIALastX, d.UIALastY = x, y
+	if d.FailUIA != nil {
+		return driver.UIAElement{}, d.FailUIA
+	}
+	el := d.UIAElementOut
+	if el.Patterns == nil {
+		el.Patterns = []string{}
+	}
+	return el, nil
 }
 
 func solidImage(w, h int, c color.RGBA) *image.RGBA {

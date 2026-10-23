@@ -46,6 +46,8 @@ Backend is fixed when this MCP process starts (exclusive, no runtime switch):
 - open_app launches apps/files/URIs on the selected backend desktop.
 - exec_command runs argv/shell commands on the selected backend host (use detach=true for shutdown).
 - click_image, move_image, and drag_image take pixels of the latest capture_screen image (top-left is 0,0). They map DPI scale and capture origin onto mouse coordinates. mouse_move, mouse_click, and mouse_drag still use raw mouse coordinates.
+- uia_list_windows, uia_dump, uia_find, uia_invoke, uia_set_value, and uia_element_at drive Windows UI Automation. They work on windows/amd64, including a CGO_ENABLED=0 binary, and return ErrUnsupported elsewhere. Chromium/Electron targets must be started with --force-renderer-accessibility. The agent must run in the interactive user session, not session 0.
+- UI Automation names are returned raw (icon fonts may include private-use glyphs such as U+E65F). Name search strips those glyphs unless normalize is false. Reuse a result's selector (path or runtime_id) to click unnamed icon buttons. uia_element_at uses ElementFromPoint and can hit a transparent overlay (for example Xunlei suspension-renderer) instead of the control underneath; prefer path or runtime_id for unnamed buttons. uia_dump depth above 128 and max above 100000 are clamped (0 uses 60 and 20000).
 `
 
 // MCP returns the underlying SDK server (for tests).
@@ -64,4 +66,5 @@ func (s *Server) registerTools() {
 	s.registerKeyboardTools()
 	s.registerAppTools()
 	s.registerSystemTools()
+	s.registerUIATools()
 }

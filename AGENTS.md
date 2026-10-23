@@ -34,6 +34,7 @@ desktop-agent/
 │       └── main.go             // MCP 独立入口：stdio 暴露 Driver Tools
 ├── pkg/
 │   ├── cli/                    // CLI：一对一映射 Driver 能力，便于本地验证
+│   ├── uia/                    // Windows UI Automation（纯 Go，windows/amd64）
 │   ├── driver/                 // 核心：跨平台原子操作驱动 (纯 SDK 层)
 │   │   ├── fake/               // 测试用内存 Driver
 │   │   ├── remote/             // HTTP 客户端 Driver（对接远端 agent serve）
@@ -119,6 +120,12 @@ desktop-agent/
 | POST | `/api/v1/keyboard/type` | 输入文本 |
 | POST | `/api/v1/apps/open` | 打开应用 / 文件 / URI（`name` / `path` / `uri` 三选一） |
 | POST | `/api/v1/system/exec` | 在 agent 主机执行命令（`command`+`args` 或 `shell`；`detach` 适合关机） |
+| GET | `/api/v1/uia/windows` | Win32 窗口列表（`class` / `process` / `title` 子串，`visible`）；与 `/windows` 无关 |
+| POST | `/api/v1/uia/dump` | 按 hwnd 或过滤器转储 UIA 树（`depth` 默认 60、上限 128；`max` 默认 20000、上限 100000；`view` raw\|control），JSON |
+| POST | `/api/v1/uia/find` | 查找元素（name / exact / normalize / control / path / runtime_id / x,y） |
+| POST | `/api/v1/uia/invoke` | InvokePattern。选择器与 find 相同 |
+| POST | `/api/v1/uia/value` | ValuePattern.SetValue（`value`，空串清空） |
+| POST | `/api/v1/uia/element` | ElementFromPoint（`x`,`y` 物理像素）。透明覆盖层（如迅雷 `suspension-renderer`）可能被命中；无名按钮优先用 `path` / `runtime_id` |
 
 鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。
 
@@ -190,6 +197,15 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 # 执行主机命令（关机示例请加 --detach）
 ./bin/agent exec --shell "echo hello"
 ./bin/agent exec --detach -- shutdown /s /t 0
+
+# UI Automation（仅 windows/amd64，含 CGO_ENABLED=0；与 windows list 无关）
+./bin/agent uia windows --process thunder --title "迅雷" --visible true --json
+./bin/agent uia dump --hwnd 0x40128 --view raw --json
+./bin/agent uia find --process thunder --title "迅雷" --visible true --name "新建任务" --control Button
+./bin/agent uia invoke --hwnd 0x40128 --path 0/2/1
+./bin/agent uia set --hwnd 0x301E0 --name "添加多个下载链接" --control Edit --value "https://example.com/a.zip"
+./bin/agent uia at --x 580 --y 520
+# POST /api/v1/uia/invoke {"process":"thunder","title":"迅雷","visible":true,"name":"新建任务","control":"Button"}
 # POST /api/v1/system/exec  {"command":"shutdown","args":["/s","/t","0"],"detach":true}
 
 # 启动服务（也兼容旧用法：直接传 --http/--config）
@@ -258,9 +274,11 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 启动后看 stderr 日志：`mode=local` 或 `mode=remote:http://...`，可确认当前后端。
 
-主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`click_image`、`move_image`、`drag_image`、`key_tap`、`fire_shortcut`、`type_text`、`open_app`、`exec_command` 等（完整列表见 `pkg/server/mcp`）。
+主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`click_image`、`move_image`、`drag_image`、`key_tap`、`fire_shortcut`、`type_text`、`open_app`、`exec_command`，以及 UI Automation：`uia_list_windows`、`uia_dump`、`uia_find`、`uia_invoke`、`uia_set_value`、`uia_element_at`（完整列表见 `pkg/server/mcp`）。
 
 `click_image` / `move_image` / `drag_image` 的坐标是最近一次 `capture_screen` 的像素（左上角为 0,0）。服务端用该次截图的位图尺寸和鼠标坐标系矩形做映射，因此高 DPI 下截图比屏幕大、或窗口截图带原点时，点击会落到对应位置。`mouse_click` 仍使用原始鼠标坐标。若模型看到的是缩放后的图，传入 `view_width` / `view_height`。
+
+UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 agent/mcp 也可以）。Chromium/Electron 需 `--force-renderer-accessibility`，进程要在交互式用户会话里。名称按去掉私用区图标字形后的文本匹配（`normalize` 默认 true），返回值仍是原始 Name。`path`（如 `[0,2,1]`）和 `runtime_id` 用来点没有名字的图标按钮。`uia_element_at` / `uia at` 用屏幕坐标，但命中的是该点最上层窗口，透明覆盖层（如迅雷 `suspension-renderer`）可能挡住目标；无名按钮优先用 `path` 或 `runtime_id`。
 
 ### 如何开启全链路（纠正常见误区）
 
@@ -299,8 +317,8 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 
 | Workflow | 触发 | 作用 |
 |----------|------|------|
-| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成） |
-| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release），打包 zip/tar.gz + checksums，创建 GitHub Release |
+| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成）。`upload-artifact` 失败（含配额满）不使 job 失败；integration 自己构建，不下载这些产物。Windows 优先用 runner 镜像自带的 MinGW gcc（`C:\mingw64\bin`，否则 `C:\msys64\mingw64\bin` 或 PATH 上的 `gcc`），找不到才用 `msys2/setup-msys2` 安装 `mingw-w64-x86_64-gcc`。`CC` 不设置，`CGO_ENABLED=1` |
+| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release）。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件。`overwrite_files` 只替换同名资产，不删除其他平台已有文件。`workflow_dispatch` 的 `only` 可为 `all`（默认）、`windows` 或 `darwin`。Windows 的 MinGW 选择与 CI 相同。镜像没有 Info-ZIP 时，Package 之前用预装的 `7z` 在 PATH 上提供 `zip -qr`（dispatch 旧 tag 时 checkout 的仍是该 tag 的 `package.sh`）。`package.sh` 在没有 `zip` 时改用 `7z`，再不行用 PowerShell `Compress-Archive` |
 
 发布示例：
 
@@ -311,7 +329,7 @@ git push origin v0.1.0
 #    mcp-darwin-arm64 / mcp-darwin-amd64 / mcp-windows-amd64.exe  （单文件，Cursor 推荐）
 #    agent-darwin-arm64 / ...
 #    agent-darwin-arm64-v0.1.0.tar.gz  （完整包：agent+mcp+README）
-#    checksums.txt
+#    checksums-windows-amd64.txt / checksums-darwin-amd64.txt / checksums-darwin-arm64.txt
 ```
 
 本地打包：

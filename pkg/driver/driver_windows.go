@@ -49,7 +49,7 @@ type windowsDriver struct {
 }
 
 func (d *windowsDriver) Platform() string { return "windows" }
-func (d *windowsDriver) Close() error     { return nil }
+func (d *windowsDriver) Close() error     { return d.closeUIA() }
 
 func (d *windowsDriver) ListWindows(ctx context.Context) ([]Window, error) {
 	_ = ctx

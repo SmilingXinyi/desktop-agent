@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -280,6 +281,80 @@ func (d *Driver) OpenApp(ctx context.Context, opts driver.OpenAppOptions) error 
 	return d.postJSON(ctx, "/api/v1/apps/open", opts, nil)
 }
 
+func (d *Driver) UIAWindows(ctx context.Context, query driver.UIAWindowQuery) ([]driver.UIAWindow, error) {
+	v := url.Values{}
+	if query.Class != "" {
+		v.Set("class", query.Class)
+	}
+	if query.Process != "" {
+		v.Set("process", query.Process)
+	}
+	if query.Title != "" {
+		v.Set("title", query.Title)
+	}
+	if query.Visible != nil {
+		v.Set("visible", strconv.FormatBool(*query.Visible))
+	}
+	path := "/api/v1/uia/windows"
+	if enc := v.Encode(); enc != "" {
+		path += "?" + enc
+	}
+	var out struct {
+		Windows []driver.UIAWindow `json:"windows"`
+	}
+	if err := d.getJSON(ctx, path, &out); err != nil {
+		return nil, err
+	}
+	if out.Windows == nil {
+		out.Windows = []driver.UIAWindow{}
+	}
+	return out.Windows, nil
+}
+
+func (d *Driver) UIADump(ctx context.Context, req driver.UIADumpRequest) (driver.UIADump, error) {
+	var out driver.UIADump
+	if err := d.postJSONLimit(ctx, "/api/v1/uia/dump", req, &out, uiaDumpBodyLimit); err != nil {
+		return driver.UIADump{}, err
+	}
+	return out, nil
+}
+
+func (d *Driver) UIAFind(ctx context.Context, sel driver.UIASelector) (driver.UIAFindResult, error) {
+	var out driver.UIAFindResult
+	if err := d.postJSON(ctx, "/api/v1/uia/find", sel, &out); err != nil {
+		return driver.UIAFindResult{}, err
+	}
+	if out.Elements == nil {
+		out.Elements = []driver.UIAElement{}
+	}
+	return out, nil
+}
+
+func (d *Driver) UIAInvoke(ctx context.Context, sel driver.UIASelector) (driver.UIAElement, error) {
+	var out driver.UIAElement
+	if err := d.postJSON(ctx, "/api/v1/uia/invoke", sel, &out); err != nil {
+		return driver.UIAElement{}, err
+	}
+	return out, nil
+}
+
+func (d *Driver) UIASetValue(ctx context.Context, sel driver.UIASelector, value string) (driver.UIAElement, error) {
+	body := driver.UIASetValueRequest{UIASelector: sel, Value: value}
+	var out driver.UIAElement
+	if err := d.postJSON(ctx, "/api/v1/uia/value", body, &out); err != nil {
+		return driver.UIAElement{}, err
+	}
+	return out, nil
+}
+
+func (d *Driver) UIAElementAt(ctx context.Context, x, y int) (driver.UIAElement, error) {
+	var out driver.UIAElement
+	if err := d.postJSON(ctx, "/api/v1/uia/element", map[string]any{"x": x, "y": y}, &out); err != nil {
+		return driver.UIAElement{}, err
+	}
+	return out, nil
+}
+
 func (d *Driver) Exec(ctx context.Context, opts driver.ExecOptions) (driver.ExecResult, error) {
 	var out driver.ExecResult
 	if err := d.postJSON(ctx, "/api/v1/system/exec", opts, &out); err != nil {
@@ -311,15 +386,24 @@ func (d *Driver) fetchPlatform(ctx context.Context) (string, error) {
 	return out.Platform, nil
 }
 
+const (
+	jsonBodyLimit    = 8 << 20
+	uiaDumpBodyLimit = 32 << 20
+)
+
 func (d *Driver) getJSON(ctx context.Context, path string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.base+path, nil)
 	if err != nil {
 		return err
 	}
-	return d.doJSON(req, dst)
+	return d.doJSON(req, dst, jsonBodyLimit)
 }
 
 func (d *Driver) postJSON(ctx context.Context, path string, body any, dst any) error {
+	return d.postJSONLimit(ctx, path, body, dst, jsonBodyLimit)
+}
+
+func (d *Driver) postJSONLimit(ctx context.Context, path string, body any, dst any, limit int64) error {
 	var r io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
@@ -335,7 +419,7 @@ func (d *Driver) postJSON(ctx context.Context, path string, body any, dst any) e
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	return d.doJSON(req, dst)
+	return d.doJSON(req, dst, limit)
 }
 
 func (d *Driver) postRaw(ctx context.Context, path string, body any) ([]byte, string, error) {
@@ -364,14 +448,14 @@ func (d *Driver) postRaw(ctx context.Context, path string, body any) ([]byte, st
 	return data, res.Header.Get("Content-Type"), nil
 }
 
-func (d *Driver) doJSON(req *http.Request, dst any) error {
+func (d *Driver) doJSON(req *http.Request, dst any, limit int64) error {
 	d.applyAuth(req)
 	res, err := d.client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer res.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit))
 	if err != nil {
 		return err
 	}
@@ -403,6 +487,11 @@ func mapHTTPError(code int, body []byte) error {
 	}
 	switch code {
 	case http.StatusNotFound:
+		// The server already chose window vs element. Keep that sentence
+		// instead of prefixing every 404 with "window not found".
+		if strings.HasPrefix(msg, driver.ErrElementNotFound.Error()) {
+			return fmt.Errorf("%w%s", driver.ErrElementNotFound, strings.TrimPrefix(msg, driver.ErrElementNotFound.Error()))
+		}
 		return fmt.Errorf("%w: %s", driver.ErrNotFound, msg)
 	case http.StatusConflict:
 		return fmt.Errorf("%w: %s", driver.ErrNotLocked, msg)
