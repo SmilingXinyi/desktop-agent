@@ -15,8 +15,9 @@ type variant struct {
 }
 
 const (
-	vtI4   uint16 = 3 // VT_I4
-	vtBSTR uint16 = 8 // VT_BSTR
+	vtI4    uint16 = 3      // VT_I4
+	vtBSTR  uint16 = 8      // VT_BSTR
+	vtArray uint16 = 0x2000 // VT_ARRAY
 )
 
 func variantI4(v int32) variant {

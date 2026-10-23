@@ -38,6 +38,12 @@ type Node struct {
 	Children     []Node
 }
 
+// Info reads properties, patterns, and the runtime id. It does not compute
+// an index path. Inspect adds the path.
+func (e *Element) Info() (ElementInfo, error) {
+	return readInfo(e)
+}
+
 // Inspect reads properties, patterns, and the runtime id of el.
 // When root is non-nil, Path is the index path from root in view.
 // When root is nil, Inspect walks parents to the nearest Win32 window and
@@ -90,12 +96,7 @@ func Snapshot(e *Element, opt DumpOptions) (Node, int, bool, error) {
 	if e == nil {
 		return Node{}, 0, false, ErrReleased
 	}
-	if opt.MaxDepth <= 0 {
-		opt.MaxDepth = defaultDumpDepth
-	}
-	if opt.MaxCount <= 0 {
-		opt.MaxCount = defaultDumpCount
-	}
+	opt = clampDumpOptions(opt)
 	var n int
 	var trunc bool
 	node, err := snapWalk(e, []int{}, 0, opt, &n, &trunc)

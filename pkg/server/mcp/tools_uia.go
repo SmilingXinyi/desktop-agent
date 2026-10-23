@@ -34,8 +34,8 @@ type uiaSelectorIn struct {
 type uiaDumpIn struct {
 	uiaWindowIn
 	HWND  uint64 `json:"hwnd,omitempty" jsonschema:"Win32 window handle as a decimal integer"`
-	Depth int    `json:"depth,omitempty" jsonschema:"maximum tree depth. 0 uses 60"`
-	Max   int    `json:"max,omitempty" jsonschema:"maximum elements to visit. 0 uses 20000"`
+	Depth int    `json:"depth,omitempty" jsonschema:"maximum tree depth. 0 uses 60. Values above 128 are clamped to 128"`
+	Max   int    `json:"max,omitempty" jsonschema:"maximum elements to visit. 0 uses 20000. Values above 100000 are clamped to 100000"`
 	View  string `json:"view,omitempty" jsonschema:"raw (default) or control"`
 }
 
@@ -77,7 +77,7 @@ func (s *Server) registerUIATools() {
 
 	mcp.AddTool(s.server, &mcp.Tool{
 		Name:        "uia_element_at",
-		Description: "Return the UI Automation element at a screen point (ElementFromPoint), including name, patterns, runtime_id, and a selector. Use this for unnamed icon-only buttons.",
+		Description: "Return the UI Automation element at a screen point (ElementFromPoint), including name, patterns, runtime_id, and a selector. ElementFromPoint is desktop-global: a transparent overlay window (for example Xunlei suspension-renderer) can be hit instead of the control under it. For an unnamed button, prefer path or runtime_id from uia_find or uia_dump.",
 	}, s.toolUIAElementAt)
 }
 

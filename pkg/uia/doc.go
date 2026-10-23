@@ -8,9 +8,11 @@
 // Windows architecture.
 //
 // A [Client] is bound to the goroutine that created it: New pins that
-// goroutine to its OS thread and initializes a single-threaded COM apartment.
-// Every subsequent call, including [Client.Close] and [Element.Release], must
-// happen on that same goroutine.
+// goroutine to its OS thread and initializes the multithreaded COM apartment
+// (COINIT_MULTITHREADED). UI Automation clients use the MTA so they do not
+// need a message pump. Calls still stay on that one goroutine; the package
+// does not use UIA from arbitrary threads. Every subsequent call, including
+// [Client.Close] and [Element.Release], must happen on that same goroutine.
 //
 // Chromium and Electron applications only expose a useful tree when the target
 // process is started with --force-renderer-accessibility. The calling process

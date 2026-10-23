@@ -39,10 +39,11 @@ Copy `uiadump.exe` to the interactive Windows session and run it there.
 ## Library
 
 `Client` is bound to the goroutine that called `New`. That call pins the
-goroutine (`runtime.LockOSThread`) and initializes a single-threaded COM
-apartment (`CoInitializeEx(COINIT_APARTMENTTHREADED)`). Use the client and
-every `Element` it returns only from that goroutine, then `Release` elements
-before `Close`.
+goroutine (`runtime.LockOSThread`) and initializes the multithreaded COM
+apartment (`CoInitializeEx(COINIT_MULTITHREADED)`). UI Automation clients use
+the MTA so they do not need a message pump; calls still stay on that one
+goroutine. Use the client and every `Element` it returns only from that
+goroutine, then `Release` elements before `Close`.
 
 ```go
 c, err := uia.New()
@@ -70,10 +71,16 @@ normalize to true, so `新建任务` matches ` 新建任务` even with `Exact
 Set `Normalize: false` to compare the raw string.
 
 `ElementFromPoint` takes physical screen pixels. `POINT` is 8 bytes and is
-passed in a register on amd64 (x in the low half), not as a pointer.
-`RuntimeID` reads `GetRuntimeId`. `AtPath` / `IndexPath` use sibling indexes
-in one view (`raw` or `control`); the two views number children differently.
-An empty path is the window element. `Patterns` reports `Invoke` and `Value`.
+passed in a register on amd64 (x in the low half), not as a pointer. The hit
+target is whatever is topmost, including a transparent overlay such as
+Xunlei's `suspension-renderer` window. For an unnamed button, prefer
+`AtPath` or `FindRuntimeID`. `FindRuntimeID` tries a `RuntimeId` property
+condition (`VT_I4|VT_ARRAY`) and walks the requested view if that misses.
+`RuntimeID` reads `GetRuntimeId`. `AtPath` / `IndexPath` / `IndexPaths` use
+sibling indexes in one view (`raw` or `control`); the two views number
+children differently. An empty path is the window element. `Patterns`
+reports `Invoke` and `Value`. `Dump` and `Snapshot` clamp depth to 128 and
+the element count to 100000 (defaults remain 60 and 20000).
 
 Vtable slots follow `UIAutomationClient.h` from the Windows SDK 7.1, including
 `IUnknown`. Later Windows releases add `IUIAutomation2` / `IUIAutomationElement2`

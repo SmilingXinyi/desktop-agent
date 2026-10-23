@@ -1,6 +1,10 @@
 package uia
 
-import "testing"
+import (
+	"errors"
+	"strings"
+	"testing"
+)
 
 func TestNormalizeName(t *testing.T) {
 	raw := "\uE65F 新建任务"
@@ -92,8 +96,50 @@ func TestAtPathAndSnapshotNil(t *testing.T) {
 	if _, err := el.FindRuntimeID(ViewRaw, []int32{1}, 0); err != ErrReleased {
 		t.Fatalf("FindRuntimeID %v", err)
 	}
+	if _, err := el.IndexPaths(ViewRaw, nil, 1); err != ErrReleased {
+		t.Fatalf("IndexPaths %v", err)
+	}
+	if _, err := (&Element{}).FindRuntimeID(ViewRaw, nil, 1); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("empty runtime id %v", err)
+	}
+	// A failed property-condition lookup must fall through to the walk.
+	// An empty element fails that walk as released, which is not ErrUnsupported.
+	if _, err := (&Element{}).FindRuntimeID(ViewRaw, []int32{1, 2}, 1); !errors.Is(err, ErrReleased) {
+		t.Fatalf("runtime id fallback %v", err)
+	}
 	if _, _, _, err := Snapshot(nil, DumpOptions{}); err != ErrReleased {
 		t.Fatalf("Snapshot %v", err)
+	}
+}
+
+func TestValidateBSTR(t *testing.T) {
+	if err := validateBSTR("新建任务"); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateBSTR(""); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateBSTR("a\x00b"); err == nil || !strings.Contains(err.Error(), "NUL") {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestClampDumpOptions(t *testing.T) {
+	got := clampDumpOptions(DumpOptions{})
+	if got.MaxDepth != defaultDumpDepth || got.MaxCount != defaultDumpCount {
+		t.Fatalf("defaults %+v", got)
+	}
+	got = clampDumpOptions(DumpOptions{MaxDepth: -1, MaxCount: -5})
+	if got.MaxDepth != defaultDumpDepth || got.MaxCount != defaultDumpCount {
+		t.Fatalf("negative %+v", got)
+	}
+	got = clampDumpOptions(DumpOptions{MaxDepth: 10, MaxCount: 50})
+	if got.MaxDepth != 10 || got.MaxCount != 50 {
+		t.Fatalf("in range %+v", got)
+	}
+	got = clampDumpOptions(DumpOptions{MaxDepth: 1000, MaxCount: 1 << 30})
+	if got.MaxDepth != maxDumpDepth || got.MaxCount != maxDumpCount {
+		t.Fatalf("clamped %+v", got)
 	}
 }
 

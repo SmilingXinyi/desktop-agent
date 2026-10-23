@@ -1,5 +1,7 @@
 package uia
 
+import "github.com/go-ole/go-ole"
+
 // HRESULT values used by the UI Automation client. Codes are the low 32 bits:
 // a failed HRESULT is a negative LONG and may be sign-extended in a uintptr.
 const (
@@ -14,6 +16,18 @@ const (
 
 func hresultCode(hr uintptr) uint32 {
 	return uint32(hr)
+}
+
+// hrErr reports a failed HRESULT. S_OK and S_FALSE are both success.
+// S_FALSE is how several UIA getters report "no value" while still
+// filling a nil out-pointer that callers already check.
+func hrErr(hr uintptr) error {
+	switch hresultCode(hr) {
+	case hresultSOK, hresultSFalse:
+		return nil
+	default:
+		return ole.NewError(uintptr(hresultCode(hr)))
+	}
 }
 
 // patternUnsupported reports the HRESULTs a missing control pattern produces.

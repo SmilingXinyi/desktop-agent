@@ -85,14 +85,21 @@ func (b *base) UIAFind(ctx context.Context, sel UIASelector) (UIAFindResult, err
 			releaseEls(els[uiaFindCap:])
 			els = els[:uiaFindCap]
 		}
+		paths, err := root.IndexPaths(view, els, 0)
+		if err != nil {
+			releaseEls(els)
+			return UIAFindResult{}, err
+		}
 		out := make([]UIAElement, 0, len(els))
-		for _, el := range els {
-			item, err := describeUIA(c, win, root, el, view)
+		for i, el := range els {
+			info, err := el.Info()
 			if err != nil {
 				releaseEls(els)
 				return UIAFindResult{}, err
 			}
-			out = append(out, item)
+			info.Window = win
+			info.Path = paths[i]
+			out = append(out, convInfo(info, viewName(view)))
 		}
 		releaseEls(els)
 		return UIAFindResult{
@@ -288,15 +295,6 @@ func conditionOf(sel UIASelector) (uia.Condition, error) {
 		Normalize:   normalizeOn(sel.Normalize),
 		ControlType: ct,
 	}, nil
-}
-
-func describeUIA(c *uia.Client, win uia.Window, root, el *uia.Element, view uia.View) (UIAElement, error) {
-	info, err := c.Inspect(el, root, view)
-	if err != nil {
-		return UIAElement{}, err
-	}
-	info.Window = win
-	return convInfo(info, viewName(view)), nil
 }
 
 func normalizeOn(p *bool) bool {

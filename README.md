@@ -121,6 +121,8 @@ bash setup-macos.sh --download mcp --ephemeral
 # .\agent.exe uia windows --process thunder --visible true
 # .\agent.exe uia invoke --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
 # .\agent.exe uia at --x 580 --y 520
+# uia at / uia_element_at can hit a transparent overlay (Xunlei suspension-renderer).
+# Prefer --path or --runtime-id for an unnamed button.
 ```
 
 HTTP 示例：

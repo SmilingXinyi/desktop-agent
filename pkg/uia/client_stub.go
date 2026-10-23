@@ -111,6 +111,12 @@ func (e *Element) FindAll(Scope, Condition) ([]*Element, error) { return nil, Er
 // FindFirst is unavailable off windows/amd64.
 func (e *Element) FindFirst(Scope, Condition) (*Element, error) { return nil, ErrUnsupported }
 
+// findByRuntimeIDCondition is the windows/amd64 property-condition lookup.
+// Other builds skip it so FindRuntimeID uses the tree walk.
+func (e *Element) findByRuntimeIDCondition([]int32) (*Element, error) {
+	return nil, ErrUnsupported
+}
+
 // Invoke is unavailable off windows/amd64.
 func (e *Element) Invoke() error { return ErrUnsupported }
 

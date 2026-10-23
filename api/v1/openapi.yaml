@@ -714,7 +714,11 @@ paths:
   /api/v1/uia/element:
     post:
       summary: UI Automation element at a screen point
-      description: ElementFromPoint. Coordinates are physical pixels. Use this for unnamed icon-only buttons.
+      description: >
+        ElementFromPoint. Coordinates are physical pixels. The hit target is
+        whatever is topmost at that point, including a transparent overlay
+        window (for example Xunlei suspension-renderer). For an unnamed
+        button, prefer path or runtime_id from find or dump.
       requestBody:
         required: true
         content:
@@ -894,8 +898,8 @@ components:
         process: { type: string }
         title: { type: string }
         visible: { type: boolean }
-        depth: { type: integer, description: "0 uses 60" }
-        max: { type: integer, description: "0 uses 20000" }
+        depth: { type: integer, description: "0 uses 60. Values above 128 are clamped to 128" }
+        max: { type: integer, description: "0 uses 20000. Values above 100000 are clamped to 100000" }
         view:
           type: string
           enum: [raw, control]

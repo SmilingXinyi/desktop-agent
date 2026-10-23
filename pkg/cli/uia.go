@@ -55,6 +55,9 @@ UI Automation (windows/amd64, including CGO_ENABLED=0):
 
 Name matching strips private-use icon glyphs unless --normalize=false.
 Raw names are still printed. --path and --runtime-id come from a previous find or dump.
+uia at uses ElementFromPoint. A transparent overlay (for example Xunlei
+suspension-renderer) can be hit instead of the control under it. For an
+unnamed button, prefer --path or --runtime-id.
 `)+"\n")
 }
 
@@ -120,8 +123,8 @@ func (a *App) cmdUIADump(args []string) int {
 	fs := flag.NewFlagSet("uia dump", flag.ContinueOnError)
 	fs.SetOutput(a.opts.Stderr)
 	req, err := addWindowFlags(fs)
-	depth := fs.Int("depth", 0, "maximum depth (0 uses 60)")
-	maxNodes := fs.Int("max", 0, "maximum elements (0 uses 20000)")
+	depth := fs.Int("depth", 0, "maximum depth (0 uses 60; values above 128 are clamped)")
+	maxNodes := fs.Int("max", 0, "maximum elements (0 uses 20000; values above 100000 are clamped)")
 	if err != nil {
 		fmt.Fprintln(a.opts.Stderr, err)
 		return ExitUsage
@@ -409,18 +412,21 @@ func formatUIAWindow(w driver.UIAWindow) string {
 	if proc == "" {
 		proc = "?"
 	}
-	return fmt.Sprintf("hwnd=0x%X class=%q title=%q pid=%d(%s) visible=%d rect=[%d,%d,%d,%d]",
-		w.HWND, w.Class, w.Title, w.PID, proc, vis,
-		w.Rect.Left, w.Rect.Top, w.Rect.Right, w.Rect.Bottom)
+	return fmt.Sprintf("hwnd=0x%X class=%q title=%q pid=%d(%s) visible=%d rect=%s",
+		w.HWND, w.Class, w.Title, w.PID, proc, vis, formatUIARect(w.Rect))
+}
+
+func formatUIARect(r driver.UIARect) string {
+	return fmt.Sprintf("L=%d T=%d R=%d B=%d (%dx%d)", r.Left, r.Top, r.Right, r.Bottom, r.Width, r.Height)
 }
 
 func writeUIAElement(w io.Writer, el driver.UIAElement) {
-	fmt.Fprintf(w, "%s name=%q aid=%q class=%q enabled=%v patterns=%s path=%s runtime_id=%s rect=[%d,%d,%d,%d]\n",
+	fmt.Fprintf(w, "%s name=%q aid=%q class=%q enabled=%v patterns=%s path=%s runtime_id=%s rect=%s\n",
 		el.ControlType, el.Name, el.AutomationID, el.ClassName, el.Enabled,
 		strings.Join(el.Patterns, ","),
 		uia.FormatIndexPath(el.Path),
 		uia.FormatRuntimeID(el.RuntimeID),
-		el.Rect.Left, el.Rect.Top, el.Rect.Width, el.Rect.Height)
+		formatUIARect(el.Rect))
 	fmt.Fprintf(w, "  selector hwnd=0x%X view=%s path=%s runtime_id=%s\n",
 		el.Selector.HWND, el.Selector.View,
 		uia.FormatIndexPath(el.Selector.Path),
@@ -428,13 +434,13 @@ func writeUIAElement(w io.Writer, el driver.UIAElement) {
 }
 
 func writeUIATree(w io.Writer, n driver.UIANode) {
-	fmt.Fprintf(w, "%s%s name=%q aid=%q class=%q enabled=%v patterns=%s path=%s runtime_id=%s rect=[%d,%d,%d,%d]\n",
+	fmt.Fprintf(w, "%s%s name=%q aid=%q class=%q enabled=%v patterns=%s path=%s runtime_id=%s rect=%s\n",
 		strings.Repeat("  ", n.Depth),
 		n.ControlType, n.Name, n.AutomationID, n.ClassName, n.Enabled,
 		strings.Join(n.Patterns, ","),
 		uia.FormatIndexPath(n.Path),
 		uia.FormatRuntimeID(n.RuntimeID),
-		n.Rect.Left, n.Rect.Top, n.Rect.Width, n.Rect.Height)
+		formatUIARect(n.Rect))
 	for _, child := range n.Children {
 		writeUIATree(w, child)
 	}

@@ -23,6 +23,33 @@ func TestVariantLayout(t *testing.T) {
 	if uint32(neg.Val) != 0xfffffffe || neg.Val>>32 != 0 {
 		t.Fatalf("negative VT_I4 was sign-extended: %#x", neg.Val)
 	}
+	if vtArray|vtI4 != 0x2003 {
+		t.Fatalf("VT_ARRAY|VT_I4 = %#x", vtArray|vtI4)
+	}
+}
+
+func TestHrErrSFalse(t *testing.T) {
+	if err := hrErr(0); err != nil {
+		t.Fatal(err)
+	}
+	if err := hrErr(uintptr(hresultSFalse)); err != nil {
+		t.Fatal(err)
+	}
+	// High bits set, low 32 bits still S_FALSE. hrErr must look at the code.
+	if unsafe.Sizeof(uintptr(0)) == 8 {
+		extendedOK := uintptr(hresultSFalse) | (uintptr(0xFFFFFFFF) << 32)
+		if err := hrErr(extendedOK); err != nil {
+			t.Fatal(err)
+		}
+	}
+	notImpl := hresultENotImpl
+	fail := uintptr(int64(int32(notImpl)))
+	if err := hrErr(fail); err == nil {
+		t.Fatal("sign-extended E_NOTIMPL")
+	}
+	if err := hrErr(uintptr(hresultENotImpl)); err == nil {
+		t.Fatal("E_NOTIMPL")
+	}
 }
 
 func TestHresultCode(t *testing.T) {

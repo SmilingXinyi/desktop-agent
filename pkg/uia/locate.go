@@ -33,67 +33,121 @@ func (e *Element) AtPath(view View, path []int) (*Element, error) {
 // An empty path means target is e. The search stops after max nodes
 // (defaultDumpCount when max <= 0).
 func (e *Element) IndexPath(view View, target *Element, max int) ([]int, error) {
-	if e == nil || target == nil {
+	if target == nil {
 		return nil, ErrReleased
+	}
+	paths, err := e.IndexPaths(view, []*Element{target}, max)
+	if err != nil {
+		return nil, err
+	}
+	if len(paths) != 1 || paths[0] == nil {
+		return nil, ErrNotFound
+	}
+	return paths[0], nil
+}
+
+// IndexPaths returns the sibling-index path from e to each target in one walk.
+// paths[i] is nil when targets[i] was not found. An empty non-nil path means
+// that target is e. The walk stops when every target has a path, or after max
+// nodes (defaultDumpCount when max <= 0). Stored paths are copies.
+func (e *Element) IndexPaths(view View, targets []*Element, max int) ([][]int, error) {
+	if e == nil {
+		return nil, ErrReleased
+	}
+	out := make([][]int, len(targets))
+	if len(targets) == 0 {
+		return out, nil
+	}
+	found := make([]bool, len(targets))
+	pending := 0
+	for i, target := range targets {
+		if target == nil {
+			return nil, ErrReleased
+		}
+		same, err := e.client.Same(e, target)
+		if err != nil {
+			return nil, err
+		}
+		if same {
+			out[i] = []int{}
+			found[i] = true
+			continue
+		}
+		pending++
+	}
+	if pending == 0 {
+		return out, nil
 	}
 	if max <= 0 {
 		max = defaultDumpCount
 	}
-	same, err := e.client.Same(e, target)
-	if err != nil {
-		return nil, err
-	}
-	if same {
-		return []int{}, nil
-	}
 	var visited int
-	path, ok, err := indexPathFrom(e, target, view, max, &visited)
-	if err != nil {
+	if err := indexPathsFrom(e, targets, found, out, nil, view, max, &visited, &pending); err != nil {
 		return nil, err
 	}
-	if !ok {
-		return nil, ErrNotFound
-	}
-	return path, nil
+	return out, nil
 }
 
-func indexPathFrom(node, target *Element, view View, max int, visited *int) ([]int, bool, error) {
+func indexPathsFrom(node *Element, targets []*Element, found []bool, out [][]int, prefix []int, view View, max int, visited, pending *int) error {
+	if *pending == 0 {
+		return nil
+	}
 	kids, err := node.Children(view)
 	if err != nil {
-		return nil, false, err
+		return err
 	}
 	defer releaseAll(kids)
 	for i, kid := range kids {
 		*visited++
 		if *visited > max {
-			return nil, false, fmt.Errorf("uia: index path exceeded %d nodes", max)
+			return fmt.Errorf("uia: index path exceeded %d nodes", max)
 		}
-		same, err := node.client.Same(kid, target)
-		if err != nil {
-			return nil, false, err
+		step := make([]int, len(prefix)+1)
+		copy(step, prefix)
+		step[len(prefix)] = i
+		for ti, target := range targets {
+			if found[ti] {
+				continue
+			}
+			same, err := node.client.Same(kid, target)
+			if err != nil {
+				return err
+			}
+			if !same {
+				continue
+			}
+			copied := make([]int, len(step))
+			copy(copied, step)
+			out[ti] = copied
+			found[ti] = true
+			*pending--
 		}
-		if same {
-			return []int{i}, true, nil
+		if *pending == 0 {
+			return nil
 		}
-		sub, ok, err := indexPathFrom(kid, target, view, max, visited)
-		if err != nil {
-			return nil, false, err
+		if err := indexPathsFrom(kid, targets, found, out, step, view, max, visited, pending); err != nil {
+			return err
 		}
-		if ok {
-			return append([]int{i}, sub...), true, nil
+		if *pending == 0 {
+			return nil
 		}
 	}
-	return nil, false, nil
+	return nil
 }
 
-// FindRuntimeID walks view from e and returns the element whose runtime id
-// equals id. The caller must Release it.
+// FindRuntimeID returns the element whose runtime id equals id.
+// It tries a RuntimeId property condition first. Any miss or error falls
+// back to a walk of view, which is what a provider that rejects the
+// condition still needs. The caller must Release the result.
 func (e *Element) FindRuntimeID(view View, id []int32, max int) (*Element, error) {
 	if e == nil {
 		return nil, ErrReleased
 	}
 	if len(id) == 0 {
 		return nil, fmt.Errorf("uia: empty runtime id: %w", ErrNotFound)
+	}
+	if found, err := e.findByRuntimeIDCondition(id); err == nil && found != nil {
+		return found, nil
 	}
 	if max <= 0 {
 		max = defaultDumpCount

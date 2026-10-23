@@ -24,25 +24,31 @@ var (
 )
 
 const (
-	coinitApartmentThreaded = 0x2
-	clsctxInprocServer      = 0x1
+	// COINIT_MULTITHREADED. Microsoft UI Automation client guidance uses the
+	// MTA. An STA client must pump messages; this worker has no UI and a
+	// pump would re-enter the request loop. The goroutine stays pinned with
+	// LockOSThread so COM is still called from one thread only.
+	coinitMultithreaded = 0x0
+	clsctxInprocServer  = 0x1
 )
 
 var (
-	ole32                   = windows.NewLazySystemDLL("ole32.dll")
-	oleaut32                = windows.NewLazySystemDLL("oleaut32.dll")
-	procCoInitializeEx      = ole32.NewProc("CoInitializeEx")
-	procCoUninitialize      = ole32.NewProc("CoUninitialize")
-	procCoCreateInstance    = ole32.NewProc("CoCreateInstance")
-	procSafeArrayGetLBound  = oleaut32.NewProc("SafeArrayGetLBound")
-	procSafeArrayGetUBound  = oleaut32.NewProc("SafeArrayGetUBound")
-	procSafeArrayGetElement = oleaut32.NewProc("SafeArrayGetElement")
-	procSafeArrayDestroy    = oleaut32.NewProc("SafeArrayDestroy")
+	ole32                     = windows.NewLazySystemDLL("ole32.dll")
+	oleaut32                  = windows.NewLazySystemDLL("oleaut32.dll")
+	procCoInitializeEx        = ole32.NewProc("CoInitializeEx")
+	procCoUninitialize        = ole32.NewProc("CoUninitialize")
+	procCoCreateInstance      = ole32.NewProc("CoCreateInstance")
+	procSafeArrayGetLBound    = oleaut32.NewProc("SafeArrayGetLBound")
+	procSafeArrayGetUBound    = oleaut32.NewProc("SafeArrayGetUBound")
+	procSafeArrayGetElement   = oleaut32.NewProc("SafeArrayGetElement")
+	procSafeArrayPutElement   = oleaut32.NewProc("SafeArrayPutElement")
+	procSafeArrayCreateVector = oleaut32.NewProc("SafeArrayCreateVector")
+	procSafeArrayDestroy      = oleaut32.NewProc("SafeArrayDestroy")
 )
 
 // New starts a UI Automation client on the calling goroutine.
 // The goroutine is pinned with runtime.LockOSThread and COM is initialized
-// COINIT_APARTMENTTHREADED. Close must run on this same goroutine.
+// COINIT_MULTITHREADED. Close must run on this same goroutine.
 func New() (*Client, error) {
 	runtime.LockOSThread()
 	c := &Client{locked: true, tid: windows.GetCurrentThreadId()}
@@ -547,6 +553,9 @@ func (e *Element) SetValue(value string) error {
 		return err
 	}
 	defer p.Release()
+	if err := validateBSTR(value); err != nil {
+		return err
+	}
 	b := ole.SysAllocString(value)
 	if b == nil && value != "" {
 		return errors.New("uia: SysAllocString failed")
@@ -803,13 +812,6 @@ func releasePtr(p unsafe.Pointer) {
 	(*ole.IUnknown)(p).Release()
 }
 
-func hrErr(hr uintptr) error {
-	if hresultCode(hr) == hresultSOK {
-		return nil
-	}
-	return ole.NewError(uintptr(hresultCode(hr)))
-}
-
 func takeBSTR(b *uint16) string {
 	if b == nil {
 		return ""
@@ -820,6 +822,9 @@ func takeBSTR(b *uint16) string {
 }
 
 func variantBSTR(s string) (variant, func(), error) {
+	if err := validateBSTR(s); err != nil {
+		return variant{}, func() {}, err
+	}
 	b := ole.SysAllocString(s)
 	if b == nil {
 		return variant{}, func() {}, errors.New("uia: SysAllocString failed")
@@ -829,7 +834,7 @@ func variantBSTR(s string) (variant, func(), error) {
 }
 
 func coInit() (bool, error) {
-	hr, _, _ := procCoInitializeEx.Call(0, uintptr(coinitApartmentThreaded))
+	hr, _, _ := procCoInitializeEx.Call(0, uintptr(coinitMultithreaded))
 	switch hresultCode(hr) {
 	case hresultSOK, hresultSFalse:
 		// S_FALSE means COM was already initialized on this thread with the
@@ -840,6 +845,64 @@ func coInit() (bool, error) {
 	default:
 		return false, ole.NewError(uintptr(hresultCode(hr)))
 	}
+}
+
+// findByRuntimeIDCondition uses UIA_RuntimeIdPropertyId (VT_I4|VT_ARRAY).
+// FindRuntimeID falls back to a tree walk when this returns an error or
+// ErrNotFound, including a provider that does not support the condition.
+func (e *Element) findByRuntimeIDCondition(id []int32) (*Element, error) {
+	if err := e.usable(); err != nil {
+		return nil, err
+	}
+	value, freeSA, err := variantInt32Array(id)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := e.client.createPropertyCondition(PropRuntimeID, value)
+	freeSA()
+	if err != nil {
+		return nil, err
+	}
+	defer releasePtr(raw)
+	var found *ole.IUnknown
+	hr, _, _ := syscall.SyscallN(
+		methodPtr(e.iface(), slotFindFirst),
+		uintptr(e.raw),
+		uintptr(ScopeSubtree),
+		uintptr(raw),
+		uintptr(unsafe.Pointer(&found)),
+	)
+	if err := hrErr(hr); err != nil {
+		if found != nil {
+			found.Release()
+		}
+		return nil, err
+	}
+	if found == nil {
+		return nil, ErrNotFound
+	}
+	return &Element{client: e.client, raw: unsafe.Pointer(found)}, nil
+}
+
+func variantInt32Array(id []int32) (variant, func(), error) {
+	if len(id) == 0 || len(id) > 32 {
+		return variant{}, func() {}, fmt.Errorf("uia: runtime id length %d", len(id))
+	}
+	sa, _, _ := procSafeArrayCreateVector.Call(uintptr(vtI4), 0, uintptr(len(id)))
+	if sa == 0 {
+		return variant{}, func() {}, errors.New("uia: SafeArrayCreateVector failed")
+	}
+	destroy := func() { _, _, _ = procSafeArrayDestroy.Call(sa) }
+	for i := range id {
+		idx := int32(i)
+		val := id[i]
+		hr, _, _ := procSafeArrayPutElement.Call(sa, uintptr(unsafe.Pointer(&idx)), uintptr(unsafe.Pointer(&val)))
+		if err := hrErr(hr); err != nil {
+			destroy()
+			return variant{}, func() {}, err
+		}
+	}
+	return variant{VT: vtArray | vtI4, Val: uint64(sa)}, destroy, nil
 }
 
 func readRuntimeID(sa uintptr) ([]int32, error) {

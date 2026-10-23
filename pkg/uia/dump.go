@@ -6,11 +6,29 @@ import (
 	"strings"
 )
 
-// maxDumpDepth and maxDumpCount match the probe that walked Xunlei.
+// Dump limits. Zero selects the default. A larger caller-supplied depth or
+// count is clamped: snapWalk and dumpWalk recurse, and an unbounded depth
+// can overflow the stack.
 const (
 	defaultDumpDepth = 60
 	defaultDumpCount = 20000
+	maxDumpDepth     = 128
+	maxDumpCount     = 100000
 )
+
+func clampDumpOptions(opt DumpOptions) DumpOptions {
+	if opt.MaxDepth <= 0 {
+		opt.MaxDepth = defaultDumpDepth
+	} else if opt.MaxDepth > maxDumpDepth {
+		opt.MaxDepth = maxDumpDepth
+	}
+	if opt.MaxCount <= 0 {
+		opt.MaxCount = defaultDumpCount
+	} else if opt.MaxCount > maxDumpCount {
+		opt.MaxCount = maxDumpCount
+	}
+	return opt
+}
 
 type elementSnapshot struct {
 	ControlType  string
@@ -42,12 +60,7 @@ func Dump(e *Element, opt DumpOptions) (string, error) {
 	if e == nil {
 		return "", ErrReleased
 	}
-	if opt.MaxDepth <= 0 {
-		opt.MaxDepth = defaultDumpDepth
-	}
-	if opt.MaxCount <= 0 {
-		opt.MaxCount = defaultDumpCount
-	}
+	opt = clampDumpOptions(opt)
 	var b strings.Builder
 	counts := map[string]int{}
 	n := 0

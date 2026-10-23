@@ -118,11 +118,11 @@ desktop-agent/
 | POST | `/api/v1/apps/open` | 打开应用 / 文件 / URI（`name` / `path` / `uri` 三选一） |
 | POST | `/api/v1/system/exec` | 在 agent 主机执行命令（`command`+`args` 或 `shell`；`detach` 适合关机） |
 | GET | `/api/v1/uia/windows` | Win32 窗口列表（`class` / `process` / `title` 子串，`visible`）；与 `/windows` 无关 |
-| POST | `/api/v1/uia/dump` | 按 hwnd 或过滤器转储 UIA 树（`depth` / `max` / `view` raw\|control），JSON |
+| POST | `/api/v1/uia/dump` | 按 hwnd 或过滤器转储 UIA 树（`depth` 默认 60、上限 128；`max` 默认 20000、上限 100000；`view` raw\|control），JSON |
 | POST | `/api/v1/uia/find` | 查找元素（name / exact / normalize / control / path / runtime_id / x,y） |
 | POST | `/api/v1/uia/invoke` | InvokePattern。选择器与 find 相同 |
 | POST | `/api/v1/uia/value` | ValuePattern.SetValue（`value`，空串清空） |
-| POST | `/api/v1/uia/element` | ElementFromPoint（`x`,`y` 物理像素） |
+| POST | `/api/v1/uia/element` | ElementFromPoint（`x`,`y` 物理像素）。透明覆盖层（如迅雷 `suspension-renderer`）可能被命中；无名按钮优先用 `path` / `runtime_id` |
 
 鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。
 
@@ -260,7 +260,7 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`key_tap`、`fire_shortcut`、`type_text`、`open_app`、`exec_command`，以及 UI Automation：`uia_list_windows`、`uia_dump`、`uia_find`、`uia_invoke`、`uia_set_value`、`uia_element_at`（完整列表见 `pkg/server/mcp`）。
 
-UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 agent/mcp 也可以）。Chromium/Electron 需 `--force-renderer-accessibility`，进程要在交互式用户会话里。名称按去掉私用区图标字形后的文本匹配（`normalize` 默认 true），返回值仍是原始 Name。`path`（如 `[0,2,1]`）和 `runtime_id` 用来点没有名字的图标按钮；`uia_element_at` 用屏幕坐标。
+UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 agent/mcp 也可以）。Chromium/Electron 需 `--force-renderer-accessibility`，进程要在交互式用户会话里。名称按去掉私用区图标字形后的文本匹配（`normalize` 默认 true），返回值仍是原始 Name。`path`（如 `[0,2,1]`）和 `runtime_id` 用来点没有名字的图标按钮。`uia_element_at` / `uia at` 用屏幕坐标，但命中的是该点最上层窗口，透明覆盖层（如迅雷 `suspension-renderer`）可能挡住目标；无名按钮优先用 `path` 或 `runtime_id`。
 
 ### 如何开启全链路（纠正常见误区）
 

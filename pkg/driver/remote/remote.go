@@ -253,7 +253,7 @@ func (d *Driver) UIAWindows(ctx context.Context, query driver.UIAWindowQuery) ([
 
 func (d *Driver) UIADump(ctx context.Context, req driver.UIADumpRequest) (driver.UIADump, error) {
 	var out driver.UIADump
-	if err := d.postJSON(ctx, "/api/v1/uia/dump", req, &out); err != nil {
+	if err := d.postJSONLimit(ctx, "/api/v1/uia/dump", req, &out, uiaDumpBodyLimit); err != nil {
 		return driver.UIADump{}, err
 	}
 	return out, nil
@@ -326,15 +326,24 @@ func (d *Driver) fetchPlatform(ctx context.Context) (string, error) {
 	return out.Platform, nil
 }
 
+const (
+	jsonBodyLimit    = 8 << 20
+	uiaDumpBodyLimit = 32 << 20
+)
+
 func (d *Driver) getJSON(ctx context.Context, path string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.base+path, nil)
 	if err != nil {
 		return err
 	}
-	return d.doJSON(req, dst)
+	return d.doJSON(req, dst, jsonBodyLimit)
 }
 
 func (d *Driver) postJSON(ctx context.Context, path string, body any, dst any) error {
+	return d.postJSONLimit(ctx, path, body, dst, jsonBodyLimit)
+}
+
+func (d *Driver) postJSONLimit(ctx context.Context, path string, body any, dst any, limit int64) error {
 	var r io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
@@ -350,7 +359,7 @@ func (d *Driver) postJSON(ctx context.Context, path string, body any, dst any) e
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	return d.doJSON(req, dst)
+	return d.doJSON(req, dst, limit)
 }
 
 func (d *Driver) postRaw(ctx context.Context, path string, body any) ([]byte, string, error) {
@@ -379,14 +388,14 @@ func (d *Driver) postRaw(ctx context.Context, path string, body any) ([]byte, st
 	return data, res.Header.Get("Content-Type"), nil
 }
 
-func (d *Driver) doJSON(req *http.Request, dst any) error {
+func (d *Driver) doJSON(req *http.Request, dst any, limit int64) error {
 	d.applyAuth(req)
 	res, err := d.client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer res.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(res.Body, 32<<20))
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit))
 	if err != nil {
 		return err
 	}

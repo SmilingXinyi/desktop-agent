@@ -48,9 +48,23 @@ jobs:
         run: bash build/build.sh
 
       - name: Upload stub binaries
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: agent-stubs
+          path: |
+            bin/agent-*
+            bin/mcp-*
+          if-no-files-found: error
+
+      # PR stub uploads are scratch. A one-day retention keeps them from
+      # sitting in artifact storage after the quota failure on 17cbfb6.
+      - name: Upload stub binaries
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-stubs
+          retention-days: 1
           path: |
             bin/agent-*
             bin/mcp-*

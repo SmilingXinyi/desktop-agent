@@ -152,7 +152,7 @@ Commands:
   uia find              Find elements (--name --control --path --runtime-id --x --y)
   uia invoke            Invoke an element (same selectors as find)
   uia set               Set a value (--value, same selectors as find)
-  uia at                Element at a screen point (--x --y)
+  uia at                Element at a screen point (--x --y). A transparent overlay can be hit; prefer path or runtime-id for unnamed buttons
   version               Print version
   help                  Show this help
 
