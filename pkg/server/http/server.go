@@ -102,6 +102,12 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/v1/keyboard/type", s.handleTypeText)
 	s.mux.HandleFunc("POST /api/v1/apps/open", s.handleOpenApp)
 	s.mux.HandleFunc("POST /api/v1/system/exec", s.handleExec)
+	s.mux.HandleFunc("GET /api/v1/uia/windows", s.handleUIAWindows)
+	s.mux.HandleFunc("POST /api/v1/uia/dump", s.handleUIADump)
+	s.mux.HandleFunc("POST /api/v1/uia/find", s.handleUIAFind)
+	s.mux.HandleFunc("POST /api/v1/uia/invoke", s.handleUIAInvoke)
+	s.mux.HandleFunc("POST /api/v1/uia/value", s.handleUIASetValue)
+	s.mux.HandleFunc("POST /api/v1/uia/element", s.handleUIAElementAt)
 }
 
 func (s *Server) authMiddleware(next http.Handler) http.Handler {
@@ -502,7 +508,7 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 
 func writeDriverErr(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, driver.ErrNotFound):
+	case errors.Is(err, driver.ErrNotFound), errors.Is(err, driver.ErrElementNotFound):
 		writeErr(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, driver.ErrNotLocked):
 		writeErr(w, http.StatusConflict, err.Error())

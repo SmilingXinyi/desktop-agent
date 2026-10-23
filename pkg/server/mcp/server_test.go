@@ -47,6 +47,8 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 		"mouse_drag": true, "mouse_scroll": true,
 		"key_tap": true, "fire_shortcut": true, "type_text": true,
 		"open_app": true, "exec_command": true,
+		"uia_list_windows": true, "uia_dump": true, "uia_find": true,
+		"uia_invoke": true, "uia_set_value": true, "uia_element_at": true,
 	}
 	if len(tools.Tools) != len(wantTools) {
 		t.Fatalf("tool count=%d want %d", len(tools.Tools), len(wantTools))
@@ -235,6 +237,78 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 	}
 	if !res.IsError {
 		t.Fatal("expected IsError for missing window")
+	}
+}
+
+func TestMCPUIATools(t *testing.T) {
+	drv := &fake.Driver{
+		UIAWindowsOut: []driver.UIAWindow{{HWND: 0x40128, Title: "迅雷", Process: "Thunder"}},
+		UIAElementOut: driver.UIAElement{
+			Name: "\uE65F 新建任务", ControlType: "Button", Patterns: []string{"Invoke"},
+			Path: []int{0, 2}, RuntimeID: []int32{42, 7},
+		},
+	}
+	srv := mcpserver.New(drv)
+	ctx := context.Background()
+	t1, t2 := mcp.NewInMemoryTransports()
+	serverSession, err := srv.MCP().Connect(ctx, t1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer serverSession.Close()
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "v0.0.1"}, nil)
+	cs, err := client.Connect(ctx, t2, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+
+	res, err := cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "uia_list_windows",
+		Arguments: map[string]any{"process": "thunder", "visible": true},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("uia_list_windows err=%v res=%+v", err, res)
+	}
+	var listed struct {
+		Count int `json:"count"`
+	}
+	mustUnmarshalStructured(t, res, &listed)
+	if listed.Count != 1 {
+		t.Fatalf("count=%d", listed.Count)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "uia_invoke",
+		Arguments: map[string]any{"hwnd": 262440, "path": []any{0, 2}, "name": "新建任务"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("uia_invoke err=%v res=%+v", err, res)
+	}
+	if drv.UIALastSelector.HWND != 262440 || len(drv.UIALastSelector.Path) != 2 {
+		t.Fatalf("selector %+v", drv.UIALastSelector)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "uia_set_value",
+		Arguments: map[string]any{"hwnd": 1, "value": "https://example.com/a.zip"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("uia_set_value err=%v res=%+v", err, res)
+	}
+	if drv.UIALastValue != "https://example.com/a.zip" {
+		t.Fatalf("value %q", drv.UIALastValue)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "uia_element_at",
+		Arguments: map[string]any{"x": 12, "y": 34},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("uia_element_at err=%v res=%+v", err, res)
+	}
+	if drv.UIALastX != 12 || drv.UIALastY != 34 {
+		t.Fatalf("point %d,%d", drv.UIALastX, drv.UIALastY)
 	}
 }
 

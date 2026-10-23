@@ -23,7 +23,7 @@ type linuxDriver struct {
 }
 
 func (d *linuxDriver) Platform() string { return "linux" }
-func (d *linuxDriver) Close() error     { return nil }
+func (d *linuxDriver) Close() error     { return d.closeUIA() }
 
 func (d *linuxDriver) ListWindows(ctx context.Context) ([]Window, error) {
 	_ = ctx

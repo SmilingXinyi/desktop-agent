@@ -116,6 +116,13 @@ bash setup-macos.sh --download mcp --ephemeral
 ./agent exec --shell "echo hello"
 # Windows 关机（detach，不等待进程结束）:
 # ./agent exec --detach -- shutdown /s /t 0
+
+# Windows UI Automation（windows/amd64，含无 CGO 的构建）:
+# .\agent.exe uia windows --process thunder --visible true
+# .\agent.exe uia invoke --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
+# .\agent.exe uia at --x 580 --y 520
+# uia at / uia_element_at can hit a transparent overlay (Xunlei suspension-renderer).
+# Prefer --path or --runtime-id for an unnamed button.
 ```
 
 HTTP 示例：
@@ -130,6 +137,10 @@ curl -X POST http://127.0.0.1:8080/api/v1/system/exec \
   -d '{"shell":"echo hello"}'
 # Windows shutdown:
 # curl -X POST .../api/v1/system/exec -d '{"command":"shutdown","args":["/s","/t","0"],"detach":true}'
+
+# Windows UI Automation:
+# curl "http://127.0.0.1:8080/api/v1/uia/windows?process=thunder&visible=true"
+# curl -X POST http://127.0.0.1:8080/api/v1/uia/invoke -H "Content-Type: application/json" -d "{\"process\":\"thunder\",\"title\":\"迅雷\",\"visible\":true,\"name\":\"新建任务\",\"control\":\"Button\"}"
 ```
 
 更多架构说明见仓库内 [`AGENTS.md`](./AGENTS.md)。

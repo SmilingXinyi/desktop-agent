@@ -3,8 +3,10 @@ package remote_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/SmilingXinyi/desktop-agent/config"
@@ -145,5 +147,53 @@ func TestRemoteCaptureRect(t *testing.T) {
 	}
 	if img.Bounds().Dx() != 40 || img.Bounds().Dy() != 30 {
 		t.Fatalf("bounds=%v", img.Bounds())
+	}
+}
+
+func TestRemoteUIA(t *testing.T) {
+	fakeDrv := &fake.Driver{
+		UIAWindowsOut: []driver.UIAWindow{{HWND: 7, Title: "迅雷", Process: "Thunder", Visible: true}},
+		UIAElementOut: driver.UIAElement{Name: "新建任务", ControlType: "Button", Patterns: []string{"Invoke"}},
+	}
+	httpSrv := httpserver.New(config.Default(), fakeDrv)
+	ts := httptest.NewServer(httpSrv.Handler())
+	t.Cleanup(ts.Close)
+	drv, err := remote.New(remote.Config{BaseURL: ts.URL, HTTPClient: ts.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	yes := true
+	list, err := drv.UIAWindows(ctx, driver.UIAWindowQuery{Process: "thunder", Visible: &yes})
+	if err != nil || len(list) != 1 || list[0].Title != "迅雷" {
+		t.Fatalf("windows %+v err=%v", list, err)
+	}
+	el, err := drv.UIAInvoke(ctx, driver.UIASelector{HWND: 7, Name: "新建任务", Control: "Button"})
+	if err != nil || el.Name != "新建任务" {
+		t.Fatalf("invoke %+v err=%v", el, err)
+	}
+	if fakeDrv.UIALastSelector.HWND != 7 || fakeDrv.UIALastSelector.Control != "Button" {
+		t.Fatalf("selector %+v", fakeDrv.UIALastSelector)
+	}
+	if _, err := drv.UIASetValue(ctx, driver.UIASelector{HWND: 7, Path: []int{1}}, "https://example.com/a.zip"); err != nil {
+		t.Fatal(err)
+	}
+	if fakeDrv.UIALastValue != "https://example.com/a.zip" {
+		t.Fatalf("value %q", fakeDrv.UIALastValue)
+	}
+
+	fakeDrv.FailUIA = fmt.Errorf("%w: %v", driver.ErrElementNotFound, errors.New("uia: not found"))
+	_, err = drv.UIAFind(ctx, driver.UIASelector{HWND: 7, RuntimeID: []int32{9, 9}})
+	if !errors.Is(err, driver.ErrElementNotFound) || errors.Is(err, driver.ErrNotFound) {
+		t.Fatalf("remote element: %v", err)
+	}
+	if strings.Contains(err.Error(), "window not found") {
+		t.Fatalf("remote element message: %v", err)
+	}
+
+	fakeDrv.FailUIA = fmt.Errorf("%w: %v", driver.ErrInvalidArgument, errors.New("uia: string contains a NUL byte"))
+	_, err = drv.UIASetValue(ctx, driver.UIASelector{HWND: 7}, "a\x00b")
+	if !errors.Is(err, driver.ErrInvalidArgument) {
+		t.Fatalf("remote nul: %v", err)
 	}
 }

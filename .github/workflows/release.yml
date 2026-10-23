@@ -53,53 +53,99 @@ jobs:
           go-version: "1.25.x"
           cache: true
 
-      - name: Install Windows C toolchain
+      # windows-latest already ships niXman MinGW gcc (C:\mingw64\bin, on PATH).
+      # Install only when that compiler is missing. CC stays unset and
+      # CGO_ENABLED stays 1, so cgo still invokes gcc from PATH.
+      - name: Use preinstalled MinGW
+        id: mingw
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          choco install mingw -y --no-progress
-          echo "C:\\ProgramData\\mingw64\\mingw64\\bin" >> "$GITHUB_PATH"
+          set -euo pipefail
+          pick=""
+          if [[ -x /c/mingw64/bin/gcc.exe ]]; then
+            pick='C:\mingw64\bin'
+          elif [[ -x /c/msys64/mingw64/bin/gcc.exe ]]; then
+            pick='C:\msys64\mingw64\bin'
+          elif command -v gcc >/dev/null 2>&1; then
+            pick="$(cygpath -w "$(dirname "$(command -v gcc)")")"
+          fi
+          if [[ -n "${pick}" ]]; then
+            echo "${pick}" >> "$GITHUB_PATH"
+            export PATH="$(cygpath -u "${pick}"):${PATH}"
+            gcc --version
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "using ${pick}"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "gcc not found on the runner image; will install MinGW"
+          fi
+
+      - name: Install MinGW
+        id: mingw_install
+        if: runner.os == 'Windows' && steps.mingw.outputs.found != 'true'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          release: true
+          cache: false
+          install: mingw-w64-x86_64-gcc
+          suppress-deprecation-warnings: msystem-mingw64
+
+      # setup-msys2 puts its shell wrapper on PATH, not mingw64\bin.
+      # Later bash steps need gcc itself on GITHUB_PATH.
+      - name: Add installed MinGW to PATH
+        if: runner.os == 'Windows' && steps.mingw.outputs.found != 'true'
+        shell: bash
+        env:
+          MSYS2_LOCATION: ${{ steps.mingw_install.outputs.msys2-location }}
+        run: |
+          set -euo pipefail
+          pick=""
+          if [[ -n "${MSYS2_LOCATION}" ]]; then
+            unix_root="$(cygpath -u "${MSYS2_LOCATION}")"
+            if [[ -x "${unix_root}/mingw64/bin/gcc.exe" ]]; then
+              pick="$(cygpath -w "${unix_root}/mingw64/bin")"
+            fi
+          fi
+          if [[ -z "${pick}" && -x /c/msys64/mingw64/bin/gcc.exe ]]; then
+            pick='C:\msys64\mingw64\bin'
+          fi
+          if [[ -z "${pick}" && -x /c/mingw64/bin/gcc.exe ]]; then
+            pick='C:\mingw64\bin'
+          fi
+          if [[ -z "${pick}" ]]; then
+            echo "MinGW gcc still not found after setup-msys2" >&2
+            exit 1
+          fi
+          echo "${pick}" >> "$GITHUB_PATH"
+          export PATH="$(cygpath -u "${pick}"):${PATH}"
+          gcc --version
+          command -v gcc
 
       - name: Build
         shell: bash
         run: bash build/build.sh
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: |
-            bin/agent-*
-            bin/mcp-*
-          if-no-files-found: error
-
-  publish:
-    name: publish GitHub Release
-    needs: build
-    runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
-
-      - name: Download all build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: bin
-          merge-multiple: true
-          pattern: build-*
-
-      - name: Show binaries
-        run: ls -la bin
-
-      - name: Package archives
+      # Package on this runner and upload straight to the tag's release.
+      # Jobs do not pass files through Actions artifact storage.
+      - name: Package
+        shell: bash
         env:
-          VERSION: ${{ env.VERSION }}
-        run: bash build/package.sh
+          INCLUDE_SETUP_MACOS: ${{ matrix.goos == 'darwin' && matrix.goarch == 'arm64' && '1' || '0' }}
+          CHECKSUMS_FILE: checksums-${{ matrix.goos }}-${{ matrix.goarch }}.txt
+        run: |
+          if ! command -v zip >/dev/null 2>&1 && [[ -x /usr/bin/zip ]]; then
+            export PATH="/usr/bin:${PATH}"
+          fi
+          if ! command -v zip >/dev/null 2>&1; then
+            echo "zip is required to package the Windows archive" >&2
+            exit 1
+          fi
+          bash build/package.sh
 
-      - name: Create GitHub Release
+      - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.VERSION }}
