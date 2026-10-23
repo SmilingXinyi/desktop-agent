@@ -299,7 +299,7 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 
 | Workflow | 触发 | 作用 |
 |----------|------|------|
-| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + 交叉编译 stub（不上传 artifact，避免 Actions 存储配额把已通过的 job 打红）；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成） |
+| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成） |
 | `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release），打包 zip/tar.gz + checksums，创建 GitHub Release |
 
 发布示例：

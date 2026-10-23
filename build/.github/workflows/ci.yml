@@ -48,9 +48,15 @@ jobs:
           CGO_ENABLED: "0"
           VERSION: "ci-${{ github.sha }}"
         run: bash build/build.sh
-      # Do not upload these binaries. Nothing downloads them, and retained CI
-      # artifacts exhaust the Actions storage quota, which fails the job after
-      # vet/test/build have already succeeded.
+
+      - name: Upload stub binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-stubs
+          path: |
+            bin/agent-*
+            bin/mcp-*
+          if-no-files-found: error
 
   # Desktop control targets Windows/macOS only. Ubuntu stays on the unit job above.
   integration:
@@ -108,5 +114,12 @@ jobs:
           esac
           export BUILD_TARGETS="${{ matrix.platform }}/${goarch}"
           bash build/build.sh
-      # Native binaries are built in-job only. See the unit job for why CI
-      # does not upload artifacts.
+
+      - name: Upload native binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-native-${{ matrix.platform }}-${{ runner.arch }}
+          path: |
+            bin/agent-*
+            bin/mcp-*
+          if-no-files-found: error
