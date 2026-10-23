@@ -31,6 +31,65 @@ publish_standalone() {
   echo "standalone ${dest}"
 }
 
+# Zip the current directory to $1.
+# Info-ZIP when it is installed. windows-latest does not ship zip; it does
+# ship 7-Zip. PowerShell Compress-Archive is the last resort.
+make_zip() {
+  local archive="$1"
+  if command -v zip >/dev/null 2>&1; then
+    zip -qr "${archive}" .
+    return
+  fi
+
+  local seven=""
+  if command -v 7z >/dev/null 2>&1; then
+    seven="$(command -v 7z)"
+  elif command -v 7zz >/dev/null 2>&1; then
+    seven="$(command -v 7zz)"
+  elif [[ -x "/c/Program Files/7-Zip/7z.exe" ]]; then
+    seven="/c/Program Files/7-Zip/7z.exe"
+  fi
+  if [[ -n "${seven}" ]]; then
+    local out="${archive}"
+    if command -v cygpath >/dev/null 2>&1; then
+      out="$(cygpath -w "${archive}")"
+    fi
+    local -a inputs=()
+    local entry had_dotglob=0 had_nullglob=0
+    shopt -q dotglob && had_dotglob=1
+    shopt -q nullglob && had_nullglob=1
+    shopt -s nullglob dotglob
+    for entry in *; do
+      inputs+=("${entry}")
+    done
+    if [[ "${had_dotglob}" -eq 0 ]]; then
+      shopt -u dotglob
+    fi
+    if [[ "${had_nullglob}" -eq 0 ]]; then
+      shopt -u nullglob
+    fi
+    if [[ ${#inputs[@]} -eq 0 ]]; then
+      echo "error: nothing to zip in ${PWD}" >&2
+      exit 1
+    fi
+    "${seven}" a -tzip -bd "${out}" "${inputs[@]}" >/dev/null
+    return
+  fi
+
+  if command -v powershell.exe >/dev/null 2>&1; then
+    local out="${archive}"
+    if command -v cygpath >/dev/null 2>&1; then
+      out="$(cygpath -w "${archive}")"
+    fi
+    local ps_out="${out//\'/\'\'}"
+    powershell.exe -NoProfile -NonInteractive -Command "Compress-Archive -Path (Get-ChildItem -Force -Name) -DestinationPath '${ps_out}' -Force"
+    return
+  fi
+
+  echo "error: zip is not available and neither 7z nor PowerShell Compress-Archive was found" >&2
+  exit 1
+}
+
 shopt -s nullglob
 packaged=0
 for bin in "${BIN}"/agent-*; do
@@ -84,7 +143,7 @@ for bin in "${BIN}"/agent-*; do
 
   if [[ "${base}" == *.exe ]]; then
     archive="${DIST}/${stem}-${VERSION}.zip"
-    (cd "${staging}" && zip -qr "${archive}" .)
+    (cd "${staging}" && make_zip "${archive}")
   else
     archive="${DIST}/${stem}-${VERSION}.tar.gz"
     tar -C "${staging}" -czf "${archive}" .
