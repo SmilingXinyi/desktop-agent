@@ -508,7 +508,7 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 
 func writeDriverErr(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, driver.ErrNotFound):
+	case errors.Is(err, driver.ErrNotFound), errors.Is(err, driver.ErrElementNotFound):
 		writeErr(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, driver.ErrNotLocked):
 		writeErr(w, http.StatusConflict, err.Error())

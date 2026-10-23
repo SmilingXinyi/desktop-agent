@@ -3,8 +3,11 @@ package http_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/SmilingXinyi/desktop-agent/config"
@@ -74,6 +77,30 @@ func TestUIAHTTP(t *testing.T) {
 	}
 	if drv.UIALastX != 10 || drv.UIALastY != 20 {
 		t.Fatalf("point %d,%d", drv.UIALastX, drv.UIALastY)
+	}
+
+	drv.FailUIA = fmt.Errorf("%w: %v", driver.ErrElementNotFound, errors.New("uia: not found"))
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/uia/find", bytes.NewReader([]byte(`{"hwnd":1,"runtime_id":[9,9]}`)))
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "element not found") || strings.Contains(rec.Body.String(), "window not found") {
+		t.Fatalf("element 404 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	drv.FailUIA = fmt.Errorf("%w: %v", driver.ErrNotFound, errors.New("uia: no window matches"))
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/uia/find", bytes.NewReader([]byte(`{"hwnd":1,"runtime_id":[9,9]}`)))
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "window not found") {
+		t.Fatalf("window 404 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	drv.FailUIA = fmt.Errorf("%w: %v", driver.ErrInvalidArgument, errors.New("uia: string contains a NUL byte"))
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/uia/value", bytes.NewReader([]byte("{\"hwnd\":1,\"value\":\"a\\u0000b\"}")))
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "NUL") {
+		t.Fatalf("nul status=%d body=%s", rec.Code, rec.Body.String())
 	}
 
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/windows?contains=edit", nil)

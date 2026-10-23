@@ -89,8 +89,7 @@ slot numbers on every OS. `CreatePropertyCondition` passes the 16-byte OLE
 `VARIANT` by pointer, which is the amd64 ABI rule for a struct that is not
 1, 2, 4, or 8 bytes.
 
-`Dump` prints `rect` as left, top, width, height. `Window.String` prints the
-Win32 rectangle as left, top, right, bottom.
+`Dump` and `Window.String` print `rect` as `L T R B (WxH)`.
 
 ## uiadump
 

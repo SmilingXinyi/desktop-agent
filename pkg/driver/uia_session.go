@@ -137,10 +137,12 @@ func mapUIA(err error) error {
 		return nil
 	}
 	switch {
-	case errors.Is(err, ErrUnsupported), errors.Is(err, ErrNotFound), errors.Is(err, ErrInvalidArgument):
+	case errors.Is(err, ErrUnsupported), errors.Is(err, ErrNotFound), errors.Is(err, ErrElementNotFound), errors.Is(err, ErrInvalidArgument):
 		return err
 	case errors.Is(err, uia.ErrUnsupported):
 		return fmt.Errorf("%w: %v", ErrUnsupported, err)
+	case errors.Is(err, uia.ErrInvalidString):
+		return fmt.Errorf("%w: %v", ErrInvalidArgument, err)
 	case errors.Is(err, uia.ErrNotFound):
 		return fmt.Errorf("%w: %v", ErrNotFound, err)
 	case errors.Is(err, uia.ErrPatternNotSupported):

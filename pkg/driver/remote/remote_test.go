@@ -3,8 +3,10 @@ package remote_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/SmilingXinyi/desktop-agent/config"
@@ -178,5 +180,20 @@ func TestRemoteUIA(t *testing.T) {
 	}
 	if fakeDrv.UIALastValue != "https://example.com/a.zip" {
 		t.Fatalf("value %q", fakeDrv.UIALastValue)
+	}
+
+	fakeDrv.FailUIA = fmt.Errorf("%w: %v", driver.ErrElementNotFound, errors.New("uia: not found"))
+	_, err = drv.UIAFind(ctx, driver.UIASelector{HWND: 7, RuntimeID: []int32{9, 9}})
+	if !errors.Is(err, driver.ErrElementNotFound) || errors.Is(err, driver.ErrNotFound) {
+		t.Fatalf("remote element: %v", err)
+	}
+	if strings.Contains(err.Error(), "window not found") {
+		t.Fatalf("remote element message: %v", err)
+	}
+
+	fakeDrv.FailUIA = fmt.Errorf("%w: %v", driver.ErrInvalidArgument, errors.New("uia: string contains a NUL byte"))
+	_, err = drv.UIASetValue(ctx, driver.UIASelector{HWND: 7}, "a\x00b")
+	if !errors.Is(err, driver.ErrInvalidArgument) {
+		t.Fatalf("remote nul: %v", err)
 	}
 }

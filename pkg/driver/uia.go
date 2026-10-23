@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -130,7 +131,7 @@ func (b *base) UIAElementAt(ctx context.Context, x, y int) (UIAElement, error) {
 	v, err := b.uiaCall(ctx, func(c *uia.Client) (any, error) {
 		el, err := c.ElementFromPoint(int32(x), int32(y))
 		if err != nil {
-			return UIAElement{}, err
+			return UIAElement{}, missElement(err)
 		}
 		defer func() { _ = el.Release() }()
 		info, err := c.Inspect(el, nil, uia.ViewRaw)
@@ -244,23 +245,27 @@ func locateOne(c *uia.Client, root *uia.Element, sel UIASelector, view uia.View)
 		if sel.X == nil || sel.Y == nil {
 			return nil, fmt.Errorf("%w: x and y are both required", ErrInvalidArgument)
 		}
-		return c.ElementFromPoint(int32(*sel.X), int32(*sel.Y))
+		el, err := c.ElementFromPoint(int32(*sel.X), int32(*sel.Y))
+		return el, missElement(err)
 	}
 	if root == nil {
 		return nil, fmt.Errorf("%w: a window is required", ErrInvalidArgument)
 	}
 	if len(sel.RuntimeID) > 0 {
-		return root.FindRuntimeID(view, sel.RuntimeID, 0)
+		el, err := root.FindRuntimeID(view, sel.RuntimeID, 0)
+		return el, missElement(err)
 	}
 	if sel.Path != nil {
-		return root.AtPath(view, sel.Path)
+		el, err := root.AtPath(view, sel.Path)
+		return el, missElement(err)
 	}
 	if sel.Name != "" || sel.Control != "" {
 		cond, err := conditionOf(sel)
 		if err != nil {
 			return nil, err
 		}
-		return root.FindFirst(uia.ScopeSubtree, cond)
+		el, err := root.FindFirst(uia.ScopeSubtree, cond)
+		return el, missElement(err)
 	}
 	return nil, fmt.Errorf("%w: selector needs path, runtime_id, point, or name", ErrInvalidArgument)
 }
@@ -281,7 +286,17 @@ func locateAll(c *uia.Client, root *uia.Element, sel UIASelector, view uia.View)
 	if sel.Name == "" && sel.Control == "" {
 		return nil, fmt.Errorf("%w: find needs a name, control, path, runtime_id, or point", ErrInvalidArgument)
 	}
-	return root.FindAll(uia.ScopeSubtree, cond)
+	els, err := root.FindAll(uia.ScopeSubtree, cond)
+	return els, missElement(err)
+}
+
+// missElement labels a missing element without calling it a missing window.
+// Other errors, including a missing window, pass through.
+func missElement(err error) error {
+	if err == nil || !errors.Is(err, uia.ErrNotFound) {
+		return err
+	}
+	return fmt.Errorf("%w: %v", ErrElementNotFound, err)
 }
 
 func conditionOf(sel UIASelector) (uia.Condition, error) {

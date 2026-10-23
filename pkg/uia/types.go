@@ -16,6 +16,10 @@ var ErrUnsupported = errors.New("uia: UI Automation is not supported on this pla
 // ErrNotFound is returned when a window or element cannot be found.
 var ErrNotFound = errors.New("uia: not found")
 
+// ErrInvalidString is returned when a string argument contains a NUL byte.
+// SysAllocString cannot represent that string.
+var ErrInvalidString = errors.New("uia: string contains a NUL byte")
+
 // ErrPatternNotSupported is returned when an element does not implement the
 // requested control pattern (Invoke, Value, ...).
 var ErrPatternNotSupported = errors.New("uia: pattern not supported")
@@ -81,8 +85,7 @@ type Window struct {
 	Visible bool
 }
 
-// String formats the window the same way the Win32 half of the reference
-// dumper did: rect is left, top, right, bottom.
+// String formats the window. The rectangle is L T R B (WxH).
 func (w Window) String() string {
 	vis := 0
 	if w.Visible {
@@ -92,9 +95,13 @@ func (w Window) String() string {
 	if proc == "" {
 		proc = "?"
 	}
-	return fmt.Sprintf("hwnd=0x%X class=%q title=%q pid=%d(%s) visible=%d rect=[%d,%d,%d,%d]",
-		uintptr(w.HWND), w.Class, w.Title, w.PID, proc, vis,
-		w.Rect.Left, w.Rect.Top, w.Rect.Right, w.Rect.Bottom)
+	return fmt.Sprintf("hwnd=0x%X class=%q title=%q pid=%d(%s) visible=%d rect=%s",
+		uintptr(w.HWND), w.Class, w.Title, w.PID, proc, vis, w.Rect)
+}
+
+// String labels a rectangle as L T R B (WxH), in physical pixels.
+func (r Rect) String() string {
+	return fmt.Sprintf("L=%d T=%d R=%d B=%d (%dx%d)", r.Left, r.Top, r.Right, r.Bottom, r.Width(), r.Height())
 }
 
 // WindowFilter selects windows. Empty string fields match anything. Comparisons

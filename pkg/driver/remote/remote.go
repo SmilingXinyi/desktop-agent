@@ -427,6 +427,11 @@ func mapHTTPError(code int, body []byte) error {
 	}
 	switch code {
 	case http.StatusNotFound:
+		// The server already chose window vs element. Keep that sentence
+		// instead of prefixing every 404 with "window not found".
+		if strings.HasPrefix(msg, driver.ErrElementNotFound.Error()) {
+			return fmt.Errorf("%w%s", driver.ErrElementNotFound, strings.TrimPrefix(msg, driver.ErrElementNotFound.Error()))
+		}
 		return fmt.Errorf("%w: %s", driver.ErrNotFound, msg)
 	case http.StatusConflict:
 		return fmt.Errorf("%w: %s", driver.ErrNotLocked, msg)

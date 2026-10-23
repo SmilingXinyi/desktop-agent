@@ -16,6 +16,9 @@ var (
 	ErrUnsupported = errors.New("driver: operation unsupported on this platform/build")
 	// ErrNotFound indicates the target window was not found.
 	ErrNotFound = errors.New("driver: window not found")
+	// ErrElementNotFound indicates a UI Automation element was not found.
+	// The window itself may exist. HTTP maps this to 404, same as ErrNotFound.
+	ErrElementNotFound = errors.New("driver: element not found")
 	// ErrNotLocked indicates no window is currently locked.
 	ErrNotLocked = errors.New("driver: no window locked")
 	// ErrInvalidArgument indicates invalid input.

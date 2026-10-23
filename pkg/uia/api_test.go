@@ -57,7 +57,7 @@ func TestWindowFilterAndFormat(t *testing.T) {
 		t.Fatal("empty filter matches everything")
 	}
 	got := main.String()
-	want := `hwnd=0x40128 class="Chrome_WidgetWin_0" title="迅雷" pid=10(Thunder) visible=1 rect=[12,4,1012,724]`
+	want := `hwnd=0x40128 class="Chrome_WidgetWin_0" title="迅雷" pid=10(Thunder) visible=1 rect=L=12 T=4 R=1012 B=724 (1000x720)`
 	if got != want {
 		t.Fatalf("\n got %s\nwant %s", got, want)
 	}
@@ -116,19 +116,19 @@ func TestPlanCondition(t *testing.T) {
 }
 
 func TestFormatLine(t *testing.T) {
-	// steps.txt: rect=[550,509,96,36] for the 新建任务 button.
+	// 新建任务 button bounds from the reference dump: 550,509 size 96x36.
 	line := formatLine(1, elementSnapshot{
 		ControlType: "Button",
 		Name:        "新建任务",
 		Enabled:     true,
 		Rect:        Rect{Left: 550, Top: 509, Right: 646, Bottom: 545},
 	})
-	want := "  Button name=\"新建任务\" aid=\"\" class=\"\" fw=\"\" hwnd=0x0 enabled=1 offscreen=0 focusable=0 rect=[550,509,96,36] value=\"\"\n"
+	want := "  Button name=\"新建任务\" aid=\"\" class=\"\" fw=\"\" hwnd=0x0 enabled=1 offscreen=0 focusable=0 rect=L=550 T=509 R=646 B=545 (96x36) value=\"\"\n"
 	if line != want {
 		t.Fatalf("\n got %q\nwant %q", line, want)
 	}
 	quoted := formatLine(0, elementSnapshot{ControlType: "Text", Name: "a\"b\n"})
-	if want := "Text name=\"a\\\"b\\n\" aid=\"\" class=\"\" fw=\"\" hwnd=0x0 enabled=0 offscreen=0 focusable=0 rect=[0,0,0,0] value=\"\"\n"; quoted != want {
+	if want := "Text name=\"a\\\"b\\n\" aid=\"\" class=\"\" fw=\"\" hwnd=0x0 enabled=0 offscreen=0 focusable=0 rect=L=0 T=0 R=0 B=0 (0x0) value=\"\"\n"; quoted != want {
 		t.Fatalf("escape\n got %q\nwant %q", quoted, want)
 	}
 }

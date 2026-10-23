@@ -44,8 +44,7 @@ type elementSnapshot struct {
 	Value        string
 }
 
-// Format prints one element as a single line. The rectangle is
-// left, top, width, height, matching the UIA half of the reference dumper.
+// Format prints one element as a single line. The rectangle is L T R B (WxH).
 func Format(e *Element) (string, error) {
 	snap, err := snapshot(e)
 	if err != nil {
@@ -207,7 +206,7 @@ func formatLine(depth int, s elementSnapshot) string {
 		}
 		return 0
 	}
-	return fmt.Sprintf("%s%s name=%q aid=%q class=%q fw=%q hwnd=0x%X enabled=%d offscreen=%d focusable=%d rect=[%d,%d,%d,%d] value=%q\n",
+	return fmt.Sprintf("%s%s name=%q aid=%q class=%q fw=%q hwnd=0x%X enabled=%d offscreen=%d focusable=%d rect=%s value=%q\n",
 		strings.Repeat(" ", depth*2),
 		s.ControlType,
 		s.Name,
@@ -218,7 +217,7 @@ func formatLine(depth int, s elementSnapshot) string {
 		on(s.Enabled),
 		on(s.Offscreen),
 		on(s.Focusable),
-		s.Rect.Left, s.Rect.Top, s.Rect.Width(), s.Rect.Height(),
+		s.Rect,
 		s.Value,
 	)
 }

@@ -2,7 +2,6 @@ package uia
 
 import (
 	"errors"
-	"strings"
 	"testing"
 )
 
@@ -119,7 +118,7 @@ func TestValidateBSTR(t *testing.T) {
 	if err := validateBSTR(""); err != nil {
 		t.Fatal(err)
 	}
-	if err := validateBSTR("a\x00b"); err == nil || !strings.Contains(err.Error(), "NUL") {
+	if err := validateBSTR("a\x00b"); !errors.Is(err, ErrInvalidString) {
 		t.Fatalf("%v", err)
 	}
 }
