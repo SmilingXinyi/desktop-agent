@@ -66,42 +66,24 @@ jobs:
         shell: bash
         run: bash build/build.sh
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: |
-            bin/agent-*
-            bin/mcp-*
-          if-no-files-found: error
-
-  publish:
-    name: publish GitHub Release
-    needs: build
-    runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
-
-      - name: Download all build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: bin
-          merge-multiple: true
-          pattern: build-*
-
-      - name: Show binaries
-        run: ls -la bin
-
-      - name: Package archives
+      # Package on this runner and upload straight to the tag's release.
+      # Jobs do not pass files through Actions artifact storage.
+      - name: Package
+        shell: bash
         env:
-          VERSION: ${{ env.VERSION }}
-        run: bash build/package.sh
+          INCLUDE_SETUP_MACOS: ${{ matrix.goos == 'darwin' && matrix.goarch == 'arm64' && '1' || '0' }}
+          CHECKSUMS_FILE: checksums-${{ matrix.goos }}-${{ matrix.goarch }}.txt
+        run: |
+          if ! command -v zip >/dev/null 2>&1 && [[ -x /usr/bin/zip ]]; then
+            export PATH="/usr/bin:${PATH}"
+          fi
+          if ! command -v zip >/dev/null 2>&1; then
+            echo "zip is required to package the Windows archive" >&2
+            exit 1
+          fi
+          bash build/package.sh
 
-      - name: Create GitHub Release
+      - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.VERSION }}

@@ -49,8 +49,11 @@ jobs:
           VERSION: "ci-${{ github.sha }}"
         run: bash build/build.sh
 
+      # A full Actions artifact quota must not fail unit or skip integration.
+      # Integration builds its own binaries and does not download these.
       - name: Upload stub binaries
         if: github.event_name != 'pull_request'
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: agent-stubs
@@ -63,6 +66,7 @@ jobs:
       # sitting in artifact storage after the quota failure on 17cbfb6.
       - name: Upload stub binaries
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: agent-stubs
@@ -130,6 +134,7 @@ jobs:
           bash build/build.sh
 
       - name: Upload native binary
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: agent-native-${{ matrix.platform }}-${{ runner.arch }}

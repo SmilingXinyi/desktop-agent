@@ -299,8 +299,8 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 
 | Workflow | 触发 | 作用 |
 |----------|------|------|
-| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成） |
-| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release），打包 zip/tar.gz + checksums，创建 GitHub Release |
+| `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成）。`upload-artifact` 失败（含配额满）不使 job 失败；integration 自己构建，不下载这些产物 |
+| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release）。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件 |
 
 发布示例：
 
@@ -311,7 +311,7 @@ git push origin v0.1.0
 #    mcp-darwin-arm64 / mcp-darwin-amd64 / mcp-windows-amd64.exe  （单文件，Cursor 推荐）
 #    agent-darwin-arm64 / ...
 #    agent-darwin-arm64-v0.1.0.tar.gz  （完整包：agent+mcp+README）
-#    checksums.txt
+#    checksums-windows-amd64.txt / checksums-darwin-amd64.txt / checksums-darwin-arm64.txt
 ```
 
 本地打包：

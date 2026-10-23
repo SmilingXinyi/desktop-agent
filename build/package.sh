@@ -2,7 +2,8 @@
 # Package bin/agent-* (+ matching mcp-*) into dist/:
 #   - full archives (agent + mcp + README) for complete installs
 #   - standalone binaries for one-file downloads (esp. Cursor MCP)
-#   - checksums.txt covering every published artifact
+#   - checksums covering every file this run published
+#     (CHECKSUMS_FILE, default checksums.txt)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -99,26 +100,35 @@ if [[ "${packaged}" -eq 0 ]]; then
 fi
 
 # Also publish the macOS setup helper as a standalone release asset.
-if [[ -f "${ROOT}/scripts/macos/setup.sh" ]]; then
+# Parallel release jobs set INCLUDE_SETUP_MACOS=0 on every platform but one
+# so they do not upload the same asset name twice.
+if [[ "${INCLUDE_SETUP_MACOS:-1}" != "0" && -f "${ROOT}/scripts/macos/setup.sh" ]]; then
   cp "${ROOT}/scripts/macos/setup.sh" "${DIST}/setup-macos.sh"
   chmod +x "${DIST}/setup-macos.sh"
   echo "standalone ${DIST}/setup-macos.sh"
 fi
 
+# CHECKSUMS_FILE is a file name inside dist/, not a path. Release jobs pass
+# checksums-<os>-<arch>.txt so parallel uploads do not replace one another.
+checksums_name="$(basename "${CHECKSUMS_FILE:-checksums.txt}")"
 (
   cd "${DIST}"
-  mapfile -t files < <(find . -maxdepth 1 -type f ! -name 'checksums.txt' ! -name 'staging-*' | sed 's|^\./||' | sort)
+  files=()
+  while IFS= read -r f; do
+    [[ -z "${f}" ]] && continue
+    files+=("${f}")
+  done < <(find . -maxdepth 1 -type f ! -name 'checksums.txt' ! -name "${checksums_name}" ! -name 'staging-*' | sed 's|^\./||' | sort)
   if [[ "${#files[@]}" -eq 0 ]]; then
     echo "error: nothing to checksum in ${DIST}" >&2
     exit 1
   fi
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "${files[@]}" > checksums.txt
+    sha256sum "${files[@]}" > "${checksums_name}"
   else
-    shasum -a 256 "${files[@]}" > checksums.txt
+    shasum -a 256 "${files[@]}" > "${checksums_name}"
   fi
 )
 
 echo "dist contents:"
 ls -la "${DIST}"
-cat "${DIST}/checksums.txt"
+cat "${DIST}/${checksums_name}"
