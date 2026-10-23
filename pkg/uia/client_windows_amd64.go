@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
-	"strings"
 	"syscall"
 	"unsafe"
 
@@ -30,10 +29,15 @@ const (
 )
 
 var (
-	ole32                = windows.NewLazySystemDLL("ole32.dll")
-	procCoInitializeEx   = ole32.NewProc("CoInitializeEx")
-	procCoUninitialize   = ole32.NewProc("CoUninitialize")
-	procCoCreateInstance = ole32.NewProc("CoCreateInstance")
+	ole32                   = windows.NewLazySystemDLL("ole32.dll")
+	oleaut32                = windows.NewLazySystemDLL("oleaut32.dll")
+	procCoInitializeEx      = ole32.NewProc("CoInitializeEx")
+	procCoUninitialize      = ole32.NewProc("CoUninitialize")
+	procCoCreateInstance    = ole32.NewProc("CoCreateInstance")
+	procSafeArrayGetLBound  = oleaut32.NewProc("SafeArrayGetLBound")
+	procSafeArrayGetUBound  = oleaut32.NewProc("SafeArrayGetUBound")
+	procSafeArrayGetElement = oleaut32.NewProc("SafeArrayGetElement")
+	procSafeArrayDestroy    = oleaut32.NewProc("SafeArrayDestroy")
 )
 
 // New starts a UI Automation client on the calling goroutine.
@@ -159,6 +163,55 @@ func (c *Client) FromHandle(hwnd HWND) (*Element, error) {
 	return &Element{client: c, raw: unsafe.Pointer(el)}, nil
 }
 
+// ElementFromPoint returns the element at a screen point in physical pixels.
+//
+// POINT is two LONGs (8 bytes). The amd64 ABI passes an 8-byte struct in a
+// register, so the point is one packed uintptr: x in the low 32 bits, y in
+// the high 32 bits. This is not a pointer, unlike the 16-byte VARIANT passed
+// to CreatePropertyCondition.
+// The caller must Release the element.
+func (c *Client) ElementFromPoint(x, y int32) (*Element, error) {
+	if err := c.thread(); err != nil {
+		return nil, err
+	}
+	var el *ole.IUnknown
+	hr, _, _ := syscall.SyscallN(
+		methodPtr((*ole.IUnknown)(c.auto), slotElementFromPoint),
+		uintptr(c.auto),
+		uintptr(packPoint(x, y)),
+		uintptr(unsafe.Pointer(&el)),
+	)
+	if err := hrErr(hr); err != nil {
+		return nil, err
+	}
+	if el == nil {
+		return nil, fmt.Errorf("uia: no element at (%d,%d): %w", x, y, ErrNotFound)
+	}
+	return &Element{client: c, raw: unsafe.Pointer(el)}, nil
+}
+
+// Same reports whether a and b are the same UI Automation element.
+func (c *Client) Same(a, b *Element) (bool, error) {
+	if err := c.thread(); err != nil {
+		return false, err
+	}
+	if a == nil || a.raw == nil || b == nil || b.raw == nil {
+		return false, ErrReleased
+	}
+	var same int32
+	hr, _, _ := syscall.SyscallN(
+		methodPtr((*ole.IUnknown)(c.auto), slotCompareElements),
+		uintptr(c.auto),
+		uintptr(a.raw),
+		uintptr(b.raw),
+		uintptr(unsafe.Pointer(&same)),
+	)
+	if err := hrErr(hr); err != nil {
+		return false, err
+	}
+	return same != 0, nil
+}
+
 // Release drops the COM reference. It is safe to call more than once.
 func (e *Element) Release() error {
 	if e == nil || e.raw == nil {
@@ -170,6 +223,82 @@ func (e *Element) Release() error {
 	(*ole.IUnknown)(e.raw).Release()
 	e.raw = nil
 	return nil
+}
+
+// Duplicate adds a COM reference and returns an independent handle.
+// The caller must Release it.
+func (e *Element) Duplicate() (*Element, error) {
+	if err := e.usable(); err != nil {
+		return nil, err
+	}
+	(*ole.IUnknown)(e.raw).AddRef()
+	return &Element{client: e.client, raw: e.raw}, nil
+}
+
+// RuntimeID returns the element's runtime id. The slice is stable for the
+// current tree; providers may mint a new id when the UI is rebuilt.
+func (e *Element) RuntimeID() ([]int32, error) {
+	if err := e.usable(); err != nil {
+		return nil, err
+	}
+	var sa uintptr
+	hr, _, _ := syscall.SyscallN(
+		methodPtr(e.iface(), slotGetRuntimeId),
+		uintptr(e.raw),
+		uintptr(unsafe.Pointer(&sa)),
+	)
+	if err := hrErr(hr); err != nil {
+		return nil, err
+	}
+	if sa == 0 {
+		return []int32{}, nil
+	}
+	return readRuntimeID(sa)
+}
+
+// Patterns reports Invoke and Value when the element supports them.
+// A missing pattern is omitted; it is not an error.
+func (e *Element) Patterns() ([]string, error) {
+	if err := e.usable(); err != nil {
+		return nil, err
+	}
+	out := []string{}
+	checks := []struct {
+		name string
+		id   int32
+		iid  *ole.GUID
+	}{
+		{"Invoke", PatternInvoke, &iidInvokePattern},
+		{"Value", PatternValue, &iidValuePattern},
+	}
+	for _, item := range checks {
+		p, err := e.pattern(item.id, item.iid)
+		if errors.Is(err, ErrPatternNotSupported) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		p.Release()
+		out = append(out, item.name)
+	}
+	return out, nil
+}
+
+// Parent returns the parent in the requested view, or nil at the root.
+// The caller must Release it.
+func (e *Element) Parent(view View) (*Element, error) {
+	if err := e.usable(); err != nil {
+		return nil, err
+	}
+	walker := e.client.rawWalker
+	if view == ViewControl {
+		walker = e.client.controlWalker
+	}
+	if walker == nil {
+		return nil, ErrClosed
+	}
+	return e.client.walk(walker, e, slotWalkerParent)
 }
 
 // Name returns the Name property.
@@ -349,7 +478,7 @@ func (e *Element) FindAll(scope Scope, cond Condition) ([]*Element, error) {
 			releaseAll(out)
 			return nil, nerr
 		}
-		if strings.Contains(name, plan.PostName) {
+		if nameMatches(name, plan.PostName, plan.PostExact, plan.Normalize) {
 			out = append(out, el)
 			continue
 		}
@@ -711,6 +840,37 @@ func coInit() (bool, error) {
 	default:
 		return false, ole.NewError(uintptr(hresultCode(hr)))
 	}
+}
+
+func readRuntimeID(sa uintptr) ([]int32, error) {
+	defer procSafeArrayDestroy.Call(sa)
+	var lo, hi int32
+	hr, _, _ := procSafeArrayGetLBound.Call(sa, 1, uintptr(unsafe.Pointer(&lo)))
+	if err := hrErr(hr); err != nil {
+		return nil, err
+	}
+	hr, _, _ = procSafeArrayGetUBound.Call(sa, 1, uintptr(unsafe.Pointer(&hi)))
+	if err := hrErr(hr); err != nil {
+		return nil, err
+	}
+	if hi < lo {
+		return []int32{}, nil
+	}
+	n := int64(hi) - int64(lo) + 1
+	if n > 32 {
+		return nil, fmt.Errorf("uia: runtime id length %d", n)
+	}
+	out := make([]int32, 0, n)
+	for i := lo; i <= hi; i++ {
+		var v int32
+		idx := i
+		hr, _, _ = procSafeArrayGetElement.Call(sa, uintptr(unsafe.Pointer(&idx)), uintptr(unsafe.Pointer(&v)))
+		if err := hrErr(hr); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, nil
 }
 
 func coCreate() (*ole.IUnknown, error) {

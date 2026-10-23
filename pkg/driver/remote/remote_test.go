@@ -147,3 +147,36 @@ func TestRemoteCaptureRect(t *testing.T) {
 		t.Fatalf("bounds=%v", img.Bounds())
 	}
 }
+
+func TestRemoteUIA(t *testing.T) {
+	fakeDrv := &fake.Driver{
+		UIAWindowsOut: []driver.UIAWindow{{HWND: 7, Title: "迅雷", Process: "Thunder", Visible: true}},
+		UIAElementOut: driver.UIAElement{Name: "新建任务", ControlType: "Button", Patterns: []string{"Invoke"}},
+	}
+	httpSrv := httpserver.New(config.Default(), fakeDrv)
+	ts := httptest.NewServer(httpSrv.Handler())
+	t.Cleanup(ts.Close)
+	drv, err := remote.New(remote.Config{BaseURL: ts.URL, HTTPClient: ts.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	yes := true
+	list, err := drv.UIAWindows(ctx, driver.UIAWindowQuery{Process: "thunder", Visible: &yes})
+	if err != nil || len(list) != 1 || list[0].Title != "迅雷" {
+		t.Fatalf("windows %+v err=%v", list, err)
+	}
+	el, err := drv.UIAInvoke(ctx, driver.UIASelector{HWND: 7, Name: "新建任务", Control: "Button"})
+	if err != nil || el.Name != "新建任务" {
+		t.Fatalf("invoke %+v err=%v", el, err)
+	}
+	if fakeDrv.UIALastSelector.HWND != 7 || fakeDrv.UIALastSelector.Control != "Button" {
+		t.Fatalf("selector %+v", fakeDrv.UIALastSelector)
+	}
+	if _, err := drv.UIASetValue(ctx, driver.UIASelector{HWND: 7, Path: []int{1}}, "https://example.com/a.zip"); err != nil {
+		t.Fatal(err)
+	}
+	if fakeDrv.UIALastValue != "https://example.com/a.zip" {
+		t.Fatalf("value %q", fakeDrv.UIALastValue)
+	}
+}

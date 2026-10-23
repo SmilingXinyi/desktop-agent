@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -220,6 +221,80 @@ func (d *Driver) OpenApp(ctx context.Context, opts driver.OpenAppOptions) error 
 	return d.postJSON(ctx, "/api/v1/apps/open", opts, nil)
 }
 
+func (d *Driver) UIAWindows(ctx context.Context, query driver.UIAWindowQuery) ([]driver.UIAWindow, error) {
+	v := url.Values{}
+	if query.Class != "" {
+		v.Set("class", query.Class)
+	}
+	if query.Process != "" {
+		v.Set("process", query.Process)
+	}
+	if query.Title != "" {
+		v.Set("title", query.Title)
+	}
+	if query.Visible != nil {
+		v.Set("visible", strconv.FormatBool(*query.Visible))
+	}
+	path := "/api/v1/uia/windows"
+	if enc := v.Encode(); enc != "" {
+		path += "?" + enc
+	}
+	var out struct {
+		Windows []driver.UIAWindow `json:"windows"`
+	}
+	if err := d.getJSON(ctx, path, &out); err != nil {
+		return nil, err
+	}
+	if out.Windows == nil {
+		out.Windows = []driver.UIAWindow{}
+	}
+	return out.Windows, nil
+}
+
+func (d *Driver) UIADump(ctx context.Context, req driver.UIADumpRequest) (driver.UIADump, error) {
+	var out driver.UIADump
+	if err := d.postJSON(ctx, "/api/v1/uia/dump", req, &out); err != nil {
+		return driver.UIADump{}, err
+	}
+	return out, nil
+}
+
+func (d *Driver) UIAFind(ctx context.Context, sel driver.UIASelector) (driver.UIAFindResult, error) {
+	var out driver.UIAFindResult
+	if err := d.postJSON(ctx, "/api/v1/uia/find", sel, &out); err != nil {
+		return driver.UIAFindResult{}, err
+	}
+	if out.Elements == nil {
+		out.Elements = []driver.UIAElement{}
+	}
+	return out, nil
+}
+
+func (d *Driver) UIAInvoke(ctx context.Context, sel driver.UIASelector) (driver.UIAElement, error) {
+	var out driver.UIAElement
+	if err := d.postJSON(ctx, "/api/v1/uia/invoke", sel, &out); err != nil {
+		return driver.UIAElement{}, err
+	}
+	return out, nil
+}
+
+func (d *Driver) UIASetValue(ctx context.Context, sel driver.UIASelector, value string) (driver.UIAElement, error) {
+	body := driver.UIASetValueRequest{UIASelector: sel, Value: value}
+	var out driver.UIAElement
+	if err := d.postJSON(ctx, "/api/v1/uia/value", body, &out); err != nil {
+		return driver.UIAElement{}, err
+	}
+	return out, nil
+}
+
+func (d *Driver) UIAElementAt(ctx context.Context, x, y int) (driver.UIAElement, error) {
+	var out driver.UIAElement
+	if err := d.postJSON(ctx, "/api/v1/uia/element", map[string]any{"x": x, "y": y}, &out); err != nil {
+		return driver.UIAElement{}, err
+	}
+	return out, nil
+}
+
 func (d *Driver) Exec(ctx context.Context, opts driver.ExecOptions) (driver.ExecResult, error) {
 	var out driver.ExecResult
 	if err := d.postJSON(ctx, "/api/v1/system/exec", opts, &out); err != nil {
@@ -311,7 +386,7 @@ func (d *Driver) doJSON(req *http.Request, dst any) error {
 		return err
 	}
 	defer res.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	data, err := io.ReadAll(io.LimitReader(res.Body, 32<<20))
 	if err != nil {
 		return err
 	}

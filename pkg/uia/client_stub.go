@@ -25,8 +25,46 @@ func (c *Client) Root() (*Element, error) { return nil, ErrUnsupported }
 // FromHandle is unavailable off windows/amd64.
 func (c *Client) FromHandle(HWND) (*Element, error) { return nil, ErrUnsupported }
 
+// ElementFromPoint is unavailable off windows/amd64.
+func (c *Client) ElementFromPoint(int32, int32) (*Element, error) { return nil, ErrUnsupported }
+
+// Same is unavailable off windows/amd64.
+func (c *Client) Same(*Element, *Element) (bool, error) { return false, ErrUnsupported }
+
 // Release is a no-op when the COM client is unavailable.
 func (e *Element) Release() error { return nil }
+
+// Duplicate is unavailable off windows/amd64.
+func (e *Element) Duplicate() (*Element, error) {
+	if e == nil || e.raw == nil {
+		return nil, ErrReleased
+	}
+	return nil, ErrUnsupported
+}
+
+// RuntimeID is unavailable off windows/amd64.
+func (e *Element) RuntimeID() ([]int32, error) {
+	if e == nil || e.raw == nil {
+		return nil, ErrReleased
+	}
+	return nil, ErrUnsupported
+}
+
+// Patterns is unavailable off windows/amd64.
+func (e *Element) Patterns() ([]string, error) {
+	if e == nil || e.raw == nil {
+		return nil, ErrReleased
+	}
+	return nil, ErrUnsupported
+}
+
+// Parent is unavailable off windows/amd64.
+func (e *Element) Parent(View) (*Element, error) {
+	if e == nil || e.raw == nil {
+		return nil, ErrReleased
+	}
+	return nil, ErrUnsupported
+}
 
 // Name is unavailable off windows/amd64.
 func (e *Element) Name() (string, error) { return "", ErrUnsupported }

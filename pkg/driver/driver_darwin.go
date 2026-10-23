@@ -81,7 +81,7 @@ type darwinDriver struct {
 }
 
 func (d *darwinDriver) Platform() string { return "darwin" }
-func (d *darwinDriver) Close() error     { return nil }
+func (d *darwinDriver) Close() error     { return d.closeUIA() }
 
 func (d *darwinDriver) ListWindows(ctx context.Context) ([]Window, error) {
 	_ = ctx

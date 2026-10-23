@@ -9,6 +9,7 @@
 //	agent keyboard tap|shortcut|type
 //	agent app open
 //	agent exec
+//	agent uia windows|dump|find|invoke|set|at
 package cli
 
 import (
@@ -93,6 +94,8 @@ func (a *App) Run(args []string) int {
 		return a.cmdKeyboard(rest)
 	case "app", "apps":
 		return a.cmdApp(rest)
+	case "uia":
+		return a.cmdUIA(rest)
 	case "exec", "system":
 		if cmd == "system" {
 			if len(rest) == 0 || (rest[0] != "exec" && rest[0] != "run") {
@@ -144,6 +147,12 @@ Commands:
   keyboard type <text>  Type text
   app open              Launch an app/file/URI (--name|--path|--uri)
   exec                  Run a host command (--shell | [--] cmd args...) [--detach]
+  uia windows           List Win32 windows for UI Automation (--class --process --title --visible)
+  uia dump              Dump one window's UI Automation tree (--hwnd --view raw|control)
+  uia find              Find elements (--name --control --path --runtime-id --x --y)
+  uia invoke            Invoke an element (same selectors as find)
+  uia set               Set a value (--value, same selectors as find)
+  uia at                Element at a screen point (--x --y)
   version               Print version
   help                  Show this help
 
@@ -167,6 +176,9 @@ Examples:
   agent app open --uri https://example.com
   agent exec --shell "echo hello"
   agent exec --detach -- shutdown /s /t 0
+  agent uia windows --process thunder --title 迅雷 --visible true --json
+  agent uia invoke --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
+  agent uia at --x 100 --y 200
 `)+"\n")
 }
 

@@ -42,6 +42,27 @@ func TestUsageAndUnexpectedArgs(t *testing.T) {
 	}
 }
 
+func TestSelectorFlags(t *testing.T) {
+	var out, err bytes.Buffer
+	if code := run([]string{"-path", "nope"}, &out, &err); code != 2 {
+		t.Fatalf("path code %d err %s", code, err.String())
+	}
+	out.Reset()
+	err.Reset()
+	if code := run([]string{"-at", "1"}, &out, &err); code != 2 {
+		t.Fatalf("point code %d err %s", code, err.String())
+	}
+	if runtime.GOOS == "windows" {
+		return
+	}
+	out.Reset()
+	err.Reset()
+	code := run([]string{"-at", "10,20"}, &out, &err)
+	if code != 2 || !strings.Contains(err.String(), "not supported") {
+		t.Fatalf("at off-windows code=%d err=%s", code, err.String())
+	}
+}
+
 func TestListRequiresWindows(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("window enumeration is available on Windows")

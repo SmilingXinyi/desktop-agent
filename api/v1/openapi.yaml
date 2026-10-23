@@ -565,6 +565,179 @@ paths:
                   detached: { type: boolean }
                   pid: { type: integer }
 
+  /api/v1/uia/windows:
+    get:
+      summary: List Win32 windows for UI Automation
+      description: >
+        Separate from GET /api/v1/windows. Filters are case-insensitive
+        substrings. Available on windows/amd64 (including CGO_ENABLED=0);
+        other platforms return 501.
+      parameters:
+        - in: query
+          name: class
+          schema: { type: string }
+          description: Case-insensitive substring of the Win32 class name
+        - in: query
+          name: process
+          schema: { type: string }
+          description: Case-insensitive substring of the process image name
+        - in: query
+          name: title
+          schema: { type: string }
+          description: Case-insensitive substring of the window title
+        - in: query
+          name: visible
+          schema: { type: boolean }
+          description: When set, keep only windows with this visibility
+      responses:
+        "200":
+          description: Matching windows
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count: { type: integer }
+                  windows:
+                    type: array
+                    items: { $ref: '#/components/schemas/UIAWindow' }
+        "501":
+          description: UI Automation is not supported on this platform
+
+  /api/v1/uia/dump:
+    post:
+      summary: Dump a window UI Automation tree
+      description: >
+        Structured tree. Names are raw and may contain private-use icon glyphs.
+        path is the sibling-index path from the window element in the chosen view.
+        runtime_id can be sent back to invoke or set value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UIADumpRequest' }
+      responses:
+        "200":
+          description: Tree
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UIADump' }
+        "400":
+          description: Invalid view, or more than one window matched
+        "404":
+          description: No window matched
+        "501":
+          description: UI Automation is not supported on this platform
+
+  /api/v1/uia/find:
+    post:
+      summary: Find UI Automation elements
+      description: >
+        Search one window by name, control type, index path, runtime id, or
+        screen point. When several element selectors are set, the order is
+        point, runtime_id, path, then name. normalize defaults to true and
+        strips private-use glyphs before comparing names. Each element includes
+        a selector that can be posted to invoke or value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UIASelector' }
+      responses:
+        "200":
+          description: Matches
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UIAFindResult' }
+        "400":
+          description: Invalid selector
+        "404":
+          description: Window or element not found
+        "501":
+          description: UI Automation is not supported on this platform
+
+  /api/v1/uia/invoke:
+    post:
+      summary: Invoke a UI Automation element
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UIASelector' }
+            examples:
+              byName:
+                value: { process: thunder, title: "迅雷", visible: true, name: "新建任务", control: Button }
+              byPath:
+                value: { hwnd: 262440, view: raw, path: [3, 0, 2, 0] }
+      responses:
+        "200":
+          description: Element that was invoked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UIAElement' }
+        "400":
+          description: Invalid selector or InvokePattern is not supported
+        "404":
+          description: Window or element not found
+        "501":
+          description: UI Automation is not supported on this platform
+
+  /api/v1/uia/value:
+    post:
+      summary: Set a UI Automation value
+      description: ValuePattern.SetValue. An empty value clears the control.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UIASetValueRequest' }
+            examples:
+              url:
+                value:
+                  hwnd: 196576
+                  name: "添加多个下载链接"
+                  control: Edit
+                  value: "https://example.com/a.zip"
+      responses:
+        "200":
+          description: Element that was written
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UIAElement' }
+        "400":
+          description: Invalid selector or ValuePattern is not supported
+        "404":
+          description: Window or element not found
+        "501":
+          description: UI Automation is not supported on this platform
+
+  /api/v1/uia/element:
+    post:
+      summary: UI Automation element at a screen point
+      description: ElementFromPoint. Coordinates are physical pixels. Use this for unnamed icon-only buttons.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [x, y]
+              properties:
+                x: { type: integer, description: Screen x in physical pixels }
+                y: { type: integer, description: Screen y in physical pixels }
+      responses:
+        "200":
+          description: Element under the point
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UIAElement' }
+        "400":
+          description: x or y missing
+        "404":
+          description: No element at that point
+        "501":
+          description: UI Automation is not supported on this platform
+
 components:
   schemas:
     Window:
@@ -622,3 +795,132 @@ components:
         dpi_aware:
           type: boolean
           description: Whether the process is DPI-aware (required for correct factor on Windows)
+    UIARect:
+      type: object
+      properties:
+        left: { type: integer }
+        top: { type: integer }
+        right: { type: integer }
+        bottom: { type: integer }
+        width: { type: integer }
+        height: { type: integer }
+    UIAWindow:
+      type: object
+      properties:
+        hwnd: { type: integer, format: int64 }
+        title: { type: string }
+        class: { type: string }
+        pid: { type: integer }
+        process: { type: string }
+        visible: { type: boolean }
+        rect: { $ref: '#/components/schemas/UIARect' }
+    UIASelector:
+      type: object
+      description: >
+        Element targeting order when more than one is set: point (x and y),
+        runtime_id, path, then name/control. An empty path is the window element.
+        A null path means path is not being used.
+      properties:
+        hwnd: { type: integer, format: int64 }
+        class: { type: string }
+        process: { type: string }
+        title: { type: string }
+        visible: { type: boolean }
+        view:
+          type: string
+          enum: [raw, control]
+        path:
+          type: array
+          items: { type: integer }
+          description: Sibling indexes from the window element
+        runtime_id:
+          type: array
+          items: { type: integer }
+        x: { type: integer }
+        y: { type: integer }
+        name: { type: string }
+        exact: { type: boolean }
+        normalize:
+          type: boolean
+          description: Default true. Strip private-use icon glyphs and trim whitespace before name comparison. Raw names are still returned.
+        control: { type: string }
+    UIAElement:
+      type: object
+      properties:
+        name: { type: string, description: Raw Name, including private-use glyphs }
+        control_type: { type: string }
+        aid: { type: string }
+        class: { type: string }
+        rect: { $ref: '#/components/schemas/UIARect' }
+        enabled: { type: boolean }
+        patterns:
+          type: array
+          items: { type: string }
+          description: Supported patterns among Invoke and Value
+        runtime_id:
+          type: array
+          items: { type: integer }
+        path:
+          type: array
+          items: { type: integer }
+        selector: { $ref: '#/components/schemas/UIASelector' }
+    UIANode:
+      type: object
+      properties:
+        depth: { type: integer }
+        name: { type: string }
+        control_type: { type: string }
+        aid: { type: string }
+        class: { type: string }
+        rect: { $ref: '#/components/schemas/UIARect' }
+        enabled: { type: boolean }
+        patterns:
+          type: array
+          items: { type: string }
+        runtime_id:
+          type: array
+          items: { type: integer }
+        path:
+          type: array
+          items: { type: integer }
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/UIANode' }
+    UIADumpRequest:
+      type: object
+      properties:
+        hwnd: { type: integer, format: int64 }
+        class: { type: string }
+        process: { type: string }
+        title: { type: string }
+        visible: { type: boolean }
+        depth: { type: integer, description: "0 uses 60" }
+        max: { type: integer, description: "0 uses 20000" }
+        view:
+          type: string
+          enum: [raw, control]
+    UIADump:
+      type: object
+      properties:
+        window: { $ref: '#/components/schemas/UIAWindow' }
+        view: { type: string }
+        count: { type: integer }
+        truncated: { type: boolean }
+        root: { $ref: '#/components/schemas/UIANode' }
+    UIAFindResult:
+      type: object
+      properties:
+        window: { $ref: '#/components/schemas/UIAWindow' }
+        count: { type: integer }
+        truncated: { type: boolean }
+        elements:
+          type: array
+          items: { $ref: '#/components/schemas/UIAElement' }
+    UIASetValueRequest:
+      allOf:
+        - $ref: '#/components/schemas/UIASelector'
+        - type: object
+          properties:
+            value:
+              type: string
+              description: Text for ValuePattern.SetValue. Empty clears the control.

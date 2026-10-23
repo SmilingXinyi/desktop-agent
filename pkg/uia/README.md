@@ -7,7 +7,10 @@ compile; `New` returns `ErrUnsupported`. Win32 window enumeration
 (`FindWindows`, `ChildWindows`, `DescribeWindow`) works on every Windows
 architecture.
 
-This package is not wired into the desktop-agent driver or its HTTP API.
+`pkg/driver` exposes the same operations to `agent` (CLI and HTTP) and to `mcp`.
+On windows/amd64 that includes a `CGO_ENABLED=0` build. Other platforms return
+`driver.ErrUnsupported` (HTTP 501). The existing `windows list` / `list_windows`
+API is unchanged.
 
 ## Build the example
 
@@ -60,6 +63,18 @@ process after `FindAll`, because the base property-condition flags have no
 substring match. That is what the Xunlei button needs: its Name is
 ` 新建任务`, not `新建任务`.
 
+`Condition.Normalize` strips Unicode private-use characters (the icon font)
+and trims whitespace on both sides before that comparison. The raw Name is
+what `Dump`, `Format`, and the JSON APIs print. Product find/invoke defaults
+normalize to true, so `新建任务` matches ` 新建任务` even with `Exact`.
+Set `Normalize: false` to compare the raw string.
+
+`ElementFromPoint` takes physical screen pixels. `POINT` is 8 bytes and is
+passed in a register on amd64 (x in the low half), not as a pointer.
+`RuntimeID` reads `GetRuntimeId`. `AtPath` / `IndexPath` use sibling indexes
+in one view (`raw` or `control`); the two views number children differently.
+An empty path is the window element. `Patterns` reports `Invoke` and `Value`.
+
 Vtable slots follow `UIAutomationClient.h` from the Windows SDK 7.1, including
 `IUnknown`. Later Windows releases add `IUIAutomation2` / `IUIAutomationElement2`
 instead of inserting methods into these interfaces. `vtable_test.go` locks the
@@ -73,11 +88,18 @@ Win32 rectangle as left, top, right, bottom.
 ## uiadump
 
 ```text
-uiadump.exe [-list] [-class s] [-process s] [-title s] [-visible] [-children]
+uiadump.exe [-class s] [-process s] [-title s] [-visible] [-children]
             [-hwnd 0x40128] [-dump] [-depth 60] [-max 20000] [-view raw|control]
-            [-invoke name] [-control Button] [-exact]
+            [-invoke name] [-control Button] [-exact] [-normalize]
+            [-path 0/2/1] [-runtime-id 42.7.1] [-at x,y] [-json]
             [-set-name name] [-set-value text]
 ```
+
+`-normalize` defaults to true. `-path`, `-runtime-id`, and `-at` select an
+element directly (icon buttons that have no name). A non-empty `-invoke` then
+calls InvokePattern on that element; the name text is ignored. `-at` does not
+need a window. `-json` prints the selected element's raw name, patterns, path,
+and runtime id.
 
 List Xunlei top-level windows, then dump the main window and invoke the button
 that opens the new-task dialog. Set the dialog edit in a second run: the
@@ -88,7 +110,24 @@ uiadump.exe -process thunder -class Chrome_WidgetWin_0
 uiadump.exe -process thunder -title 迅雷 -visible -dump
 uiadump.exe -process thunder -title 迅雷 -visible -invoke "新建任务" -control Button
 uiadump.exe -process thunder -title 新建任务 -visible -set-name "添加多个下载链接" -set-value "https://example.com/a.zip" -control Edit
+uiadump.exe -hwnd 0x40128 -path 3/0/0/0/13/0/2/0/2/0 -invoke -
+uiadump.exe -at 580,520 -json
 ```
+
+The same selectors are available from the product entry points:
+
+```bash
+agent uia windows --process thunder --visible true --json
+agent uia dump --hwnd 0x40128 --view raw --json
+agent uia find --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
+agent uia invoke --hwnd 0x40128 --path 0/2/1
+agent uia set --hwnd 0x301E0 --name "添加多个下载链接" --control Edit --value "https://example.com/a.zip"
+agent uia at --x 580 --y 520
+```
+
+MCP tools: `uia_list_windows`, `uia_dump`, `uia_find`, `uia_invoke`,
+`uia_set_value`, `uia_element_at`. HTTP: `GET /api/v1/uia/windows`,
+`POST /api/v1/uia/dump|find|invoke|value|element`.
 
 `-hwnd` accepts `0x` hex or decimal. When `-dump`, `-invoke`, or `-set-value`
 matches more than one window, the program prints the matches and exits 2 so

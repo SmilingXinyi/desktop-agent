@@ -26,6 +26,7 @@ var (
 	procGetWindowRect            = user32.NewProc("GetWindowRect")
 	procGetWindowThreadProcessID = user32.NewProc("GetWindowThreadProcessId")
 	procGetParent                = user32.NewProc("GetParent")
+	procGetAncestor              = user32.NewProc("GetAncestor")
 	procQueryFullProcessImage    = kernel32.NewProc("QueryFullProcessImageNameW")
 	procProcessIDToSessionID     = kernel32.NewProc("ProcessIdToSessionId")
 	procSetConsoleOutputCP       = kernel32.NewProc("SetConsoleOutputCP")
@@ -122,6 +123,19 @@ func DescribeWindow(hwnd HWND) (Window, error) {
 		return Window{}, fmt.Errorf("uia: hwnd 0x%X: %w", uintptr(hwnd), ErrNotFound)
 	}
 	return describeOne(hwnd, map[uint32]string{}), nil
+}
+
+// AncestorRoot returns the top-level window of hwnd (GetAncestor GA_ROOT).
+func AncestorRoot(hwnd HWND) HWND {
+	if hwnd == 0 {
+		return 0
+	}
+	const gaRoot = 2
+	h, _, _ := procGetAncestor.Call(uintptr(hwnd), gaRoot)
+	if h == 0 {
+		return hwnd
+	}
+	return HWND(h)
 }
 
 // InteractiveSession reports the current process session. interactive is false

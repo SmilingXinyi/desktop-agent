@@ -98,17 +98,22 @@ func (w Window) String() string {
 }
 
 // WindowFilter selects windows. Empty string fields match anything. Comparisons
-// are case-insensitive substrings.
+// are case-insensitive substrings. Visible, when non-nil, requires
+// Window.Visible == *Visible. VisibleOnly is the same as Visible == true.
 type WindowFilter struct {
 	Class       string
 	Title       string
 	Process     string
 	VisibleOnly bool
+	Visible     *bool
 }
 
 // Match reports whether w satisfies the filter.
 func (f WindowFilter) Match(w Window) bool {
 	if f.VisibleOnly && !w.Visible {
+		return false
+	}
+	if f.Visible != nil && w.Visible != *f.Visible {
 		return false
 	}
 	if !containsFold(w.Class, f.Class) {
@@ -156,9 +161,15 @@ const (
 // the Windows 7-era PropertyConditionFlags value only offers IgnoreCase, not
 // substring. The Xunlei "新建任务" button name carries a private-use icon
 // prefix, so the working probe searched for the substring.
+//
+// Normalize strips Unicode private-use characters (icon fonts such as U+E65F)
+// and trims whitespace on both sides before the comparison. The element's raw
+// Name is unchanged. Exact and substring both become in-process filters when
+// Normalize is set, because the raw property still contains the icon glyph.
 type Condition struct {
 	Name        string
 	Exact       bool
+	Normalize   bool
 	ControlType ControlType
 }
 

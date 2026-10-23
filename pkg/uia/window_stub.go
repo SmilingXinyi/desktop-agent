@@ -16,3 +16,6 @@ func InteractiveSession() (uint32, bool, error) { return 0, false, ErrUnsupporte
 
 // PrepareConsole is a no-op off Windows.
 func PrepareConsole() {}
+
+// AncestorRoot is not available off Windows.
+func AncestorRoot(hwnd HWND) HWND { return hwnd }

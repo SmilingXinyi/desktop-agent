@@ -221,13 +221,16 @@ var methodsValue = []string{
 }
 
 var (
+	slotCompareElements            = slot(methodsAutomation, "CompareElements")
 	slotGetRootElement             = slot(methodsAutomation, "GetRootElement")
 	slotElementFromHandle          = slot(methodsAutomation, "ElementFromHandle")
+	slotElementFromPoint           = slot(methodsAutomation, "ElementFromPoint")
 	slotRawViewWalker              = slot(methodsAutomation, "get_RawViewWalker")
 	slotControlViewWalker          = slot(methodsAutomation, "get_ControlViewWalker")
 	slotCreateTrueCondition        = slot(methodsAutomation, "CreateTrueCondition")
 	slotCreatePropertyCondition    = slot(methodsAutomation, "CreatePropertyCondition")
 	slotCreateAndCondition         = slot(methodsAutomation, "CreateAndCondition")
+	slotGetRuntimeId               = slot(methodsElement, "GetRuntimeId")
 	slotFindFirst                  = slot(methodsElement, "FindFirst")
 	slotFindAll                    = slot(methodsElement, "FindAll")
 	slotGetCurrentPatternAs        = slot(methodsElement, "GetCurrentPatternAs")
@@ -243,6 +246,7 @@ var (
 	slotCurrentIsOffscreen         = slot(methodsElement, "get_CurrentIsOffscreen")
 	slotCurrentFrameworkID         = slot(methodsElement, "get_CurrentFrameworkId")
 	slotCurrentBoundingRectangle   = slot(methodsElement, "get_CurrentBoundingRectangle")
+	slotWalkerParent               = slot(methodsWalker, "GetParentElement")
 	slotWalkerFirstChild           = slot(methodsWalker, "GetFirstChildElement")
 	slotWalkerNextSibling          = slot(methodsWalker, "GetNextSiblingElement")
 	slotArrayLength                = slot(methodsArray, "get_Length")
