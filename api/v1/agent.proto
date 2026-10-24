@@ -16,6 +16,12 @@ service Agent {
   rpc MouseMove(MouseMoveRequest) returns (Ack);
   rpc MouseClick(MouseClickRequest) returns (Ack);
   rpc MouseDrag(MouseDragRequest) returns (Ack);
+  // ClickImage clicks a point given in pixels of the latest Capture image.
+  rpc ClickImage(ClickImageRequest) returns (ClickImageResponse);
+  // MoveImage moves to a point given in pixels of the latest Capture image.
+  rpc MoveImage(MoveImageRequest) returns (MoveImageResponse);
+  // DragImage drags between points given in pixels of the latest Capture image.
+  rpc DragImage(DragImageRequest) returns (DragImageResponse);
   rpc KeyTap(KeyTapRequest) returns (Ack);
   rpc KeyShortcut(KeyShortcutRequest) returns (KeyShortcutResponse);
   rpc TypeText(TypeTextRequest) returns (Ack);
@@ -93,9 +99,22 @@ message CaptureRequest {
   int32 quality = 6;
 }
 
+// CaptureFrame maps screenshot pixels onto mouse coordinates for one capture.
+// screen = origin + map(image pixel), using image size versus the mouse-space
+// rectangle the bitmap covers (DPI and window origin included).
+message CaptureFrame {
+  int32 image_width = 1;
+  int32 image_height = 2;
+  int32 origin_x = 3;
+  int32 origin_y = 4;
+  int32 screen_width = 5;
+  int32 screen_height = 6;
+}
+
 message CaptureResponse {
   string mime = 1;
   bytes data = 2;
+  CaptureFrame frame = 3;
 }
 
 message MouseMoveRequest {
@@ -119,6 +138,61 @@ message MouseDragRequest {
   int32 to_x = 3;
   int32 to_y = 4;
   string button = 5;
+}
+
+message ClickImageRequest {
+  int32 x = 1;
+  int32 y = 2;
+  string button = 3;
+  bool double = 4;
+  // Resized view the coordinates refer to. 0 keeps the captured image size.
+  int32 view_width = 5;
+  int32 view_height = 6;
+  // When set, overrides the frame stored by the latest Capture.
+  CaptureFrame frame = 7;
+}
+
+message ClickImageResponse {
+  bool ok = 1;
+  int32 screen_x = 2;
+  int32 screen_y = 3;
+  CaptureFrame frame = 4;
+}
+
+message MoveImageRequest {
+  int32 x = 1;
+  int32 y = 2;
+  bool smooth = 3;
+  int32 view_width = 4;
+  int32 view_height = 5;
+  CaptureFrame frame = 6;
+}
+
+message MoveImageResponse {
+  bool ok = 1;
+  int32 screen_x = 2;
+  int32 screen_y = 3;
+  CaptureFrame frame = 4;
+}
+
+message DragImageRequest {
+  int32 from_x = 1;
+  int32 from_y = 2;
+  int32 to_x = 3;
+  int32 to_y = 4;
+  string button = 5;
+  int32 view_width = 6;
+  int32 view_height = 7;
+  CaptureFrame frame = 8;
+}
+
+message DragImageResponse {
+  bool ok = 1;
+  int32 from_screen_x = 2;
+  int32 from_screen_y = 3;
+  int32 to_screen_x = 4;
+  int32 to_screen_y = 5;
+  CaptureFrame frame = 6;
 }
 
 message KeyTapRequest {

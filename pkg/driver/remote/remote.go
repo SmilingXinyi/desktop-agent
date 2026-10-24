@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
+	"github.com/SmilingXinyi/desktop-agent/pkg/pointer"
 	"github.com/SmilingXinyi/desktop-agent/pkg/utils/dpi"
 )
 
@@ -178,6 +179,65 @@ func (d *Driver) MouseDrag(ctx context.Context, fromX, fromY, toX, toY int, butt
 		"to_y":   toY,
 		"button": string(button),
 	}, nil)
+}
+
+// Ensure remote.Driver satisfies the screenshot-pixel pointer interface.
+var _ pointer.ImagePointer = (*Driver)(nil)
+
+// ClickImage forwards screenshot-pixel clicks to the remote agent, which maps
+// them with the frame from its own latest capture.
+func (d *Driver) ClickImage(ctx context.Context, in pointer.ClickInput) (pointer.PointResult, error) {
+	var out pointer.PointResult
+	if err := d.postJSON(ctx, "/api/v1/mouse/click-image", imagePointBody(in.X, in.Y, in.Button, in.Double, false, in.ViewWidth, in.ViewHeight, in.Frame), &out); err != nil {
+		return pointer.PointResult{}, err
+	}
+	return out, nil
+}
+
+// MoveImage forwards a screenshot-pixel move to the remote agent.
+func (d *Driver) MoveImage(ctx context.Context, in pointer.MoveInput) (pointer.PointResult, error) {
+	var out pointer.PointResult
+	if err := d.postJSON(ctx, "/api/v1/mouse/move-image", imagePointBody(in.X, in.Y, "", false, in.Smooth, in.ViewWidth, in.ViewHeight, in.Frame), &out); err != nil {
+		return pointer.PointResult{}, err
+	}
+	return out, nil
+}
+
+// DragImage forwards a screenshot-pixel drag to the remote agent.
+func (d *Driver) DragImage(ctx context.Context, in pointer.DragInput) (pointer.DragResult, error) {
+	body := map[string]any{
+		"from_x":      in.FromX,
+		"from_y":      in.FromY,
+		"to_x":        in.ToX,
+		"to_y":        in.ToY,
+		"button":      string(in.Button),
+		"view_width":  in.ViewWidth,
+		"view_height": in.ViewHeight,
+	}
+	if in.Frame != nil {
+		body["frame"] = in.Frame
+	}
+	var out pointer.DragResult
+	if err := d.postJSON(ctx, "/api/v1/mouse/drag-image", body, &out); err != nil {
+		return pointer.DragResult{}, err
+	}
+	return out, nil
+}
+
+func imagePointBody(x, y int, button driver.MouseButton, double, smooth bool, viewW, viewH int, frame *pointer.Frame) map[string]any {
+	body := map[string]any{
+		"x":           x,
+		"y":           y,
+		"button":      string(button),
+		"double":      double,
+		"smooth":      smooth,
+		"view_width":  viewW,
+		"view_height": viewH,
+	}
+	if frame != nil {
+		body["frame"] = frame
+	}
+	return body
 }
 
 func (d *Driver) MouseScroll(ctx context.Context, dx, dy int) error {

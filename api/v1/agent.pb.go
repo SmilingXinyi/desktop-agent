@@ -812,17 +812,105 @@ func (x *CaptureRequest) GetQuality() int32 {
 	return 0
 }
 
+// CaptureFrame maps screenshot pixels onto mouse coordinates for one capture.
+// screen = origin + map(image pixel), using image size versus the mouse-space
+// rectangle the bitmap covers (DPI and window origin included).
+type CaptureFrame struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ImageWidth    int32                  `protobuf:"varint,1,opt,name=image_width,json=imageWidth,proto3" json:"image_width,omitempty"`
+	ImageHeight   int32                  `protobuf:"varint,2,opt,name=image_height,json=imageHeight,proto3" json:"image_height,omitempty"`
+	OriginX       int32                  `protobuf:"varint,3,opt,name=origin_x,json=originX,proto3" json:"origin_x,omitempty"`
+	OriginY       int32                  `protobuf:"varint,4,opt,name=origin_y,json=originY,proto3" json:"origin_y,omitempty"`
+	ScreenWidth   int32                  `protobuf:"varint,5,opt,name=screen_width,json=screenWidth,proto3" json:"screen_width,omitempty"`
+	ScreenHeight  int32                  `protobuf:"varint,6,opt,name=screen_height,json=screenHeight,proto3" json:"screen_height,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CaptureFrame) Reset() {
+	*x = CaptureFrame{}
+	mi := &file_agent_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CaptureFrame) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CaptureFrame) ProtoMessage() {}
+
+func (x *CaptureFrame) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CaptureFrame.ProtoReflect.Descriptor instead.
+func (*CaptureFrame) Descriptor() ([]byte, []int) {
+	return file_agent_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CaptureFrame) GetImageWidth() int32 {
+	if x != nil {
+		return x.ImageWidth
+	}
+	return 0
+}
+
+func (x *CaptureFrame) GetImageHeight() int32 {
+	if x != nil {
+		return x.ImageHeight
+	}
+	return 0
+}
+
+func (x *CaptureFrame) GetOriginX() int32 {
+	if x != nil {
+		return x.OriginX
+	}
+	return 0
+}
+
+func (x *CaptureFrame) GetOriginY() int32 {
+	if x != nil {
+		return x.OriginY
+	}
+	return 0
+}
+
+func (x *CaptureFrame) GetScreenWidth() int32 {
+	if x != nil {
+		return x.ScreenWidth
+	}
+	return 0
+}
+
+func (x *CaptureFrame) GetScreenHeight() int32 {
+	if x != nil {
+		return x.ScreenHeight
+	}
+	return 0
+}
+
 type CaptureResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Mime          string                 `protobuf:"bytes,1,opt,name=mime,proto3" json:"mime,omitempty"`
 	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	Frame         *CaptureFrame          `protobuf:"bytes,3,opt,name=frame,proto3" json:"frame,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CaptureResponse) Reset() {
 	*x = CaptureResponse{}
-	mi := &file_agent_proto_msgTypes[15]
+	mi := &file_agent_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -834,7 +922,7 @@ func (x *CaptureResponse) String() string {
 func (*CaptureResponse) ProtoMessage() {}
 
 func (x *CaptureResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[15]
+	mi := &file_agent_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -847,7 +935,7 @@ func (x *CaptureResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CaptureResponse.ProtoReflect.Descriptor instead.
 func (*CaptureResponse) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{15}
+	return file_agent_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CaptureResponse) GetMime() string {
@@ -864,6 +952,13 @@ func (x *CaptureResponse) GetData() []byte {
 	return nil
 }
 
+func (x *CaptureResponse) GetFrame() *CaptureFrame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
 type MouseMoveRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	X     int32                  `protobuf:"varint,1,opt,name=x,proto3" json:"x,omitempty"`
@@ -876,7 +971,7 @@ type MouseMoveRequest struct {
 
 func (x *MouseMoveRequest) Reset() {
 	*x = MouseMoveRequest{}
-	mi := &file_agent_proto_msgTypes[16]
+	mi := &file_agent_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -888,7 +983,7 @@ func (x *MouseMoveRequest) String() string {
 func (*MouseMoveRequest) ProtoMessage() {}
 
 func (x *MouseMoveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[16]
+	mi := &file_agent_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -901,7 +996,7 @@ func (x *MouseMoveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MouseMoveRequest.ProtoReflect.Descriptor instead.
 func (*MouseMoveRequest) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{16}
+	return file_agent_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *MouseMoveRequest) GetX() int32 {
@@ -938,7 +1033,7 @@ type MouseClickRequest struct {
 
 func (x *MouseClickRequest) Reset() {
 	*x = MouseClickRequest{}
-	mi := &file_agent_proto_msgTypes[17]
+	mi := &file_agent_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -950,7 +1045,7 @@ func (x *MouseClickRequest) String() string {
 func (*MouseClickRequest) ProtoMessage() {}
 
 func (x *MouseClickRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[17]
+	mi := &file_agent_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -963,7 +1058,7 @@ func (x *MouseClickRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MouseClickRequest.ProtoReflect.Descriptor instead.
 func (*MouseClickRequest) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{17}
+	return file_agent_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *MouseClickRequest) GetButton() string {
@@ -1014,7 +1109,7 @@ type MouseDragRequest struct {
 
 func (x *MouseDragRequest) Reset() {
 	*x = MouseDragRequest{}
-	mi := &file_agent_proto_msgTypes[18]
+	mi := &file_agent_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1026,7 +1121,7 @@ func (x *MouseDragRequest) String() string {
 func (*MouseDragRequest) ProtoMessage() {}
 
 func (x *MouseDragRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[18]
+	mi := &file_agent_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1039,7 +1134,7 @@ func (x *MouseDragRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MouseDragRequest.ProtoReflect.Descriptor instead.
 func (*MouseDragRequest) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{18}
+	return file_agent_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *MouseDragRequest) GetFromX() int32 {
@@ -1077,6 +1172,504 @@ func (x *MouseDragRequest) GetButton() string {
 	return ""
 }
 
+type ClickImageRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	X      int32                  `protobuf:"varint,1,opt,name=x,proto3" json:"x,omitempty"`
+	Y      int32                  `protobuf:"varint,2,opt,name=y,proto3" json:"y,omitempty"`
+	Button string                 `protobuf:"bytes,3,opt,name=button,proto3" json:"button,omitempty"`
+	Double bool                   `protobuf:"varint,4,opt,name=double,proto3" json:"double,omitempty"`
+	// Resized view the coordinates refer to. 0 keeps the captured image size.
+	ViewWidth  int32 `protobuf:"varint,5,opt,name=view_width,json=viewWidth,proto3" json:"view_width,omitempty"`
+	ViewHeight int32 `protobuf:"varint,6,opt,name=view_height,json=viewHeight,proto3" json:"view_height,omitempty"`
+	// When set, overrides the frame stored by the latest Capture.
+	Frame         *CaptureFrame `protobuf:"bytes,7,opt,name=frame,proto3" json:"frame,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClickImageRequest) Reset() {
+	*x = ClickImageRequest{}
+	mi := &file_agent_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClickImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClickImageRequest) ProtoMessage() {}
+
+func (x *ClickImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClickImageRequest.ProtoReflect.Descriptor instead.
+func (*ClickImageRequest) Descriptor() ([]byte, []int) {
+	return file_agent_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ClickImageRequest) GetX() int32 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *ClickImageRequest) GetY() int32 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *ClickImageRequest) GetButton() string {
+	if x != nil {
+		return x.Button
+	}
+	return ""
+}
+
+func (x *ClickImageRequest) GetDouble() bool {
+	if x != nil {
+		return x.Double
+	}
+	return false
+}
+
+func (x *ClickImageRequest) GetViewWidth() int32 {
+	if x != nil {
+		return x.ViewWidth
+	}
+	return 0
+}
+
+func (x *ClickImageRequest) GetViewHeight() int32 {
+	if x != nil {
+		return x.ViewHeight
+	}
+	return 0
+}
+
+func (x *ClickImageRequest) GetFrame() *CaptureFrame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+type ClickImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	ScreenX       int32                  `protobuf:"varint,2,opt,name=screen_x,json=screenX,proto3" json:"screen_x,omitempty"`
+	ScreenY       int32                  `protobuf:"varint,3,opt,name=screen_y,json=screenY,proto3" json:"screen_y,omitempty"`
+	Frame         *CaptureFrame          `protobuf:"bytes,4,opt,name=frame,proto3" json:"frame,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClickImageResponse) Reset() {
+	*x = ClickImageResponse{}
+	mi := &file_agent_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClickImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClickImageResponse) ProtoMessage() {}
+
+func (x *ClickImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClickImageResponse.ProtoReflect.Descriptor instead.
+func (*ClickImageResponse) Descriptor() ([]byte, []int) {
+	return file_agent_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ClickImageResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *ClickImageResponse) GetScreenX() int32 {
+	if x != nil {
+		return x.ScreenX
+	}
+	return 0
+}
+
+func (x *ClickImageResponse) GetScreenY() int32 {
+	if x != nil {
+		return x.ScreenY
+	}
+	return 0
+}
+
+func (x *ClickImageResponse) GetFrame() *CaptureFrame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+type MoveImageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	X             int32                  `protobuf:"varint,1,opt,name=x,proto3" json:"x,omitempty"`
+	Y             int32                  `protobuf:"varint,2,opt,name=y,proto3" json:"y,omitempty"`
+	Smooth        bool                   `protobuf:"varint,3,opt,name=smooth,proto3" json:"smooth,omitempty"`
+	ViewWidth     int32                  `protobuf:"varint,4,opt,name=view_width,json=viewWidth,proto3" json:"view_width,omitempty"`
+	ViewHeight    int32                  `protobuf:"varint,5,opt,name=view_height,json=viewHeight,proto3" json:"view_height,omitempty"`
+	Frame         *CaptureFrame          `protobuf:"bytes,6,opt,name=frame,proto3" json:"frame,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveImageRequest) Reset() {
+	*x = MoveImageRequest{}
+	mi := &file_agent_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveImageRequest) ProtoMessage() {}
+
+func (x *MoveImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveImageRequest.ProtoReflect.Descriptor instead.
+func (*MoveImageRequest) Descriptor() ([]byte, []int) {
+	return file_agent_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *MoveImageRequest) GetX() int32 {
+	if x != nil {
+		return x.X
+	}
+	return 0
+}
+
+func (x *MoveImageRequest) GetY() int32 {
+	if x != nil {
+		return x.Y
+	}
+	return 0
+}
+
+func (x *MoveImageRequest) GetSmooth() bool {
+	if x != nil {
+		return x.Smooth
+	}
+	return false
+}
+
+func (x *MoveImageRequest) GetViewWidth() int32 {
+	if x != nil {
+		return x.ViewWidth
+	}
+	return 0
+}
+
+func (x *MoveImageRequest) GetViewHeight() int32 {
+	if x != nil {
+		return x.ViewHeight
+	}
+	return 0
+}
+
+func (x *MoveImageRequest) GetFrame() *CaptureFrame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+type MoveImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	ScreenX       int32                  `protobuf:"varint,2,opt,name=screen_x,json=screenX,proto3" json:"screen_x,omitempty"`
+	ScreenY       int32                  `protobuf:"varint,3,opt,name=screen_y,json=screenY,proto3" json:"screen_y,omitempty"`
+	Frame         *CaptureFrame          `protobuf:"bytes,4,opt,name=frame,proto3" json:"frame,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveImageResponse) Reset() {
+	*x = MoveImageResponse{}
+	mi := &file_agent_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveImageResponse) ProtoMessage() {}
+
+func (x *MoveImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveImageResponse.ProtoReflect.Descriptor instead.
+func (*MoveImageResponse) Descriptor() ([]byte, []int) {
+	return file_agent_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *MoveImageResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *MoveImageResponse) GetScreenX() int32 {
+	if x != nil {
+		return x.ScreenX
+	}
+	return 0
+}
+
+func (x *MoveImageResponse) GetScreenY() int32 {
+	if x != nil {
+		return x.ScreenY
+	}
+	return 0
+}
+
+func (x *MoveImageResponse) GetFrame() *CaptureFrame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+type DragImageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FromX         int32                  `protobuf:"varint,1,opt,name=from_x,json=fromX,proto3" json:"from_x,omitempty"`
+	FromY         int32                  `protobuf:"varint,2,opt,name=from_y,json=fromY,proto3" json:"from_y,omitempty"`
+	ToX           int32                  `protobuf:"varint,3,opt,name=to_x,json=toX,proto3" json:"to_x,omitempty"`
+	ToY           int32                  `protobuf:"varint,4,opt,name=to_y,json=toY,proto3" json:"to_y,omitempty"`
+	Button        string                 `protobuf:"bytes,5,opt,name=button,proto3" json:"button,omitempty"`
+	ViewWidth     int32                  `protobuf:"varint,6,opt,name=view_width,json=viewWidth,proto3" json:"view_width,omitempty"`
+	ViewHeight    int32                  `protobuf:"varint,7,opt,name=view_height,json=viewHeight,proto3" json:"view_height,omitempty"`
+	Frame         *CaptureFrame          `protobuf:"bytes,8,opt,name=frame,proto3" json:"frame,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DragImageRequest) Reset() {
+	*x = DragImageRequest{}
+	mi := &file_agent_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DragImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DragImageRequest) ProtoMessage() {}
+
+func (x *DragImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DragImageRequest.ProtoReflect.Descriptor instead.
+func (*DragImageRequest) Descriptor() ([]byte, []int) {
+	return file_agent_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *DragImageRequest) GetFromX() int32 {
+	if x != nil {
+		return x.FromX
+	}
+	return 0
+}
+
+func (x *DragImageRequest) GetFromY() int32 {
+	if x != nil {
+		return x.FromY
+	}
+	return 0
+}
+
+func (x *DragImageRequest) GetToX() int32 {
+	if x != nil {
+		return x.ToX
+	}
+	return 0
+}
+
+func (x *DragImageRequest) GetToY() int32 {
+	if x != nil {
+		return x.ToY
+	}
+	return 0
+}
+
+func (x *DragImageRequest) GetButton() string {
+	if x != nil {
+		return x.Button
+	}
+	return ""
+}
+
+func (x *DragImageRequest) GetViewWidth() int32 {
+	if x != nil {
+		return x.ViewWidth
+	}
+	return 0
+}
+
+func (x *DragImageRequest) GetViewHeight() int32 {
+	if x != nil {
+		return x.ViewHeight
+	}
+	return 0
+}
+
+func (x *DragImageRequest) GetFrame() *CaptureFrame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+type DragImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	FromScreenX   int32                  `protobuf:"varint,2,opt,name=from_screen_x,json=fromScreenX,proto3" json:"from_screen_x,omitempty"`
+	FromScreenY   int32                  `protobuf:"varint,3,opt,name=from_screen_y,json=fromScreenY,proto3" json:"from_screen_y,omitempty"`
+	ToScreenX     int32                  `protobuf:"varint,4,opt,name=to_screen_x,json=toScreenX,proto3" json:"to_screen_x,omitempty"`
+	ToScreenY     int32                  `protobuf:"varint,5,opt,name=to_screen_y,json=toScreenY,proto3" json:"to_screen_y,omitempty"`
+	Frame         *CaptureFrame          `protobuf:"bytes,6,opt,name=frame,proto3" json:"frame,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DragImageResponse) Reset() {
+	*x = DragImageResponse{}
+	mi := &file_agent_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DragImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DragImageResponse) ProtoMessage() {}
+
+func (x *DragImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DragImageResponse.ProtoReflect.Descriptor instead.
+func (*DragImageResponse) Descriptor() ([]byte, []int) {
+	return file_agent_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *DragImageResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *DragImageResponse) GetFromScreenX() int32 {
+	if x != nil {
+		return x.FromScreenX
+	}
+	return 0
+}
+
+func (x *DragImageResponse) GetFromScreenY() int32 {
+	if x != nil {
+		return x.FromScreenY
+	}
+	return 0
+}
+
+func (x *DragImageResponse) GetToScreenX() int32 {
+	if x != nil {
+		return x.ToScreenX
+	}
+	return 0
+}
+
+func (x *DragImageResponse) GetToScreenY() int32 {
+	if x != nil {
+		return x.ToScreenY
+	}
+	return 0
+}
+
+func (x *DragImageResponse) GetFrame() *CaptureFrame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
 type KeyTapRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
@@ -1087,7 +1680,7 @@ type KeyTapRequest struct {
 
 func (x *KeyTapRequest) Reset() {
 	*x = KeyTapRequest{}
-	mi := &file_agent_proto_msgTypes[19]
+	mi := &file_agent_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1099,7 +1692,7 @@ func (x *KeyTapRequest) String() string {
 func (*KeyTapRequest) ProtoMessage() {}
 
 func (x *KeyTapRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[19]
+	mi := &file_agent_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1112,7 +1705,7 @@ func (x *KeyTapRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyTapRequest.ProtoReflect.Descriptor instead.
 func (*KeyTapRequest) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{19}
+	return file_agent_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *KeyTapRequest) GetKey() string {
@@ -1139,7 +1732,7 @@ type KeyShortcutRequest struct {
 
 func (x *KeyShortcutRequest) Reset() {
 	*x = KeyShortcutRequest{}
-	mi := &file_agent_proto_msgTypes[20]
+	mi := &file_agent_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1151,7 +1744,7 @@ func (x *KeyShortcutRequest) String() string {
 func (*KeyShortcutRequest) ProtoMessage() {}
 
 func (x *KeyShortcutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[20]
+	mi := &file_agent_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1164,7 +1757,7 @@ func (x *KeyShortcutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyShortcutRequest.ProtoReflect.Descriptor instead.
 func (*KeyShortcutRequest) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{20}
+	return file_agent_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *KeyShortcutRequest) GetKeys() string {
@@ -1186,7 +1779,7 @@ type KeyShortcutResponse struct {
 
 func (x *KeyShortcutResponse) Reset() {
 	*x = KeyShortcutResponse{}
-	mi := &file_agent_proto_msgTypes[21]
+	mi := &file_agent_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1198,7 +1791,7 @@ func (x *KeyShortcutResponse) String() string {
 func (*KeyShortcutResponse) ProtoMessage() {}
 
 func (x *KeyShortcutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[21]
+	mi := &file_agent_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1211,7 +1804,7 @@ func (x *KeyShortcutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyShortcutResponse.ProtoReflect.Descriptor instead.
 func (*KeyShortcutResponse) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{21}
+	return file_agent_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *KeyShortcutResponse) GetOk() bool {
@@ -1251,7 +1844,7 @@ type TypeTextRequest struct {
 
 func (x *TypeTextRequest) Reset() {
 	*x = TypeTextRequest{}
-	mi := &file_agent_proto_msgTypes[22]
+	mi := &file_agent_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1263,7 +1856,7 @@ func (x *TypeTextRequest) String() string {
 func (*TypeTextRequest) ProtoMessage() {}
 
 func (x *TypeTextRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[22]
+	mi := &file_agent_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1276,7 +1869,7 @@ func (x *TypeTextRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TypeTextRequest.ProtoReflect.Descriptor instead.
 func (*TypeTextRequest) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{22}
+	return file_agent_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *TypeTextRequest) GetText() string {
@@ -1301,7 +1894,7 @@ type OpenAppRequest struct {
 
 func (x *OpenAppRequest) Reset() {
 	*x = OpenAppRequest{}
-	mi := &file_agent_proto_msgTypes[23]
+	mi := &file_agent_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1313,7 +1906,7 @@ func (x *OpenAppRequest) String() string {
 func (*OpenAppRequest) ProtoMessage() {}
 
 func (x *OpenAppRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[23]
+	mi := &file_agent_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1326,7 +1919,7 @@ func (x *OpenAppRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenAppRequest.ProtoReflect.Descriptor instead.
 func (*OpenAppRequest) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{23}
+	return file_agent_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *OpenAppRequest) GetName() string {
@@ -1367,7 +1960,7 @@ type OpenAppResponse struct {
 
 func (x *OpenAppResponse) Reset() {
 	*x = OpenAppResponse{}
-	mi := &file_agent_proto_msgTypes[24]
+	mi := &file_agent_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1379,7 +1972,7 @@ func (x *OpenAppResponse) String() string {
 func (*OpenAppResponse) ProtoMessage() {}
 
 func (x *OpenAppResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[24]
+	mi := &file_agent_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1392,7 +1985,7 @@ func (x *OpenAppResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenAppResponse.ProtoReflect.Descriptor instead.
 func (*OpenAppResponse) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{24}
+	return file_agent_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *OpenAppResponse) GetOk() bool {
@@ -1427,7 +2020,7 @@ type ExecRequest struct {
 
 func (x *ExecRequest) Reset() {
 	*x = ExecRequest{}
-	mi := &file_agent_proto_msgTypes[25]
+	mi := &file_agent_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1439,7 +2032,7 @@ func (x *ExecRequest) String() string {
 func (*ExecRequest) ProtoMessage() {}
 
 func (x *ExecRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[25]
+	mi := &file_agent_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1452,7 +2045,7 @@ func (x *ExecRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecRequest.ProtoReflect.Descriptor instead.
 func (*ExecRequest) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{25}
+	return file_agent_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ExecRequest) GetCommand() string {
@@ -1512,7 +2105,7 @@ type ExecResponse struct {
 
 func (x *ExecResponse) Reset() {
 	*x = ExecResponse{}
-	mi := &file_agent_proto_msgTypes[26]
+	mi := &file_agent_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1524,7 +2117,7 @@ func (x *ExecResponse) String() string {
 func (*ExecResponse) ProtoMessage() {}
 
 func (x *ExecResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_proto_msgTypes[26]
+	mi := &file_agent_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1537,7 +2130,7 @@ func (x *ExecResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecResponse.ProtoReflect.Descriptor instead.
 func (*ExecResponse) Descriptor() ([]byte, []int) {
-	return file_agent_proto_rawDescGZIP(), []int{26}
+	return file_agent_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ExecResponse) GetOk() bool {
@@ -1639,10 +2232,19 @@ const file_agent_proto_rawDesc = "" +
 	"\x04rect\x18\x03 \x01(\v2\x15.desktopagent.v1.RectR\x04rect\x12\x1b\n" +
 	"\twindow_id\x18\x04 \x01(\tR\bwindowId\x12\x16\n" +
 	"\x06format\x18\x05 \x01(\tR\x06format\x12\x18\n" +
-	"\aquality\x18\x06 \x01(\x05R\aquality\"9\n" +
+	"\aquality\x18\x06 \x01(\x05R\aquality\"\xd0\x01\n" +
+	"\fCaptureFrame\x12\x1f\n" +
+	"\vimage_width\x18\x01 \x01(\x05R\n" +
+	"imageWidth\x12!\n" +
+	"\fimage_height\x18\x02 \x01(\x05R\vimageHeight\x12\x19\n" +
+	"\borigin_x\x18\x03 \x01(\x05R\aoriginX\x12\x19\n" +
+	"\borigin_y\x18\x04 \x01(\x05R\aoriginY\x12!\n" +
+	"\fscreen_width\x18\x05 \x01(\x05R\vscreenWidth\x12#\n" +
+	"\rscreen_height\x18\x06 \x01(\x05R\fscreenHeight\"n\n" +
 	"\x0fCaptureResponse\x12\x12\n" +
 	"\x04mime\x18\x01 \x01(\tR\x04mime\x12\x12\n" +
-	"\x04data\x18\x02 \x01(\fR\x04data\"F\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\x123\n" +
+	"\x05frame\x18\x03 \x01(\v2\x1d.desktopagent.v1.CaptureFrameR\x05frame\"F\n" +
 	"\x10MouseMoveRequest\x12\f\n" +
 	"\x01x\x18\x01 \x01(\x05R\x01x\x12\f\n" +
 	"\x01y\x18\x02 \x01(\x05R\x01y\x12\x16\n" +
@@ -1658,7 +2260,54 @@ const file_agent_proto_rawDesc = "" +
 	"\x06from_y\x18\x02 \x01(\x05R\x05fromY\x12\x11\n" +
 	"\x04to_x\x18\x03 \x01(\x05R\x03toX\x12\x11\n" +
 	"\x04to_y\x18\x04 \x01(\x05R\x03toY\x12\x16\n" +
-	"\x06button\x18\x05 \x01(\tR\x06button\"?\n" +
+	"\x06button\x18\x05 \x01(\tR\x06button\"\xd4\x01\n" +
+	"\x11ClickImageRequest\x12\f\n" +
+	"\x01x\x18\x01 \x01(\x05R\x01x\x12\f\n" +
+	"\x01y\x18\x02 \x01(\x05R\x01y\x12\x16\n" +
+	"\x06button\x18\x03 \x01(\tR\x06button\x12\x16\n" +
+	"\x06double\x18\x04 \x01(\bR\x06double\x12\x1d\n" +
+	"\n" +
+	"view_width\x18\x05 \x01(\x05R\tviewWidth\x12\x1f\n" +
+	"\vview_height\x18\x06 \x01(\x05R\n" +
+	"viewHeight\x123\n" +
+	"\x05frame\x18\a \x01(\v2\x1d.desktopagent.v1.CaptureFrameR\x05frame\"\x8f\x01\n" +
+	"\x12ClickImageResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x19\n" +
+	"\bscreen_x\x18\x02 \x01(\x05R\ascreenX\x12\x19\n" +
+	"\bscreen_y\x18\x03 \x01(\x05R\ascreenY\x123\n" +
+	"\x05frame\x18\x04 \x01(\v2\x1d.desktopagent.v1.CaptureFrameR\x05frame\"\xbb\x01\n" +
+	"\x10MoveImageRequest\x12\f\n" +
+	"\x01x\x18\x01 \x01(\x05R\x01x\x12\f\n" +
+	"\x01y\x18\x02 \x01(\x05R\x01y\x12\x16\n" +
+	"\x06smooth\x18\x03 \x01(\bR\x06smooth\x12\x1d\n" +
+	"\n" +
+	"view_width\x18\x04 \x01(\x05R\tviewWidth\x12\x1f\n" +
+	"\vview_height\x18\x05 \x01(\x05R\n" +
+	"viewHeight\x123\n" +
+	"\x05frame\x18\x06 \x01(\v2\x1d.desktopagent.v1.CaptureFrameR\x05frame\"\x8e\x01\n" +
+	"\x11MoveImageResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x19\n" +
+	"\bscreen_x\x18\x02 \x01(\x05R\ascreenX\x12\x19\n" +
+	"\bscreen_y\x18\x03 \x01(\x05R\ascreenY\x123\n" +
+	"\x05frame\x18\x04 \x01(\v2\x1d.desktopagent.v1.CaptureFrameR\x05frame\"\xf3\x01\n" +
+	"\x10DragImageRequest\x12\x15\n" +
+	"\x06from_x\x18\x01 \x01(\x05R\x05fromX\x12\x15\n" +
+	"\x06from_y\x18\x02 \x01(\x05R\x05fromY\x12\x11\n" +
+	"\x04to_x\x18\x03 \x01(\x05R\x03toX\x12\x11\n" +
+	"\x04to_y\x18\x04 \x01(\x05R\x03toY\x12\x16\n" +
+	"\x06button\x18\x05 \x01(\tR\x06button\x12\x1d\n" +
+	"\n" +
+	"view_width\x18\x06 \x01(\x05R\tviewWidth\x12\x1f\n" +
+	"\vview_height\x18\a \x01(\x05R\n" +
+	"viewHeight\x123\n" +
+	"\x05frame\x18\b \x01(\v2\x1d.desktopagent.v1.CaptureFrameR\x05frame\"\xe0\x01\n" +
+	"\x11DragImageResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\"\n" +
+	"\rfrom_screen_x\x18\x02 \x01(\x05R\vfromScreenX\x12\"\n" +
+	"\rfrom_screen_y\x18\x03 \x01(\x05R\vfromScreenY\x12\x1e\n" +
+	"\vto_screen_x\x18\x04 \x01(\x05R\ttoScreenX\x12\x1e\n" +
+	"\vto_screen_y\x18\x05 \x01(\x05R\ttoScreenY\x123\n" +
+	"\x05frame\x18\x06 \x01(\v2\x1d.desktopagent.v1.CaptureFrameR\x05frame\"?\n" +
 	"\rKeyTapRequest\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1c\n" +
 	"\tmodifiers\x18\x02 \x03(\tR\tmodifiers\"(\n" +
@@ -1694,7 +2343,7 @@ const file_agent_proto_rawDesc = "" +
 	"\x06stderr\x18\x04 \x01(\tR\x06stderr\x12\x1b\n" +
 	"\ttimed_out\x18\x05 \x01(\bR\btimedOut\x12\x1a\n" +
 	"\bdetached\x18\x06 \x01(\bR\bdetached\x12\x10\n" +
-	"\x03pid\x18\a \x01(\x05R\x03pid2\xc6\t\n" +
+	"\x03pid\x18\a \x01(\x05R\x03pid2\xc5\v\n" +
 	"\x05Agent\x12I\n" +
 	"\x06Health\x12\x1e.desktopagent.v1.HealthRequest\x1a\x1f.desktopagent.v1.HealthResponse\x12X\n" +
 	"\vListWindows\x12#.desktopagent.v1.ListWindowsRequest\x1a$.desktopagent.v1.ListWindowsResponse\x12E\n" +
@@ -1708,7 +2357,11 @@ const file_agent_proto_rawDesc = "" +
 	"\tMouseMove\x12!.desktopagent.v1.MouseMoveRequest\x1a\x14.desktopagent.v1.Ack\x12F\n" +
 	"\n" +
 	"MouseClick\x12\".desktopagent.v1.MouseClickRequest\x1a\x14.desktopagent.v1.Ack\x12D\n" +
-	"\tMouseDrag\x12!.desktopagent.v1.MouseDragRequest\x1a\x14.desktopagent.v1.Ack\x12>\n" +
+	"\tMouseDrag\x12!.desktopagent.v1.MouseDragRequest\x1a\x14.desktopagent.v1.Ack\x12U\n" +
+	"\n" +
+	"ClickImage\x12\".desktopagent.v1.ClickImageRequest\x1a#.desktopagent.v1.ClickImageResponse\x12R\n" +
+	"\tMoveImage\x12!.desktopagent.v1.MoveImageRequest\x1a\".desktopagent.v1.MoveImageResponse\x12R\n" +
+	"\tDragImage\x12!.desktopagent.v1.DragImageRequest\x1a\".desktopagent.v1.DragImageResponse\x12>\n" +
 	"\x06KeyTap\x12\x1e.desktopagent.v1.KeyTapRequest\x1a\x14.desktopagent.v1.Ack\x12X\n" +
 	"\vKeyShortcut\x12#.desktopagent.v1.KeyShortcutRequest\x1a$.desktopagent.v1.KeyShortcutResponse\x12B\n" +
 	"\bTypeText\x12 .desktopagent.v1.TypeTextRequest\x1a\x14.desktopagent.v1.Ack\x12L\n" +
@@ -1727,7 +2380,7 @@ func file_agent_proto_rawDescGZIP() []byte {
 	return file_agent_proto_rawDescData
 }
 
-var file_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_agent_proto_goTypes = []any{
 	(*HealthRequest)(nil),        // 0: desktopagent.v1.HealthRequest
 	(*HealthResponse)(nil),       // 1: desktopagent.v1.HealthResponse
@@ -1744,18 +2397,25 @@ var file_agent_proto_goTypes = []any{
 	(*GetScaleRequest)(nil),      // 12: desktopagent.v1.GetScaleRequest
 	(*GetScaleResponse)(nil),     // 13: desktopagent.v1.GetScaleResponse
 	(*CaptureRequest)(nil),       // 14: desktopagent.v1.CaptureRequest
-	(*CaptureResponse)(nil),      // 15: desktopagent.v1.CaptureResponse
-	(*MouseMoveRequest)(nil),     // 16: desktopagent.v1.MouseMoveRequest
-	(*MouseClickRequest)(nil),    // 17: desktopagent.v1.MouseClickRequest
-	(*MouseDragRequest)(nil),     // 18: desktopagent.v1.MouseDragRequest
-	(*KeyTapRequest)(nil),        // 19: desktopagent.v1.KeyTapRequest
-	(*KeyShortcutRequest)(nil),   // 20: desktopagent.v1.KeyShortcutRequest
-	(*KeyShortcutResponse)(nil),  // 21: desktopagent.v1.KeyShortcutResponse
-	(*TypeTextRequest)(nil),      // 22: desktopagent.v1.TypeTextRequest
-	(*OpenAppRequest)(nil),       // 23: desktopagent.v1.OpenAppRequest
-	(*OpenAppResponse)(nil),      // 24: desktopagent.v1.OpenAppResponse
-	(*ExecRequest)(nil),          // 25: desktopagent.v1.ExecRequest
-	(*ExecResponse)(nil),         // 26: desktopagent.v1.ExecResponse
+	(*CaptureFrame)(nil),         // 15: desktopagent.v1.CaptureFrame
+	(*CaptureResponse)(nil),      // 16: desktopagent.v1.CaptureResponse
+	(*MouseMoveRequest)(nil),     // 17: desktopagent.v1.MouseMoveRequest
+	(*MouseClickRequest)(nil),    // 18: desktopagent.v1.MouseClickRequest
+	(*MouseDragRequest)(nil),     // 19: desktopagent.v1.MouseDragRequest
+	(*ClickImageRequest)(nil),    // 20: desktopagent.v1.ClickImageRequest
+	(*ClickImageResponse)(nil),   // 21: desktopagent.v1.ClickImageResponse
+	(*MoveImageRequest)(nil),     // 22: desktopagent.v1.MoveImageRequest
+	(*MoveImageResponse)(nil),    // 23: desktopagent.v1.MoveImageResponse
+	(*DragImageRequest)(nil),     // 24: desktopagent.v1.DragImageRequest
+	(*DragImageResponse)(nil),    // 25: desktopagent.v1.DragImageResponse
+	(*KeyTapRequest)(nil),        // 26: desktopagent.v1.KeyTapRequest
+	(*KeyShortcutRequest)(nil),   // 27: desktopagent.v1.KeyShortcutRequest
+	(*KeyShortcutResponse)(nil),  // 28: desktopagent.v1.KeyShortcutResponse
+	(*TypeTextRequest)(nil),      // 29: desktopagent.v1.TypeTextRequest
+	(*OpenAppRequest)(nil),       // 30: desktopagent.v1.OpenAppRequest
+	(*OpenAppResponse)(nil),      // 31: desktopagent.v1.OpenAppResponse
+	(*ExecRequest)(nil),          // 32: desktopagent.v1.ExecRequest
+	(*ExecResponse)(nil),         // 33: desktopagent.v1.ExecResponse
 }
 var file_agent_proto_depIdxs = []int32{
 	2,  // 0: desktopagent.v1.Window.bounds:type_name -> desktopagent.v1.Rect
@@ -1763,43 +2423,56 @@ var file_agent_proto_depIdxs = []int32{
 	2,  // 2: desktopagent.v1.Display.bounds:type_name -> desktopagent.v1.Rect
 	9,  // 3: desktopagent.v1.ListDisplaysResponse.displays:type_name -> desktopagent.v1.Display
 	2,  // 4: desktopagent.v1.CaptureRequest.rect:type_name -> desktopagent.v1.Rect
-	0,  // 5: desktopagent.v1.Agent.Health:input_type -> desktopagent.v1.HealthRequest
-	4,  // 6: desktopagent.v1.Agent.ListWindows:input_type -> desktopagent.v1.ListWindowsRequest
-	6,  // 7: desktopagent.v1.Agent.FocusWindow:input_type -> desktopagent.v1.WindowIdRequest
-	6,  // 8: desktopagent.v1.Agent.LockWindow:input_type -> desktopagent.v1.WindowIdRequest
-	7,  // 9: desktopagent.v1.Agent.UnlockWindow:input_type -> desktopagent.v1.UnlockWindowRequest
-	10, // 10: desktopagent.v1.Agent.ListDisplays:input_type -> desktopagent.v1.ListDisplaysRequest
-	12, // 11: desktopagent.v1.Agent.GetScale:input_type -> desktopagent.v1.GetScaleRequest
-	14, // 12: desktopagent.v1.Agent.Capture:input_type -> desktopagent.v1.CaptureRequest
-	16, // 13: desktopagent.v1.Agent.MouseMove:input_type -> desktopagent.v1.MouseMoveRequest
-	17, // 14: desktopagent.v1.Agent.MouseClick:input_type -> desktopagent.v1.MouseClickRequest
-	18, // 15: desktopagent.v1.Agent.MouseDrag:input_type -> desktopagent.v1.MouseDragRequest
-	19, // 16: desktopagent.v1.Agent.KeyTap:input_type -> desktopagent.v1.KeyTapRequest
-	20, // 17: desktopagent.v1.Agent.KeyShortcut:input_type -> desktopagent.v1.KeyShortcutRequest
-	22, // 18: desktopagent.v1.Agent.TypeText:input_type -> desktopagent.v1.TypeTextRequest
-	23, // 19: desktopagent.v1.Agent.OpenApp:input_type -> desktopagent.v1.OpenAppRequest
-	25, // 20: desktopagent.v1.Agent.Exec:input_type -> desktopagent.v1.ExecRequest
-	1,  // 21: desktopagent.v1.Agent.Health:output_type -> desktopagent.v1.HealthResponse
-	5,  // 22: desktopagent.v1.Agent.ListWindows:output_type -> desktopagent.v1.ListWindowsResponse
-	8,  // 23: desktopagent.v1.Agent.FocusWindow:output_type -> desktopagent.v1.Ack
-	8,  // 24: desktopagent.v1.Agent.LockWindow:output_type -> desktopagent.v1.Ack
-	8,  // 25: desktopagent.v1.Agent.UnlockWindow:output_type -> desktopagent.v1.Ack
-	11, // 26: desktopagent.v1.Agent.ListDisplays:output_type -> desktopagent.v1.ListDisplaysResponse
-	13, // 27: desktopagent.v1.Agent.GetScale:output_type -> desktopagent.v1.GetScaleResponse
-	15, // 28: desktopagent.v1.Agent.Capture:output_type -> desktopagent.v1.CaptureResponse
-	8,  // 29: desktopagent.v1.Agent.MouseMove:output_type -> desktopagent.v1.Ack
-	8,  // 30: desktopagent.v1.Agent.MouseClick:output_type -> desktopagent.v1.Ack
-	8,  // 31: desktopagent.v1.Agent.MouseDrag:output_type -> desktopagent.v1.Ack
-	8,  // 32: desktopagent.v1.Agent.KeyTap:output_type -> desktopagent.v1.Ack
-	21, // 33: desktopagent.v1.Agent.KeyShortcut:output_type -> desktopagent.v1.KeyShortcutResponse
-	8,  // 34: desktopagent.v1.Agent.TypeText:output_type -> desktopagent.v1.Ack
-	24, // 35: desktopagent.v1.Agent.OpenApp:output_type -> desktopagent.v1.OpenAppResponse
-	26, // 36: desktopagent.v1.Agent.Exec:output_type -> desktopagent.v1.ExecResponse
-	21, // [21:37] is the sub-list for method output_type
-	5,  // [5:21] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	15, // 5: desktopagent.v1.CaptureResponse.frame:type_name -> desktopagent.v1.CaptureFrame
+	15, // 6: desktopagent.v1.ClickImageRequest.frame:type_name -> desktopagent.v1.CaptureFrame
+	15, // 7: desktopagent.v1.ClickImageResponse.frame:type_name -> desktopagent.v1.CaptureFrame
+	15, // 8: desktopagent.v1.MoveImageRequest.frame:type_name -> desktopagent.v1.CaptureFrame
+	15, // 9: desktopagent.v1.MoveImageResponse.frame:type_name -> desktopagent.v1.CaptureFrame
+	15, // 10: desktopagent.v1.DragImageRequest.frame:type_name -> desktopagent.v1.CaptureFrame
+	15, // 11: desktopagent.v1.DragImageResponse.frame:type_name -> desktopagent.v1.CaptureFrame
+	0,  // 12: desktopagent.v1.Agent.Health:input_type -> desktopagent.v1.HealthRequest
+	4,  // 13: desktopagent.v1.Agent.ListWindows:input_type -> desktopagent.v1.ListWindowsRequest
+	6,  // 14: desktopagent.v1.Agent.FocusWindow:input_type -> desktopagent.v1.WindowIdRequest
+	6,  // 15: desktopagent.v1.Agent.LockWindow:input_type -> desktopagent.v1.WindowIdRequest
+	7,  // 16: desktopagent.v1.Agent.UnlockWindow:input_type -> desktopagent.v1.UnlockWindowRequest
+	10, // 17: desktopagent.v1.Agent.ListDisplays:input_type -> desktopagent.v1.ListDisplaysRequest
+	12, // 18: desktopagent.v1.Agent.GetScale:input_type -> desktopagent.v1.GetScaleRequest
+	14, // 19: desktopagent.v1.Agent.Capture:input_type -> desktopagent.v1.CaptureRequest
+	17, // 20: desktopagent.v1.Agent.MouseMove:input_type -> desktopagent.v1.MouseMoveRequest
+	18, // 21: desktopagent.v1.Agent.MouseClick:input_type -> desktopagent.v1.MouseClickRequest
+	19, // 22: desktopagent.v1.Agent.MouseDrag:input_type -> desktopagent.v1.MouseDragRequest
+	20, // 23: desktopagent.v1.Agent.ClickImage:input_type -> desktopagent.v1.ClickImageRequest
+	22, // 24: desktopagent.v1.Agent.MoveImage:input_type -> desktopagent.v1.MoveImageRequest
+	24, // 25: desktopagent.v1.Agent.DragImage:input_type -> desktopagent.v1.DragImageRequest
+	26, // 26: desktopagent.v1.Agent.KeyTap:input_type -> desktopagent.v1.KeyTapRequest
+	27, // 27: desktopagent.v1.Agent.KeyShortcut:input_type -> desktopagent.v1.KeyShortcutRequest
+	29, // 28: desktopagent.v1.Agent.TypeText:input_type -> desktopagent.v1.TypeTextRequest
+	30, // 29: desktopagent.v1.Agent.OpenApp:input_type -> desktopagent.v1.OpenAppRequest
+	32, // 30: desktopagent.v1.Agent.Exec:input_type -> desktopagent.v1.ExecRequest
+	1,  // 31: desktopagent.v1.Agent.Health:output_type -> desktopagent.v1.HealthResponse
+	5,  // 32: desktopagent.v1.Agent.ListWindows:output_type -> desktopagent.v1.ListWindowsResponse
+	8,  // 33: desktopagent.v1.Agent.FocusWindow:output_type -> desktopagent.v1.Ack
+	8,  // 34: desktopagent.v1.Agent.LockWindow:output_type -> desktopagent.v1.Ack
+	8,  // 35: desktopagent.v1.Agent.UnlockWindow:output_type -> desktopagent.v1.Ack
+	11, // 36: desktopagent.v1.Agent.ListDisplays:output_type -> desktopagent.v1.ListDisplaysResponse
+	13, // 37: desktopagent.v1.Agent.GetScale:output_type -> desktopagent.v1.GetScaleResponse
+	16, // 38: desktopagent.v1.Agent.Capture:output_type -> desktopagent.v1.CaptureResponse
+	8,  // 39: desktopagent.v1.Agent.MouseMove:output_type -> desktopagent.v1.Ack
+	8,  // 40: desktopagent.v1.Agent.MouseClick:output_type -> desktopagent.v1.Ack
+	8,  // 41: desktopagent.v1.Agent.MouseDrag:output_type -> desktopagent.v1.Ack
+	21, // 42: desktopagent.v1.Agent.ClickImage:output_type -> desktopagent.v1.ClickImageResponse
+	23, // 43: desktopagent.v1.Agent.MoveImage:output_type -> desktopagent.v1.MoveImageResponse
+	25, // 44: desktopagent.v1.Agent.DragImage:output_type -> desktopagent.v1.DragImageResponse
+	8,  // 45: desktopagent.v1.Agent.KeyTap:output_type -> desktopagent.v1.Ack
+	28, // 46: desktopagent.v1.Agent.KeyShortcut:output_type -> desktopagent.v1.KeyShortcutResponse
+	8,  // 47: desktopagent.v1.Agent.TypeText:output_type -> desktopagent.v1.Ack
+	31, // 48: desktopagent.v1.Agent.OpenApp:output_type -> desktopagent.v1.OpenAppResponse
+	33, // 49: desktopagent.v1.Agent.Exec:output_type -> desktopagent.v1.ExecResponse
+	31, // [31:50] is the sub-list for method output_type
+	12, // [12:31] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_agent_proto_init() }
@@ -1813,7 +2486,7 @@ func file_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_proto_rawDesc), len(file_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   27,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

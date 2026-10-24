@@ -3,10 +3,12 @@ package mcp_test
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver/fake"
+	"github.com/SmilingXinyi/desktop-agent/pkg/pointer"
 	mcpserver "github.com/SmilingXinyi/desktop-agent/pkg/server/mcp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -45,6 +47,7 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 		"list_displays": true, "screen_scale": true, "capture_screen": true,
 		"mouse_position": true, "mouse_move": true, "mouse_click": true,
 		"mouse_drag": true, "mouse_scroll": true,
+		"click_image": true, "move_image": true, "drag_image": true,
 		"key_tap": true, "fire_shortcut": true, "type_text": true,
 		"open_app": true, "exec_command": true,
 		"uia_list_windows": true, "uia_dump": true, "uia_find": true,
@@ -237,6 +240,91 @@ func TestMCPToolsWithFakeDriver(t *testing.T) {
 	}
 	if !res.IsError {
 		t.Fatal("expected IsError for missing window")
+	}
+}
+
+func TestMCPClickImageUsesCaptureFrame(t *testing.T) {
+	drv := &fake.Driver{
+		ImageScale: 2,
+		Displays: []driver.Display{{
+			Index:   0,
+			Bounds:  driver.Rect{X: 100, Y: 50, Width: 200, Height: 100},
+			Primary: true,
+		}},
+	}
+	srv := mcpserver.New(drv)
+	ctx := context.Background()
+	t1, t2 := mcp.NewInMemoryTransports()
+	serverSession, err := srv.MCP().Connect(ctx, t1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer serverSession.Close()
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "v0.0.1"}, nil)
+	cs, err := client.Connect(ctx, t2, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+
+	res, err := cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "capture_screen",
+		Arguments: map[string]any{"mode": "display"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("capture: err=%v res=%+v", err, res)
+	}
+	foundFrame := false
+	for _, c := range res.Content {
+		tc, ok := c.(*mcp.TextContent)
+		if ok && strings.Contains(tc.Text, "frame image=400x200 screen=200x100 origin=100,50") {
+			foundFrame = true
+		}
+	}
+	if !foundFrame {
+		t.Fatalf("capture text missing frame: %+v", res.Content)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "click_image",
+		Arguments: map[string]any{"x": 200, "y": 100, "button": "right"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("click_image: err=%v res=%+v", err, res)
+	}
+	var clicked pointer.PointResult
+	mustUnmarshalStructured(t, res, &clicked)
+	if clicked.ScreenX != 200 || clicked.ScreenY != 100 || drv.CursorX != 200 || drv.CursorY != 100 {
+		t.Fatalf("clicked=%+v cursor=%d,%d", clicked, drv.CursorX, drv.CursorY)
+	}
+	if len(drv.Clicks) != 1 || drv.Clicks[0].Button != driver.MouseRight {
+		t.Fatalf("clicks=%v", drv.Clicks)
+	}
+
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "click_image", Arguments: map[string]any{"x": 1, "y": 1}})
+	// A second click still has a frame; missing frame is a fresh server.
+	if err != nil || res.IsError {
+		t.Fatalf("second click: err=%v res=%+v", err, res)
+	}
+
+	fresh := mcpserver.New(&fake.Driver{})
+	a, b := mcp.NewInMemoryTransports()
+	ss, err := fresh.MCP().Connect(ctx, a, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ss.Close()
+	cs2, err := client.Connect(ctx, b, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs2.Close()
+	res, err = cs2.CallTool(ctx, &mcp.CallToolParams{Name: "click_image", Arguments: map[string]any{"x": 1, "y": 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.IsError {
+		t.Fatal("expected error when no capture frame is stored")
 	}
 }
 

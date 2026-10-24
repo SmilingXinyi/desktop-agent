@@ -215,7 +215,30 @@ paths:
                   enum: [png, jpeg]
       responses:
         "200":
-          description: Image bytes
+          description: >
+            Image bytes. The capture frame (bitmap size and the mouse-space
+            rectangle it covers) is returned in headers for click-image,
+            move-image, and drag-image. The server also remembers this frame
+            until the next capture.
+          headers:
+            X-Capture-Image-Width:
+              schema: { type: integer }
+              description: Screenshot width in pixels
+            X-Capture-Image-Height:
+              schema: { type: integer }
+              description: Screenshot height in pixels
+            X-Capture-Origin-X:
+              schema: { type: integer }
+              description: Mouse-space X of the screenshot top-left
+            X-Capture-Origin-Y:
+              schema: { type: integer }
+              description: Mouse-space Y of the screenshot top-left
+            X-Capture-Screen-Width:
+              schema: { type: integer }
+              description: Mouse-space width covered by the screenshot
+            X-Capture-Screen-Height:
+              schema: { type: integer }
+              description: Mouse-space height covered by the screenshot
           content:
             image/png: {}
             image/jpeg: {}
@@ -333,6 +356,120 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean }
+  /api/v1/mouse/click-image:
+    post:
+      summary: Click a point in the latest screenshot
+      description: >
+        x and y are pixels of a screenshot (top-left is 0,0), not raw mouse
+        coordinates. The server maps them through the capture frame so DPI
+        scale and window or display origin are applied, then moves and clicks.
+        Uses the latest capture in this process when frame is omitted.
+        view_width and view_height replace the bitmap size when the coordinates
+        were chosen on a resized copy of that capture.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [x, y]
+              properties:
+                x: { type: integer, description: Screenshot X in pixels }
+                y: { type: integer, description: Screenshot Y in pixels }
+                button:
+                  type: string
+                  enum: [left, right, center]
+                  default: left
+                double:
+                  type: boolean
+                  default: false
+                view_width: { type: integer, description: Resized image width the coordinates refer to }
+                view_height: { type: integer, description: Resized image height the coordinates refer to }
+                frame:
+                  $ref: '#/components/schemas/CaptureFrame'
+            example:
+              x: 1440
+              y: 900
+              button: left
+      responses:
+        "200":
+          description: Clicked, with the mouse coordinates that were used
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImagePointResult'
+              example:
+                ok: true
+                screen_x: 720
+                screen_y: 450
+  /api/v1/mouse/move-image:
+    post:
+      summary: Move to a point in the latest screenshot
+      description: >
+        x and y are screenshot pixels. Mapped the same way as click-image,
+        then the cursor moves to the resulting mouse coordinates.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [x, y]
+              properties:
+                x: { type: integer, description: Screenshot X in pixels }
+                y: { type: integer, description: Screenshot Y in pixels }
+                smooth:
+                  type: boolean
+                  default: false
+                  description: When true, slide linearly to the mapped point
+                view_width: { type: integer }
+                view_height: { type: integer }
+                frame:
+                  $ref: '#/components/schemas/CaptureFrame'
+            example:
+              x: 1440
+              y: 900
+              smooth: false
+      responses:
+        "200":
+          description: Moved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImagePointResult'
+  /api/v1/mouse/drag-image:
+    post:
+      summary: Drag between two points in the latest screenshot
+      description: >
+        Endpoints are screenshot pixels. Both are mapped through the capture
+        frame before the drag.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_x, from_y, to_x, to_y]
+              properties:
+                from_x: { type: integer }
+                from_y: { type: integer }
+                to_x: { type: integer }
+                to_y: { type: integer }
+                button:
+                  type: string
+                  enum: [left, right, center]
+                  default: left
+                view_width: { type: integer }
+                view_height: { type: integer }
+                frame:
+                  $ref: '#/components/schemas/CaptureFrame'
+      responses:
+        "200":
+          description: Dragged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageDragResult'
   /api/v1/mouse/scroll:
     post:
       summary: Scroll mouse wheel
@@ -778,6 +915,38 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PermissionStatus'
+    CaptureFrame:
+      type: object
+      description: >
+        Maps screenshot pixels onto mouse coordinates for one capture.
+        screen = origin + map(image pixel), using the bitmap size versus the
+        mouse-space rectangle the bitmap covers.
+      required: [image_width, image_height, origin_x, origin_y, screen_width, screen_height]
+      properties:
+        image_width: { type: integer }
+        image_height: { type: integer }
+        origin_x: { type: integer }
+        origin_y: { type: integer }
+        screen_width: { type: integer }
+        screen_height: { type: integer }
+    ImagePointResult:
+      type: object
+      properties:
+        ok: { type: boolean }
+        screen_x: { type: integer, description: Mouse X after mapping }
+        screen_y: { type: integer, description: Mouse Y after mapping }
+        frame:
+          $ref: '#/components/schemas/CaptureFrame'
+    ImageDragResult:
+      type: object
+      properties:
+        ok: { type: boolean }
+        from_screen_x: { type: integer }
+        from_screen_y: { type: integer }
+        to_screen_x: { type: integer }
+        to_screen_y: { type: integer }
+        frame:
+          $ref: '#/components/schemas/CaptureFrame'
     Scale:
       type: object
       properties:

@@ -5,6 +5,7 @@ import (
 	"context"
 	"image"
 	"image/color"
+	"math"
 	"strings"
 	"sync"
 
@@ -55,6 +56,11 @@ type Driver struct {
 	ExecResult driver.ExecResult
 	lockedID   driver.WindowID
 	locked     bool
+
+	// ImageScale multiplies captured bitmap size relative to the screen rect.
+	// Zero or negative means 1, so the bitmap matches the rect. Use this to
+	// simulate a Retina / DPI capture that is larger than mouse coordinates.
+	ImageScale float64
 }
 
 // Click records a mouse click invocation.
@@ -198,7 +204,8 @@ func (d *Driver) CaptureDisplay(ctx context.Context, displayIndex int) (image.Im
 	}
 	d.CapturedModes = append(d.CapturedModes, "display")
 	b := displays[displayIndex].Bounds
-	return solidImage(b.Width, b.Height, color.RGBA{R: 30, G: 144, B: 255, A: 255}), nil
+	w, h := scaleDim(b.Width, d.ImageScale), scaleDim(b.Height, d.ImageScale)
+	return solidImage(w, h, color.RGBA{R: 30, G: 144, B: 255, A: 255}), nil
 }
 
 func (d *Driver) CaptureRect(_ context.Context, rect image.Rectangle) (image.Image, error) {
@@ -211,7 +218,8 @@ func (d *Driver) CaptureRect(_ context.Context, rect image.Rectangle) (image.Ima
 		return nil, driver.ErrInvalidArgument
 	}
 	d.CapturedModes = append(d.CapturedModes, "rect")
-	return solidImage(rect.Dx(), rect.Dy(), color.RGBA{R: 50, G: 205, B: 50, A: 255}), nil
+	w, h := scaleDim(rect.Dx(), d.ImageScale), scaleDim(rect.Dy(), d.ImageScale)
+	return solidImage(w, h, color.RGBA{R: 50, G: 205, B: 50, A: 255}), nil
 }
 
 func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID) (image.Image, error) {
@@ -225,7 +233,8 @@ func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID) (image.I
 		return nil, d.FailCapture
 	}
 	d.CapturedModes = append(d.CapturedModes, "window:"+string(id))
-	return solidImage(w.Bounds.Width, w.Bounds.Height, color.RGBA{R: 255, G: 140, B: 0, A: 255}), nil
+	bw, bh := scaleDim(w.Bounds.Width, d.ImageScale), scaleDim(w.Bounds.Height, d.ImageScale)
+	return solidImage(bw, bh, color.RGBA{R: 255, G: 140, B: 0, A: 255}), nil
 }
 
 func (d *Driver) MouseMove(_ context.Context, x, y int, smooth bool) error {
@@ -363,6 +372,17 @@ func (d *Driver) failKeyboard() error {
 		return d.FailKeyboard
 	}
 	return nil
+}
+
+func scaleDim(n int, scale float64) int {
+	if scale <= 0 {
+		scale = 1
+	}
+	v := int(math.Round(float64(n) * scale))
+	if v < 1 {
+		return 1
+	}
+	return v
 }
 
 func (d *Driver) UIAWindows(_ context.Context, query driver.UIAWindowQuery) ([]driver.UIAWindow, error) {

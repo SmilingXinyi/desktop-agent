@@ -13,6 +13,7 @@ import (
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver"
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver/fake"
 	"github.com/SmilingXinyi/desktop-agent/pkg/driver/remote"
+	"github.com/SmilingXinyi/desktop-agent/pkg/pointer"
 	httpserver "github.com/SmilingXinyi/desktop-agent/pkg/server/http"
 )
 
@@ -128,6 +129,56 @@ func TestRemoteDriverAgainstHTTP(t *testing.T) {
 	}
 	if _, err := bad.ListWindows(ctx); err == nil {
 		t.Fatal("expected unauthorized")
+	}
+}
+
+func TestRemoteClickImageForwardsToAgent(t *testing.T) {
+	fakeDrv := &fake.Driver{
+		ImageScale: 2,
+		Displays: []driver.Display{{
+			Index:   0,
+			Bounds:  driver.Rect{X: 100, Y: 50, Width: 200, Height: 100},
+			Primary: true,
+		}},
+	}
+	httpSrv := httpserver.New(config.Default(), fakeDrv)
+	ts := httptest.NewServer(httpSrv.Handler())
+	t.Cleanup(ts.Close)
+
+	drv, err := remote.New(remote.Config{BaseURL: ts.URL, HTTPClient: ts.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := drv.CaptureDisplay(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	// Image pixel (0,0) must be mapped by the remote agent (origin 100,50),
+	// not treated as a raw mouse coordinate and not mapped twice.
+	out, err := drv.ClickImage(ctx, pointer.ClickInput{X: 0, Y: 0, Button: driver.MouseLeft})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.ScreenX != 100 || out.ScreenY != 50 {
+		t.Fatalf("mapped=%+v", out)
+	}
+	if fakeDrv.CursorX != 100 || fakeDrv.CursorY != 50 {
+		t.Fatalf("cursor=%d,%d moves=%v", fakeDrv.CursorX, fakeDrv.CursorY, fakeDrv.Moves)
+	}
+	if len(fakeDrv.Clicks) != 1 {
+		t.Fatalf("clicks=%v", fakeDrv.Clicks)
+	}
+
+	moved, err := drv.MoveImage(ctx, pointer.MoveInput{X: 0, Y: 0, Smooth: true})
+	if err != nil || moved.ScreenX != 100 || !fakeDrv.Moves[len(fakeDrv.Moves)-1].Smooth {
+		t.Fatalf("move=%+v err=%v moves=%v", moved, err, fakeDrv.Moves)
+	}
+	dragged, err := drv.DragImage(ctx, pointer.DragInput{FromX: 0, FromY: 0, ToX: 399, ToY: 199})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dragged.FromScreenX != 100 || dragged.ToScreenX != 299 || dragged.ToScreenY != 149 {
+		t.Fatalf("drag=%+v", dragged)
 	}
 }
 
