@@ -21,4 +21,6 @@ type CaptureRequest struct {
 	Format string `json:"format,omitempty"`
 	// Quality is jpeg quality 1-100.
 	Quality int `json:"quality,omitempty"`
+	// IncludeCursor composites the current mouse cursor onto the screenshot.
+	IncludeCursor bool `json:"include_cursor,omitempty"`
 }

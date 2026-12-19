@@ -42,9 +42,9 @@ type Driver interface {
 
 	// Screen
 	ListDisplays(ctx context.Context) ([]Display, error)
-	CaptureDisplay(ctx context.Context, displayIndex int) (image.Image, error)
-	CaptureRect(ctx context.Context, rect image.Rectangle) (image.Image, error)
-	CaptureWindow(ctx context.Context, id WindowID) (image.Image, error)
+	CaptureDisplay(ctx context.Context, displayIndex int, opts CaptureOptions) (image.Image, error)
+	CaptureRect(ctx context.Context, rect image.Rectangle, opts CaptureOptions) (image.Image, error)
+	CaptureWindow(ctx context.Context, id WindowID, opts CaptureOptions) (image.Image, error)
 
 	// Mouse
 	// MouseMove moves the cursor to (x,y). When smooth is true, slides linearly

@@ -127,28 +127,31 @@ func (d *Driver) ListDisplays(ctx context.Context) ([]driver.Display, error) {
 	return out.Displays, nil
 }
 
-func (d *Driver) CaptureDisplay(ctx context.Context, displayIndex int) (image.Image, error) {
+func (d *Driver) CaptureDisplay(ctx context.Context, displayIndex int, opts driver.CaptureOptions) (image.Image, error) {
 	return d.capture(ctx, map[string]any{
-		"mode":          "display",
-		"display_index": displayIndex,
-		"format":        "png",
+		"mode":           "display",
+		"display_index":  displayIndex,
+		"format":         "png",
+		"include_cursor": opts.IncludeCursor,
 	})
 }
 
-func (d *Driver) CaptureRect(ctx context.Context, rect image.Rectangle) (image.Image, error) {
+func (d *Driver) CaptureRect(ctx context.Context, rect image.Rectangle, opts driver.CaptureOptions) (image.Image, error) {
 	r := driver.FromImageRect(rect)
 	return d.capture(ctx, map[string]any{
-		"mode":   "rect",
-		"rect":   r,
-		"format": "png",
+		"mode":           "rect",
+		"rect":           r,
+		"format":         "png",
+		"include_cursor": opts.IncludeCursor,
 	})
 }
 
-func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID) (image.Image, error) {
+func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID, opts driver.CaptureOptions) (image.Image, error) {
 	return d.capture(ctx, map[string]any{
-		"mode":      "window",
-		"window_id": string(id),
-		"format":    "png",
+		"mode":           "window",
+		"window_id":      string(id),
+		"format":         "png",
+		"include_cursor": opts.IncludeCursor,
 	})
 }
 

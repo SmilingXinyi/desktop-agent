@@ -97,6 +97,7 @@ message CaptureRequest {
   string window_id = 4;
   string format = 5; // png | jpeg
   int32 quality = 6;
+  bool include_cursor = 7; // draw the mouse cursor onto the screenshot
 }
 
 // CaptureFrame maps screenshot pixels onto mouse coordinates for one capture.

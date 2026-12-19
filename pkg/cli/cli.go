@@ -136,7 +136,7 @@ Commands:
   windows locked        Show locked window
   screen displays       List displays (includes desktop scale)
   screen scale          Show desktop DPI / scale factor
-  screen capture        Capture display / window / rect (--display|--window|--rect)
+  screen capture        Capture display / window / rect (--display|--window|--rect [--cursor])
   mouse position        Print cursor position
   mouse move            Move cursor (--x --y [--smooth])
   mouse click           Click (--button --double [--x --y])

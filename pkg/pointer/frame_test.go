@@ -119,7 +119,7 @@ func TestFrameFromImageAndScreenRect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	img, err := drv.CaptureDisplay(ctx, 0)
+	img, err := drv.CaptureDisplay(ctx, 0, driver.CaptureOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}

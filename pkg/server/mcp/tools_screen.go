@@ -27,10 +27,11 @@ type screenScaleOut struct {
 }
 
 type captureScreenIn struct {
-	Mode         string       `json:"mode,omitempty" jsonschema:"capture mode: display, rect, or window (default display)"`
-	DisplayIndex int          `json:"display_index,omitempty" jsonschema:"display index when mode=display"`
-	Rect         *driver.Rect `json:"rect,omitempty" jsonschema:"screen rectangle when mode=rect (physical pixels)"`
-	WindowID     string       `json:"window_id,omitempty" jsonschema:"window id when mode=window"`
+	Mode          string       `json:"mode,omitempty" jsonschema:"capture mode: display, rect, or window (default display)"`
+	DisplayIndex  int          `json:"display_index,omitempty" jsonschema:"display index when mode=display"`
+	Rect          *driver.Rect `json:"rect,omitempty" jsonschema:"screen rectangle when mode=rect (physical pixels)"`
+	WindowID      string       `json:"window_id,omitempty" jsonschema:"window id when mode=window"`
+	IncludeCursor bool         `json:"include_cursor,omitempty" jsonschema:"draw the mouse cursor onto the screenshot"`
 }
 
 func (s *Server) registerScreenTools() {
@@ -46,7 +47,7 @@ func (s *Server) registerScreenTools() {
 
 	mcp.AddTool(s.server, &mcp.Tool{
 		Name:        "capture_screen",
-		Description: "Capture a screenshot (display, rect, or window) as PNG from the active MCP backend: local desktop if mcp was started without --remote, or the remote agent serve desktop if --remote was set. Never falls back across backends.",
+		Description: "Capture a screenshot (display, rect, or window) as PNG from the active MCP backend: local desktop if mcp was started without --remote, or the remote agent serve desktop if --remote was set. Never falls back across backends. Set include_cursor=true to draw the mouse cursor onto the image.",
 	}, s.toolCaptureScreen)
 }
 
@@ -98,13 +99,14 @@ func (s *Server) toolCaptureScreen(ctx context.Context, _ *mcp.CallToolRequest, 
 	}
 
 	var img image.Image
+	opts := driver.CaptureOptions{IncludeCursor: in.IncludeCursor}
 	switch mode {
 	case "display":
-		img, err = s.drv.CaptureDisplay(ctx, in.DisplayIndex)
+		img, err = s.drv.CaptureDisplay(ctx, in.DisplayIndex, opts)
 	case "rect":
-		img, err = s.drv.CaptureRect(ctx, screen.ToImageRect())
+		img, err = s.drv.CaptureRect(ctx, screen.ToImageRect(), opts)
 	case "window":
-		img, err = s.drv.CaptureWindow(ctx, driver.WindowID(in.WindowID))
+		img, err = s.drv.CaptureWindow(ctx, driver.WindowID(in.WindowID), opts)
 	default:
 		return nil, nil, fmt.Errorf("%w: mode must be display|rect|window", driver.ErrInvalidArgument)
 	}

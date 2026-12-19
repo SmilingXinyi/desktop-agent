@@ -107,7 +107,7 @@ desktop-agent/
 | GET | `/api/v1/windows/locked` | 当前锁定窗口 |
 | GET | `/api/v1/screen/displays` | 显示器列表（附带 scale） |
 | GET | `/api/v1/screen/scale` | 桌面缩放 / DPI（`factor`、`dpi`、`awareness`；坐标为物理像素） |
-| POST | `/api/v1/screen/capture` | 截图（display / rect / window）；响应头带本次截图 frame |
+| POST | `/api/v1/screen/capture` | 截图（display / rect / window）；`include_cursor=true` 时把鼠标画进图；响应头带本次截图 frame |
 | GET | `/api/v1/mouse/position` | 鼠标当前位置 |
 | POST | `/api/v1/mouse/move` | 移动鼠标（`smooth=true` 时线性滑动，否则瞬移） |
 | POST | `/api/v1/mouse/click` | 点击（鼠标坐标） |
@@ -161,6 +161,7 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 ./bin/agent screen displays --json
 ./bin/agent screen scale --json                          # 桌面缩放 factor / dpi
 ./bin/agent screen capture --display 0 -o desktop.png    # 整个桌面
+./bin/agent screen capture --display 0 --cursor -o desktop-cursor.png # 画出鼠标
 
 ./bin/agent screen capture --window <id> -o window.png   # 窗口截图
 ./bin/agent screen capture --rect 0,0,800,600 -o rect.png
@@ -275,6 +276,8 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 启动后看 stderr 日志：`mode=local` 或 `mode=remote:http://...`，可确认当前后端。
 
 主要 Tools：`list_windows`、`focus_window`、`lock_window`、`capture_screen`、`mouse_move`、`mouse_click`、`click_image`、`move_image`、`drag_image`、`key_tap`、`fire_shortcut`、`type_text`、`open_app`、`exec_command`，以及 UI Automation：`uia_list_windows`、`uia_dump`、`uia_find`、`uia_invoke`、`uia_set_value`、`uia_element_at`（完整列表见 `pkg/server/mcp`）。
+
+`capture_screen` 默认不含鼠标光标；传 `include_cursor=true` 会把当前光标画进截图。光标隐藏时画面保持原样。
 
 `click_image` / `move_image` / `drag_image` 的坐标是最近一次 `capture_screen` 的像素（左上角为 0,0）。服务端用该次截图的位图尺寸和鼠标坐标系矩形做映射，因此高 DPI 下截图比屏幕大、或窗口截图带原点时，点击会落到对应位置。`mouse_click` 仍使用原始鼠标坐标。若模型看到的是缩放后的图，传入 `view_width` / `view_height`。
 

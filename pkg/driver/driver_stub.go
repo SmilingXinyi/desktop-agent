@@ -41,13 +41,13 @@ func (d *stubDriver) LockedWindow(context.Context) (*Window, error) {
 func (d *stubDriver) ListDisplays(context.Context) ([]Display, error) {
 	return nil, ErrUnsupported
 }
-func (d *stubDriver) CaptureDisplay(context.Context, int) (image.Image, error) {
+func (d *stubDriver) CaptureDisplay(context.Context, int, CaptureOptions) (image.Image, error) {
 	return nil, ErrUnsupported
 }
-func (d *stubDriver) CaptureRect(context.Context, image.Rectangle) (image.Image, error) {
+func (d *stubDriver) CaptureRect(context.Context, image.Rectangle, CaptureOptions) (image.Image, error) {
 	return nil, ErrUnsupported
 }
-func (d *stubDriver) CaptureWindow(context.Context, WindowID) (image.Image, error) {
+func (d *stubDriver) CaptureWindow(context.Context, WindowID, CaptureOptions) (image.Image, error) {
 	return nil, ErrUnsupported
 }
 func (d *stubDriver) MouseMove(context.Context, int, int, bool) error { return ErrUnsupported }

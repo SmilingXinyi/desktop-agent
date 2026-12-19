@@ -34,7 +34,7 @@ func TestIntegration_ListDisplaysAndCaptureDesktop(t *testing.T) {
 		t.Fatal("no displays")
 	}
 
-	img, err := drv.CaptureDisplay(ctx, displays[0].Index)
+	img, err := drv.CaptureDisplay(ctx, displays[0].Index, driver.CaptureOptions{})
 	if err != nil {
 		// Bare Xvfb without a compositor/WM often returns EOF from screenshot backends.
 		t.Skipf("desktop capture unavailable in this environment: %v", err)
@@ -44,6 +44,15 @@ func TestIntegration_ListDisplaysAndCaptureDesktop(t *testing.T) {
 		t.Fatalf("desktop capture too small: %v", b)
 	}
 	t.Logf("desktop capture %dx%d on display %d", b.Dx(), b.Dy(), displays[0].Index)
+
+	withCursor, err := drv.CaptureDisplay(ctx, displays[0].Index, driver.CaptureOptions{IncludeCursor: true})
+	if err != nil {
+		t.Fatalf("capture with cursor: %v", err)
+	}
+	cb := withCursor.Bounds()
+	if cb.Dx() != b.Dx() || cb.Dy() != b.Dy() {
+		t.Fatalf("cursor capture size=%v want %v", cb, b)
+	}
 }
 
 func TestIntegration_WindowListGetAndCapture(t *testing.T) {
@@ -80,7 +89,7 @@ func TestIntegration_WindowListGetAndCapture(t *testing.T) {
 		t.Logf("focus skipped: %v", err)
 	}
 
-	img, err := drv.CaptureWindow(ctx, win.ID)
+	img, err := drv.CaptureWindow(ctx, win.ID, driver.CaptureOptions{})
 	if err != nil {
 		t.Logf("window capture skipped: %v", err)
 		return
@@ -161,7 +170,7 @@ func TestStub_UnsupportedContract(t *testing.T) {
 	if _, err := drv.ListWindows(ctx); !errors.Is(err, driver.ErrUnsupported) {
 		t.Fatalf("ListWindows err=%v", err)
 	}
-	if _, err := drv.CaptureDisplay(ctx, 0); !errors.Is(err, driver.ErrUnsupported) {
+	if _, err := drv.CaptureDisplay(ctx, 0, driver.CaptureOptions{}); !errors.Is(err, driver.ErrUnsupported) {
 		t.Fatalf("CaptureDisplay err=%v", err)
 	}
 	if err := drv.MouseMove(ctx, 1, 1, false); !errors.Is(err, driver.ErrUnsupported) {

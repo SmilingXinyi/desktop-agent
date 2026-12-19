@@ -79,7 +79,7 @@ func TestRemoteDriverAgainstHTTP(t *testing.T) {
 		t.Fatalf("typed=%v", fakeDrv.Typed)
 	}
 
-	img, err := drv.CaptureDisplay(ctx, 0)
+	img, err := drv.CaptureDisplay(ctx, 0, driver.CaptureOptions{})
 	if err != nil {
 		t.Fatalf("CaptureDisplay: %v", err)
 	}
@@ -150,7 +150,7 @@ func TestRemoteClickImageForwardsToAgent(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if _, err := drv.CaptureDisplay(ctx, 0); err != nil {
+	if _, err := drv.CaptureDisplay(ctx, 0, driver.CaptureOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	// Image pixel (0,0) must be mapped by the remote agent (origin 100,50),
@@ -192,12 +192,35 @@ func TestRemoteCaptureRect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	img, err := drv.CaptureRect(context.Background(), image.Rect(0, 0, 40, 30))
+	img, err := drv.CaptureRect(context.Background(), image.Rect(0, 0, 40, 30), driver.CaptureOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if img.Bounds().Dx() != 40 || img.Bounds().Dy() != 30 {
 		t.Fatalf("bounds=%v", img.Bounds())
+	}
+}
+
+func TestRemoteCaptureIncludeCursor(t *testing.T) {
+	fakeDrv := &fake.Driver{CursorX: 8, CursorY: 9}
+	httpSrv := httpserver.New(config.Default(), fakeDrv)
+	ts := httptest.NewServer(httpSrv.Handler())
+	t.Cleanup(ts.Close)
+
+	drv, err := remote.New(remote.Config{BaseURL: ts.URL, HTTPClient: ts.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := drv.CaptureDisplay(context.Background(), 0, driver.CaptureOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	withCursor, err := drv.CaptureDisplay(context.Background(), 0, driver.CaptureOptions{IncludeCursor: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain.At(8, 9) == withCursor.At(8, 9) {
+		t.Fatal("remote include_cursor did not change the cursor pixel")
 	}
 }
 

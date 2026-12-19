@@ -72,6 +72,7 @@ func (a *App) cmdScreenCapture(args []string) int {
 	outPath := fs.String("o", "", "output file path (png/jpg)")
 	format := fs.String("format", "png", "png|jpeg")
 	quality := fs.Int("quality", 85, "jpeg quality")
+	includeCursor := fs.Bool("cursor", false, "draw the mouse cursor onto the screenshot")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
@@ -103,17 +104,18 @@ func (a *App) cmdScreenCapture(args []string) int {
 			img image.Image
 			err error
 		)
+		opts := driver.CaptureOptions{IncludeCursor: *includeCursor}
 		switch {
 		case *windowID != "":
-			img, err = drv.CaptureWindow(ctx, driver.WindowID(*windowID))
+			img, err = drv.CaptureWindow(ctx, driver.WindowID(*windowID), opts)
 		case *rectStr != "":
 			r, perr := parseRect(*rectStr)
 			if perr != nil {
 				return perr
 			}
-			img, err = drv.CaptureRect(ctx, r.ToImageRect())
+			img, err = drv.CaptureRect(ctx, r.ToImageRect(), opts)
 		default:
-			img, err = drv.CaptureDisplay(ctx, *display)
+			img, err = drv.CaptureDisplay(ctx, *display, opts)
 		}
 		if err != nil {
 			return err
