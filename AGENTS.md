@@ -321,7 +321,7 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 | Workflow | 触发 | 作用 |
 |----------|------|------|
 | `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成）。`upload-artifact` 失败（含配额满）不使 job 失败；integration 自己构建，不下载这些产物。Windows 优先用 runner 镜像自带的 MinGW gcc（`C:\mingw64\bin`，否则 `C:\msys64\mingw64\bin` 或 PATH 上的 `gcc`），找不到才用 `msys2/setup-msys2` 安装 `mingw-w64-x86_64-gcc`。`CC` 不设置，`CGO_ENABLED=1` |
-| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release）。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件。`overwrite_files` 只替换同名资产，不删除其他平台已有文件。`workflow_dispatch` 的 `only` 可为 `all`（默认）、`windows` 或 `darwin`。Windows 的 MinGW 选择与 CI 相同。镜像没有 Info-ZIP 时，Package 之前用预装的 `7z` 在 PATH 上提供 `zip -qr`（dispatch 旧 tag 时 checkout 的仍是该 tag 的 `package.sh`）。`package.sh` 在没有 `zip` 时改用 `7z`，再不行用 PowerShell `Compress-Archive` |
+| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release）。`darwin/amd64` 在 `macos-26-intel` 上原生构建，`darwin/arm64` 在 `macos-latest` 上构建；macOS job 会核对 runner 架构。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件。`overwrite_files` 只替换同名资产，不删除其他平台已有文件。`workflow_dispatch` 的 `only` 可为 `all`（默认）、`windows` 或 `darwin`。Windows 的 MinGW 选择与 CI 相同。镜像没有 Info-ZIP 时，Package 之前用预装的 `7z` 在 PATH 上提供 `zip -qr`（dispatch 旧 tag 时 checkout 的仍是该 tag 的 `package.sh`）。`package.sh` 在没有 `zip` 时改用 `7z`，再不行用 PowerShell `Compress-Archive` |
 
 发布示例：
 
