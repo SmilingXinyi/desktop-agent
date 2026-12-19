@@ -133,18 +133,26 @@ func (d *linuxDriver) LockedWindow(ctx context.Context) (*Window, error) {
 func (d *linuxDriver) ListDisplays(ctx context.Context) ([]Display, error) {
 	return d.ops.listDisplays(ctx)
 }
-func (d *linuxDriver) CaptureDisplay(ctx context.Context, i int) (image.Image, error) {
-	return d.ops.captureDisplay(ctx, i)
+func (d *linuxDriver) CaptureDisplay(ctx context.Context, i int, opts CaptureOptions) (image.Image, error) {
+	return captureDisplayWithCursor(ctx, d, d.ListDisplays, d.ops.captureDisplay, i, opts)
 }
-func (d *linuxDriver) CaptureRect(ctx context.Context, r image.Rectangle) (image.Image, error) {
-	return d.ops.captureRect(ctx, r)
+func (d *linuxDriver) CaptureRect(ctx context.Context, r image.Rectangle, opts CaptureOptions) (image.Image, error) {
+	img, err := d.ops.captureRect(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	return applyCursorOption(ctx, d, img, FromImageRect(r), opts)
 }
-func (d *linuxDriver) CaptureWindow(ctx context.Context, id WindowID) (image.Image, error) {
+func (d *linuxDriver) CaptureWindow(ctx context.Context, id WindowID, opts CaptureOptions) (image.Image, error) {
 	w, err := d.GetWindow(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return d.ops.captureRect(ctx, w.Bounds.ToImageRect())
+	img, err := d.ops.captureRect(ctx, w.Bounds.ToImageRect())
+	if err != nil {
+		return nil, err
+	}
+	return applyCursorOption(ctx, d, img, w.Bounds, opts)
 }
 
 func (d *linuxDriver) MouseMove(ctx context.Context, x, y int, smooth bool) error {

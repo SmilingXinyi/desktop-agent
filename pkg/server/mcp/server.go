@@ -42,7 +42,7 @@ const serverInstructions = `Desktop automation tools (windows, screen capture, m
 Backend is fixed when this MCP process starts (exclusive, no runtime switch):
 - Without --remote / DESKTOP_AGENT_REMOTE: LOCAL mode — tools control the machine running this mcp binary (screenshots are of that local desktop).
 - With --remote <agent-http-url>: REMOTE mode — every tool call is proxied to that agent serve HTTP API only. There is no fallback to the local desktop if remote fails.
-- capture_screen always captures whichever backend was selected above. If --remote points at 127.0.0.1 on the same machine as mcp, you will see this machine's screen because that is the remote target.
+- capture_screen always captures whichever backend was selected above. If --remote points at 127.0.0.1 on the same machine as mcp, you will see this machine's screen because that is the remote target. Pass include_cursor=true to draw the mouse cursor onto the screenshot.
 - open_app launches apps/files/URIs on the selected backend desktop.
 - exec_command runs argv/shell commands on the selected backend host (use detach=true for shutdown).
 - click_image, move_image, and drag_image take pixels of the latest capture_screen image (top-left is 0,0). They map DPI scale and capture origin onto mouse coordinates. mouse_move, mouse_click, and mouse_drag still use raw mouse coordinates.

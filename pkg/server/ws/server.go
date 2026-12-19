@@ -219,10 +219,11 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 		case "start_stream":
 			streamCancel()
 			var body struct {
-				Mode         string `json:"mode"`
-				DisplayIndex int    `json:"display_index"`
-				Format       string `json:"format"`
-				Quality      int    `json:"quality"`
+				Mode          string `json:"mode"`
+				DisplayIndex  int    `json:"display_index"`
+				Format        string `json:"format"`
+				Quality       int    `json:"quality"`
+				IncludeCursor bool   `json:"include_cursor"`
 			}
 			_ = json.Unmarshal(msg.Data, &body)
 			if body.Mode == "" {
@@ -236,7 +237,7 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 			}
 			streamCtx, cancelStream := context.WithCancel(ctx)
 			streamCancel = cancelStream
-			go s.streamFrames(streamCtx, writeJSON, writeBinary, body.DisplayIndex, body.Format, body.Quality)
+			go s.streamFrames(streamCtx, writeJSON, writeBinary, body.DisplayIndex, body.Format, body.Quality, body.IncludeCursor)
 			_ = writeJSON(outbound{Type: "start_stream", OK: true})
 		case "stop_stream":
 			streamCancel()
@@ -262,6 +263,7 @@ func (s *Server) streamFrames(
 	displayIndex int,
 	format string,
 	quality int,
+	includeCursor bool,
 ) {
 	ticker := time.NewTicker(s.cfg.Capture.StreamInterval)
 	defer ticker.Stop()
@@ -270,7 +272,7 @@ func (s *Server) streamFrames(
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			img, err := s.drv.CaptureDisplay(ctx, displayIndex)
+			img, err := s.drv.CaptureDisplay(ctx, displayIndex, driver.CaptureOptions{IncludeCursor: includeCursor})
 			if err != nil {
 				_ = writeJSON(outbound{Type: "frame", Error: err.Error()})
 				return

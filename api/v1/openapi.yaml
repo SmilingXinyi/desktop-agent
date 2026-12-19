@@ -213,6 +213,9 @@ paths:
                 format:
                   type: string
                   enum: [png, jpeg]
+                include_cursor:
+                  type: boolean
+                  description: Draw the current mouse cursor onto the screenshot. Default false.
       responses:
         "200":
           description: >

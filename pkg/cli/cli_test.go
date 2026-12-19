@@ -199,6 +199,31 @@ func TestCLI_ScreenDisplaysAndCapture(t *testing.T) {
 	assertPNGSize(t, windowPath, 800, 600)
 }
 
+func TestCLI_ScreenCaptureCursor(t *testing.T) {
+	drv := &fake.Driver{CursorX: 20, CursorY: 30}
+	app, _, stderr := newTestApp(t, drv)
+	dir := t.TempDir()
+
+	plainPath := filepath.Join(dir, "plain.png")
+	if code := app.Run([]string{"screen", "capture", "--display", "0", "-o", plainPath}); code != cli.ExitOK {
+		t.Fatalf("plain capture exit=%d stderr=%s", code, stderr.String())
+	}
+	cursorPath := filepath.Join(dir, "cursor.png")
+	if code := app.Run([]string{"screen", "capture", "--display", "0", "--cursor", "-o", cursorPath}); code != cli.ExitOK {
+		t.Fatalf("cursor capture exit=%d stderr=%s", code, stderr.String())
+	}
+	plain := decodePNG(t, plainPath)
+	withCursor := decodePNG(t, cursorPath)
+	if imagesEqual(plain, withCursor) {
+		t.Fatal("expected --cursor to change screenshot pixels")
+	}
+	// Fallback arrow tip is drawn at the cursor position.
+	r, g, b, _ := withCursor.At(20, 30).RGBA()
+	if r == 0x1e00 && g == 0x9000 && b == 0xff00 {
+		t.Fatalf("cursor tip pixel unchanged at 20,30")
+	}
+}
+
 func TestCLI_ClickImage(t *testing.T) {
 	drv := &fake.Driver{}
 	app, stdout, stderr := newTestApp(t, drv)
@@ -616,6 +641,15 @@ func TestCLI_UIA(t *testing.T) {
 
 func assertPNGSize(t *testing.T, path string, wantW, wantH int) {
 	t.Helper()
+	img := decodePNG(t, path)
+	b := img.Bounds()
+	if b.Dx() != wantW || b.Dy() != wantH {
+		t.Fatalf("%s size=%dx%d want %dx%d", path, b.Dx(), b.Dy(), wantW, wantH)
+	}
+}
+
+func decodePNG(t *testing.T, path string) image.Image {
+	t.Helper()
 	f, err := os.Open(path)
 	if err != nil {
 		t.Fatal(err)
@@ -625,9 +659,20 @@ func assertPNGSize(t *testing.T, path string, wantW, wantH int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := img.Bounds()
-	if b.Dx() != wantW || b.Dy() != wantH {
-		t.Fatalf("%s size=%dx%d want %dx%d", path, b.Dx(), b.Dy(), wantW, wantH)
+	return img
+}
+
+func imagesEqual(a, b image.Image) bool {
+	if a.Bounds() != b.Bounds() {
+		return false
 	}
-	_ = image.Image(img)
+	r := a.Bounds()
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			if a.At(x, y) != b.At(x, y) {
+				return false
+			}
+		}
+	}
+	return true
 }

@@ -239,12 +239,13 @@ func (s *Server) handleScreenScale(w http.ResponseWriter, r *http.Request) {
 }
 
 type captureBody struct {
-	Mode         string          `json:"mode"`
-	DisplayIndex int             `json:"display_index"`
-	Rect         *driver.Rect    `json:"rect"`
-	WindowID     driver.WindowID `json:"window_id"`
-	Format       string          `json:"format"`
-	Quality      int             `json:"quality"`
+	Mode          string          `json:"mode"`
+	DisplayIndex  int             `json:"display_index"`
+	Rect          *driver.Rect    `json:"rect"`
+	WindowID      driver.WindowID `json:"window_id"`
+	Format        string          `json:"format"`
+	Quality       int             `json:"quality"`
+	IncludeCursor bool            `json:"include_cursor"`
 }
 
 func (s *Server) handleCapture(w http.ResponseWriter, r *http.Request) {
@@ -272,13 +273,14 @@ func (s *Server) handleCapture(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var img image.Image
+	opts := driver.CaptureOptions{IncludeCursor: body.IncludeCursor}
 	switch mode {
 	case "display":
-		img, err = s.drv.CaptureDisplay(r.Context(), body.DisplayIndex)
+		img, err = s.drv.CaptureDisplay(r.Context(), body.DisplayIndex, opts)
 	case "rect":
-		img, err = s.drv.CaptureRect(r.Context(), screen.ToImageRect())
+		img, err = s.drv.CaptureRect(r.Context(), screen.ToImageRect(), opts)
 	case "window":
-		img, err = s.drv.CaptureWindow(r.Context(), body.WindowID)
+		img, err = s.drv.CaptureWindow(r.Context(), body.WindowID, opts)
 	default:
 		writeErr(w, http.StatusBadRequest, "mode must be display|rect|window")
 		return

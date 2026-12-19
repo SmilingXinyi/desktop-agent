@@ -1,8 +1,10 @@
 package mcp_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"image"
 	"strings"
 	"testing"
 
@@ -432,4 +434,52 @@ func mustUnmarshalStructured(t *testing.T, res *mcp.CallToolResult, dst any) {
 	if err := json.Unmarshal(raw, dst); err != nil {
 		t.Fatalf("unmarshal structured %s: %v", string(raw), err)
 	}
+}
+
+func TestMCPCaptureIncludeCursor(t *testing.T) {
+	drv := &fake.Driver{CursorX: 14, CursorY: 16}
+	srv := mcpserver.New(drv)
+	ctx := context.Background()
+	t1, t2 := mcp.NewInMemoryTransports()
+	serverSession, err := srv.MCP().Connect(ctx, t1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer serverSession.Close()
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "v0.0.1"}, nil)
+	cs, err := client.Connect(ctx, t2, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+
+	plain := captureMCPImage(t, cs, map[string]any{"mode": "display"})
+	withCursor := captureMCPImage(t, cs, map[string]any{"mode": "display", "include_cursor": true})
+	if plain.At(14, 16) == withCursor.At(14, 16) {
+		t.Fatal("include_cursor did not change the cursor pixel")
+	}
+}
+
+func captureMCPImage(t *testing.T, cs *mcp.ClientSession, args map[string]any) image.Image {
+	t.Helper()
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{
+		Name:      "capture_screen",
+		Arguments: args,
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("capture_screen: err=%v res=%+v", err, res)
+	}
+	for _, c := range res.Content {
+		imgContent, ok := c.(*mcp.ImageContent)
+		if !ok {
+			continue
+		}
+		img, _, err := image.Decode(bytes.NewReader(imgContent.Data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return img
+	}
+	t.Fatal("capture_screen missing ImageContent")
+	return nil
 }

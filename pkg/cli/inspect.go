@@ -178,7 +178,7 @@ func runInspect(ctx context.Context, drv driver.Driver, outDir string) inspectRe
 
 	// 5) Desktop capture
 	if len(displays) > 0 {
-		img, err := drv.CaptureDisplay(ctx, displays[0].Index)
+		img, err := drv.CaptureDisplay(ctx, displays[0].Index, driver.CaptureOptions{})
 		if err != nil {
 			report.Checks = append(report.Checks, inspectCheck{
 				Name:   "desktop_capture",

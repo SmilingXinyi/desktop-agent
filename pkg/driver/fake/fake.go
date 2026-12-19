@@ -189,7 +189,7 @@ func (d *Driver) ListDisplays(context.Context) ([]driver.Display, error) {
 	return out, nil
 }
 
-func (d *Driver) CaptureDisplay(ctx context.Context, displayIndex int) (image.Image, error) {
+func (d *Driver) CaptureDisplay(ctx context.Context, displayIndex int, opts driver.CaptureOptions) (image.Image, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.FailCapture != nil {
@@ -205,10 +205,11 @@ func (d *Driver) CaptureDisplay(ctx context.Context, displayIndex int) (image.Im
 	d.CapturedModes = append(d.CapturedModes, "display")
 	b := displays[displayIndex].Bounds
 	w, h := scaleDim(b.Width, d.ImageScale), scaleDim(b.Height, d.ImageScale)
-	return solidImage(w, h, color.RGBA{R: 30, G: 144, B: 255, A: 255}), nil
+	img := solidImage(w, h, color.RGBA{R: 30, G: 144, B: 255, A: 255})
+	return d.maybeCursorLocked(img, b, opts)
 }
 
-func (d *Driver) CaptureRect(_ context.Context, rect image.Rectangle) (image.Image, error) {
+func (d *Driver) CaptureRect(_ context.Context, rect image.Rectangle, opts driver.CaptureOptions) (image.Image, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.FailCapture != nil {
@@ -219,10 +220,11 @@ func (d *Driver) CaptureRect(_ context.Context, rect image.Rectangle) (image.Ima
 	}
 	d.CapturedModes = append(d.CapturedModes, "rect")
 	w, h := scaleDim(rect.Dx(), d.ImageScale), scaleDim(rect.Dy(), d.ImageScale)
-	return solidImage(w, h, color.RGBA{R: 50, G: 205, B: 50, A: 255}), nil
+	img := solidImage(w, h, color.RGBA{R: 50, G: 205, B: 50, A: 255})
+	return d.maybeCursorLocked(img, driver.FromImageRect(rect), opts)
 }
 
-func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID) (image.Image, error) {
+func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID, opts driver.CaptureOptions) (image.Image, error) {
 	w, err := d.GetWindow(ctx, id)
 	if err != nil {
 		return nil, err
@@ -234,7 +236,18 @@ func (d *Driver) CaptureWindow(ctx context.Context, id driver.WindowID) (image.I
 	}
 	d.CapturedModes = append(d.CapturedModes, "window:"+string(id))
 	bw, bh := scaleDim(w.Bounds.Width, d.ImageScale), scaleDim(w.Bounds.Height, d.ImageScale)
-	return solidImage(bw, bh, color.RGBA{R: 255, G: 140, B: 0, A: 255}), nil
+	img := solidImage(bw, bh, color.RGBA{R: 255, G: 140, B: 0, A: 255})
+	return d.maybeCursorLocked(img, w.Bounds, opts)
+}
+
+func (d *Driver) maybeCursorLocked(img image.Image, screen driver.Rect, opts driver.CaptureOptions) (image.Image, error) {
+	if !opts.IncludeCursor {
+		return img, nil
+	}
+	if d.FailMouse != nil {
+		return nil, d.FailMouse
+	}
+	return driver.OverlayCursor(img, screen, d.CursorX, d.CursorY, driver.FallbackCursorSprite()), nil
 }
 
 func (d *Driver) MouseMove(_ context.Context, x, y int, smooth bool) error {

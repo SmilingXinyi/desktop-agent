@@ -131,13 +131,14 @@ func (s *Server) Capture(ctx context.Context, req *agentv1.CaptureRequest) (*age
 		return nil, mapErr(err)
 	}
 	var img image.Image
+	opts := driver.CaptureOptions{IncludeCursor: req.GetIncludeCursor()}
 	switch mode {
 	case "display":
-		img, err = s.drv.CaptureDisplay(ctx, int(req.GetDisplayIndex()))
+		img, err = s.drv.CaptureDisplay(ctx, int(req.GetDisplayIndex()), opts)
 	case "rect":
-		img, err = s.drv.CaptureRect(ctx, screen.ToImageRect())
+		img, err = s.drv.CaptureRect(ctx, screen.ToImageRect(), opts)
 	case "window":
-		img, err = s.drv.CaptureWindow(ctx, driver.WindowID(req.GetWindowId()))
+		img, err = s.drv.CaptureWindow(ctx, driver.WindowID(req.GetWindowId()), opts)
 	default:
 		return nil, status.Error(codes.InvalidArgument, "mode must be display|rect|window")
 	}

@@ -736,6 +736,7 @@ type CaptureRequest struct {
 	WindowId      string                 `protobuf:"bytes,4,opt,name=window_id,json=windowId,proto3" json:"window_id,omitempty"`
 	Format        string                 `protobuf:"bytes,5,opt,name=format,proto3" json:"format,omitempty"` // png | jpeg
 	Quality       int32                  `protobuf:"varint,6,opt,name=quality,proto3" json:"quality,omitempty"`
+	IncludeCursor bool                   `protobuf:"varint,7,opt,name=include_cursor,json=includeCursor,proto3" json:"include_cursor,omitempty"` // draw the mouse cursor onto the screenshot
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -810,6 +811,13 @@ func (x *CaptureRequest) GetQuality() int32 {
 		return x.Quality
 	}
 	return 0
+}
+
+func (x *CaptureRequest) GetIncludeCursor() bool {
+	if x != nil {
+		return x.IncludeCursor
+	}
+	return false
 }
 
 // CaptureFrame maps screenshot pixels onto mouse coordinates for one capture.
@@ -2225,14 +2233,15 @@ const file_agent_proto_rawDesc = "" +
 	"\x06factor\x18\x01 \x01(\x01R\x06factor\x12\x10\n" +
 	"\x03dpi\x18\x02 \x01(\x01R\x03dpi\x12\x16\n" +
 	"\x06coords\x18\x03 \x01(\tR\x06coords\x12\x1a\n" +
-	"\bplatform\x18\x04 \x01(\tR\bplatform\"\xc3\x01\n" +
+	"\bplatform\x18\x04 \x01(\tR\bplatform\"\xea\x01\n" +
 	"\x0eCaptureRequest\x12\x12\n" +
 	"\x04mode\x18\x01 \x01(\tR\x04mode\x12#\n" +
 	"\rdisplay_index\x18\x02 \x01(\x05R\fdisplayIndex\x12)\n" +
 	"\x04rect\x18\x03 \x01(\v2\x15.desktopagent.v1.RectR\x04rect\x12\x1b\n" +
 	"\twindow_id\x18\x04 \x01(\tR\bwindowId\x12\x16\n" +
 	"\x06format\x18\x05 \x01(\tR\x06format\x12\x18\n" +
-	"\aquality\x18\x06 \x01(\x05R\aquality\"\xd0\x01\n" +
+	"\aquality\x18\x06 \x01(\x05R\aquality\x12%\n" +
+	"\x0einclude_cursor\x18\a \x01(\bR\rincludeCursor\"\xd0\x01\n" +
 	"\fCaptureFrame\x12\x1f\n" +
 	"\vimage_width\x18\x01 \x01(\x05R\n" +
 	"imageWidth\x12!\n" +

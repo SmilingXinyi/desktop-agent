@@ -104,6 +104,36 @@ func TestCaptureHeadersAndClickImage(t *testing.T) {
 	}
 }
 
+func TestCaptureIncludeCursor(t *testing.T) {
+	drv := &fake.Driver{CursorX: 12, CursorY: 18}
+	srv := httpserver.New(config.Default(), drv)
+
+	plain := postJSON(t, srv, "/api/v1/screen/capture", map[string]any{"mode": "display", "display_index": 0})
+	if plain.Code != http.StatusOK {
+		t.Fatalf("plain status=%d body=%s", plain.Code, plain.Body.String())
+	}
+	withCursor := postJSON(t, srv, "/api/v1/screen/capture", map[string]any{
+		"mode": "display", "display_index": 0, "include_cursor": true,
+	})
+	if withCursor.Code != http.StatusOK {
+		t.Fatalf("cursor status=%d body=%s", withCursor.Code, withCursor.Body.String())
+	}
+	plainImg, _, err := image.Decode(plain.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cursorImg, _, err := image.Decode(withCursor.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plainImg.Bounds() != cursorImg.Bounds() {
+		t.Fatalf("bounds plain=%v cursor=%v", plainImg.Bounds(), cursorImg.Bounds())
+	}
+	if plainImg.At(12, 18) == cursorImg.At(12, 18) {
+		t.Fatal("include_cursor did not change the cursor pixel")
+	}
+}
+
 func TestClickImageWithoutCapture(t *testing.T) {
 	srv := httpserver.New(config.Default(), &fake.Driver{})
 	rec := postJSON(t, srv, "/api/v1/mouse/click-image", map[string]any{"x": 1, "y": 2})
