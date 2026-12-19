@@ -24,7 +24,7 @@ permissions:
   contents: write
 
 concurrency:
-  # Isolate by commit so a stuck tag run (e.g. starved macos-13) cannot block a re-tag.
+  # Isolate by commit so a stuck tag run cannot block a re-tag.
   group: release-${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 
@@ -46,16 +46,17 @@ jobs:
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             only="${{ inputs.only }}"
           fi
-          # macos-14 cross-compiles darwin/amd64. macos-13 runners are often starved.
+          # darwin/amd64 builds natively on the Intel image. macos-14 was retired
+          # on 2026-11-02, so that label never receives a runner.
           case "${only}" in
             all)
-              include='[{"os":"windows-latest","goos":"windows","goarch":"amd64"},{"os":"macos-14","goos":"darwin","goarch":"amd64"},{"os":"macos-latest","goos":"darwin","goarch":"arm64"}]'
+              include='[{"os":"windows-latest","goos":"windows","goarch":"amd64"},{"os":"macos-26-intel","goos":"darwin","goarch":"amd64"},{"os":"macos-latest","goos":"darwin","goarch":"arm64"}]'
               ;;
             windows)
               include='[{"os":"windows-latest","goos":"windows","goarch":"amd64"}]'
               ;;
             darwin)
-              include='[{"os":"macos-14","goos":"darwin","goarch":"amd64"},{"os":"macos-latest","goos":"darwin","goarch":"arm64"}]'
+              include='[{"os":"macos-26-intel","goos":"darwin","goarch":"amd64"},{"os":"macos-latest","goos":"darwin","goarch":"arm64"}]'
               ;;
             *)
               echo "unsupported only=${only}" >&2
@@ -86,6 +87,28 @@ jobs:
         with:
           go-version: "1.25.x"
           cache: true
+
+      # CGO desktop builds must match the runner CPU. A retired or mislabeled
+      # image would otherwise cross-compile, or sit queued with no runner.
+      - name: Check runner architecture
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          host="$(uname -m)"
+          case "${{ matrix.goarch }}" in
+            amd64) want="x86_64" ;;
+            arm64) want="arm64" ;;
+            *)
+              echo "unsupported darwin goarch ${{ matrix.goarch }}" >&2
+              exit 1
+              ;;
+          esac
+          if [[ "${host}" != "${want}" ]]; then
+            echo "darwin/${{ matrix.goarch }} needs ${want}, runner is ${host}" >&2
+            exit 1
+          fi
+          echo "runner arch ${host} matches darwin/${{ matrix.goarch }}"
 
       # windows-latest already ships niXman MinGW gcc (C:\mingw64\bin, on PATH).
       # Install only when that compiler is missing. CC stays unset and
