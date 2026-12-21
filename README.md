@@ -32,7 +32,7 @@ curl -fsSL \
   -H "Authorization: Bearer ${GITHUB_TOKEN}" \
   -H "Accept: application/vnd.github.raw" \
   "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" \
-  | sh -s -- --version v0.4.1
+  | sh -s -- --version v0.5.0
 ```
 
 安装完成后：
