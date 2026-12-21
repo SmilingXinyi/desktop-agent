@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Package bin/agent-* (+ matching mcp-*) into dist/ as standalone binaries.
-# Release assets are one file per binary (no archives). Also publishes the
-# macOS install helper and checksums for every file this run produced
-# (CHECKSUMS_FILE, default checksums.txt).
+# Package bin/desktop-agent-* (+ matching desktop-agent-mcp-*) into dist/
+# as standalone binaries. Release assets are one file per binary (no archives).
+# Also publishes the macOS install helper and checksums for every file this
+# run produced (CHECKSUMS_FILE, default checksums.txt).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -31,17 +31,21 @@ publish_standalone() {
 
 shopt -s nullglob
 packaged=0
-for bin in "${BIN}"/agent-*; do
+for bin in "${BIN}"/desktop-agent-*; do
   base="$(basename "${bin}")"
-  # Only package release-style names: agent-<os>-<arch>[.exe|-nocgo]
-  if [[ ! "${base}" =~ ^agent-[a-z0-9]+-[a-z0-9]+(-nocgo)?(\.exe)?$ ]]; then
+  # Skip the MCP companion; it is published next to the matching CLI binary.
+  if [[ "${base}" == desktop-agent-mcp-* ]]; then
+    continue
+  fi
+  # Only package release-style names: desktop-agent-<os>-<arch>[.exe|-nocgo]
+  if [[ ! "${base}" =~ ^desktop-agent-[a-z0-9]+-[a-z0-9]+(-nocgo)?(\.exe)?$ ]]; then
     echo "skip non-release binary: ${base}"
     continue
   fi
 
   publish_standalone "${bin}"
 
-  mcp_base="${base/agent-/mcp-}"
+  mcp_base="${base/desktop-agent-/desktop-agent-mcp-}"
   mcp_bin="${BIN}/${mcp_base}"
   if [[ -f "${mcp_bin}" ]]; then
     publish_standalone "${mcp_bin}"
@@ -53,7 +57,7 @@ for bin in "${BIN}"/agent-*; do
 done
 
 if [[ "${packaged}" -eq 0 ]]; then
-  echo "error: no release binaries matched agent-<os>-<arch> in ${BIN}" >&2
+  echo "error: no release binaries matched desktop-agent-<os>-<arch> in ${BIN}" >&2
   exit 1
 fi
 

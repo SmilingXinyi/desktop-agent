@@ -12,7 +12,7 @@ func main() {
 	// Without this, scale APIs commonly report factor=1 (96 DPI) on scaled displays.
 	dpi.Enable()
 
-	// Allow `agent` with no args / legacy bare flags to show help.
+	// Allow `desktop-agent` with no args / legacy bare flags to show help.
 	// Prefer explicit subcommands: serve, windows, screen, mouse, keyboard.
 	args := os.Args[1:]
 	if len(args) == 0 {

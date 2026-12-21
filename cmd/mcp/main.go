@@ -22,7 +22,7 @@ func main() {
 	log.SetFlags(log.LstdFlags | log.Lmsgprefix)
 	log.SetPrefix("desktop-agent-mcp: ")
 
-	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
+	fs := flag.NewFlagSet("desktop-agent-mcp", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
 	remoteURL := fs.String("remote", envOr("DESKTOP_AGENT_REMOTE", ""),
 		"exclusive remote mode: agent HTTP base URL (e.g. http://host:8080). When set, ALL tools (including screenshots) use only that server; no local desktop fallback. Empty = local Driver")
@@ -61,7 +61,7 @@ func openDriver(remoteURL, token string) (driver.Driver, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf("remote driver: %w", err)
 	}
-	return drv, "remote:"+remoteURL, nil
+	return drv, "remote:" + remoteURL, nil
 }
 
 func envOr(key, fallback string) string {

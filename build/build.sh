@@ -20,7 +20,11 @@ build_one() {
   if [[ "${goos}" == "windows" ]]; then
     ext=".exe"
   fi
-  local name="${cmd}-${goos}-${goarch}${ext}"
+  local prefix="desktop-agent"
+  if [[ "${cmd}" == "mcp" ]]; then
+    prefix="desktop-agent-mcp"
+  fi
+  local name="${prefix}-${goos}-${goarch}${ext}"
   echo "building ${name} (CGO_ENABLED=${CGO_ENABLED} VERSION=${VERSION})"
   GOOS="${goos}" GOARCH="${goarch}" CGO_ENABLED="${CGO_ENABLED}" \
     go build -trimpath -ldflags "${LDFLAGS}" -o "${OUT}/${name}" "${ROOT}/cmd/${cmd}"

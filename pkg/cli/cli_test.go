@@ -571,7 +571,7 @@ func TestCLI_UnsupportedPrompt(t *testing.T) {
 		t.Fatalf("exit=%d", code)
 	}
 	msg := stderr.String()
-	if !strings.Contains(msg, "Common mistake") || !strings.Contains(msg, "agent inspect") {
+	if !strings.Contains(msg, "Common mistake") || !strings.Contains(msg, "desktop-agent inspect") {
 		t.Fatalf("unsupported prompt not user-friendly:\n%s", msg)
 	}
 }

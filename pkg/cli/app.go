@@ -10,7 +10,7 @@ import (
 
 func (a *App) cmdApp(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent app <open> ...")
+		fmt.Fprintln(a.opts.Stderr, "usage: desktop-agent app <open> ...")
 		return ExitUsage
 	}
 	sub, rest := args[0], args[1:]
@@ -44,7 +44,7 @@ func (a *App) cmdAppOpen(args []string) int {
 		opts.Args = opts.Args[1:]
 	}
 	if err := opts.Validate(); err != nil {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent app open (--name NAME|--path PATH|--uri URI) [args...]")
+		fmt.Fprintln(a.opts.Stderr, "usage: desktop-agent app open (--name NAME|--path PATH|--uri URI) [args...]")
 		return ExitUsage
 	}
 	return a.withDriver(func(ctx context.Context, drv driver.Driver) error {

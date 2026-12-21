@@ -76,16 +76,20 @@ func (a *App) cmdSetup(args []string) int {
 		fmt.Fprintf(a.opts.Stdout, "  - %s granted=%v required=%v tip=%s\n", it.Name, it.Granted, it.Required, it.PlatformTip)
 	}
 	if !rep.OK {
-		fmt.Fprintln(a.opts.Stdout, "after granting access, re-run: agent setup && agent inspect")
+		fmt.Fprintln(a.opts.Stdout, "after granting access, re-run: desktop-agent setup && desktop-agent inspect")
 		return ExitUnavailable
 	}
-	fmt.Fprintln(a.opts.Stdout, "permissions look ready; next: agent inspect")
+	fmt.Fprintln(a.opts.Stdout, "permissions look ready; next: desktop-agent inspect")
 	return ExitOK
 }
 
 func discoverSetupBinaries(dir string) []string {
 	var out []string
-	for _, name := range []string{"agent", "mcp", "agent.exe", "mcp.exe"} {
+	for _, name := range []string{
+		"desktop-agent", "desktop-agent-mcp",
+		"desktop-agent.exe", "desktop-agent-mcp.exe",
+		"agent", "mcp", "agent.exe", "mcp.exe",
+	} {
 		p := filepath.Join(dir, name)
 		if st, err := os.Stat(p); err == nil && !st.IsDir() {
 			out = append(out, p)
@@ -100,7 +104,9 @@ func discoverSetupBinaries(dir string) []string {
 			continue
 		}
 		n := e.Name()
-		if strings.HasPrefix(n, "agent-darwin-") || strings.HasPrefix(n, "mcp-darwin-") ||
+		if strings.HasPrefix(n, "desktop-agent-darwin-") || strings.HasPrefix(n, "desktop-agent-mcp-darwin-") ||
+			strings.HasPrefix(n, "desktop-agent-windows-") || strings.HasPrefix(n, "desktop-agent-mcp-windows-") ||
+			strings.HasPrefix(n, "agent-darwin-") || strings.HasPrefix(n, "mcp-darwin-") ||
 			strings.HasPrefix(n, "agent-windows-") || strings.HasPrefix(n, "mcp-windows-") {
 			out = append(out, filepath.Join(dir, n))
 		}
