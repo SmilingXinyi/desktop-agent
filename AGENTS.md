@@ -58,6 +58,7 @@ desktop-agent/
 │   └── v1/
 ├── config/                     // 配置加载 (端口、Token 等)
 ├── build/                      // 打包、交叉编译、GitHub Actions
+├── scripts/macos/install.sh    // macOS 一键安装 / 更新 / 授权
 ├── AGENTS.md                   // 本文件：结构与约定，避免后续遗忘
 ├── go.mod
 └── go.sum
@@ -232,11 +233,14 @@ CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
 - 若 `--remote` 写成 `http://127.0.0.1:8080` 且本机也在跑 `agent serve`，截到的就是本机（因为远端就是本机）。
 
 ```bash
-# 推荐：从 GitHub Release 直接下单文件 mcp（无需解压压缩包）
-# Apple Silicon 示例：
-curl -L -o mcp 'https://github.com/SmilingXinyi/desktop-agent/releases/download/v0.2.3/mcp-darwin-arm64'
-chmod +x mcp
-xattr -dr com.apple.quarantine mcp   # macOS 提示无法打开时
+# 推荐：macOS 用安装脚本一次装好 agent + mcp（安装 / 更新 / 授权）
+# 仓库为私有时需要 GITHUB_TOKEN。
+export GITHUB_TOKEN=...
+curl -fsSL \
+  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+  -H "Accept: application/vnd.github.raw" \
+  "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
+# 然后：mcp    或    agent serve
 
 # 或本地构建（本机控制需要 CGO；仅 remote 模式可用 CGO_ENABLED=0）
 CGO_ENABLED=1 go build -o bin/mcp ./cmd/mcp
@@ -291,20 +295,27 @@ UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 agent/mcp 也可以）。Chromium/El
 | GitHub Actions 手动开关决定 push/PR 是否跑集成 | **push/PR 始终跑 Windows/macOS integration**；`workflow_dispatch` 开关只影响手动运行；Ubuntu 仅 unit |
 | 不授权也能在 macOS 截屏/控键鼠 | 需在系统设置中授予 Accessibility + Screen Recording |
 
-发布包内附带 `README.txt`，解压后先执行 `./agent inspect`。发布包同时包含 `agent` 与 `mcp` 两个二进制。
+Release 只发布单文件二进制（`agent-<os>-<arch>` / `mcp-<os>-<arch>`）以及 checksums 与 macOS 安装脚本，不再打包 zip / tar.gz。装好后先执行 `agent inspect`。
 
-macOS 授权助手：
+macOS 一键安装 / 更新：
 
 ```bash
-# 解压完整包后
-./setup-macos.sh
-# 或
-./agent setup
+export GITHUB_TOKEN=...   # 私有仓库需要
+curl -fsSL \
+  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+  -H "Accept: application/vnd.github.raw" \
+  "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
 
-# 单文件下载 mcp 后，也可下载 setup-macos.sh 到同目录再执行
+# 安装后可直接：
+agent inspect
+agent serve
+mcp
+
+# 仅做本机授权检查时：
+agent setup
 ```
 
-脚本会：去掉 quarantine、可选 ad-hoc 签名、打开「辅助功能 / 屏幕录制」设置页。**开关仍需你手动打开**（macOS TCC 限制）。
+脚本会：下载最新（或指定）Release 的单文件、校验 SHA-256、安装到 `~/.local/bin`、去掉 quarantine、可选 ad-hoc 签名、打开「辅助功能 / 屏幕录制」设置页。**开关仍需你手动打开**（macOS TCC 限制）。重复执行同一条命令即更新。
 
 ## 测试
 
@@ -321,7 +332,7 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 | Workflow | 触发 | 作用 |
 |----------|------|------|
 | `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成）。`upload-artifact` 失败（含配额满）不使 job 失败；integration 自己构建，不下载这些产物。Windows 优先用 runner 镜像自带的 MinGW gcc（`C:\mingw64\bin`，否则 `C:\msys64\mingw64\bin` 或 PATH 上的 `gcc`），找不到才用 `msys2/setup-msys2` 安装 `mingw-w64-x86_64-gcc`。`CC` 不设置，`CGO_ENABLED=1` |
-| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release）。`darwin/amd64` 在 `macos-26-intel` 上原生构建，`darwin/arm64` 在 `macos-latest` 上构建；macOS job 会核对 runner 架构。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件。`overwrite_files` 只替换同名资产，不删除其他平台已有文件。`workflow_dispatch` 的 `only` 可为 `all`（默认）、`windows` 或 `darwin`。Windows 的 MinGW 选择与 CI 相同。镜像没有 Info-ZIP 时，Package 之前用预装的 `7z` 在 PATH 上提供 `zip -qr`（dispatch 旧 tag 时 checkout 的仍是该 tag 的 `package.sh`）。`package.sh` 在没有 `zip` 时改用 `7z`，再不行用 PowerShell `Compress-Archive` |
+| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布产物（Linux 不进入 Release）。`darwin/amd64` 在 `macos-26-intel` 上原生构建，`darwin/arm64` 在 `macos-latest` 上构建；macOS job 会核对 runner 架构。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件。`package.sh` 只发布单文件二进制、checksums，以及 macOS 的 `install.sh` / `setup-macos.sh`。`overwrite_files` 只替换同名资产，不删除其他平台已有文件。`workflow_dispatch` 的 `only` 可为 `all`（默认）、`windows` 或 `darwin`。Windows 的 MinGW 选择与 CI 相同。镜像没有 Info-ZIP 时，Package 之前用预装的 `7z` 在 PATH 上提供 `zip -qr`（dispatch 旧 tag 时 checkout 的仍是该 tag 的归档版 `package.sh`） |
 
 发布示例：
 
@@ -329,9 +340,9 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 git tag v0.1.0
 git push origin v0.1.0
 # → Release 资产示例：
-#    mcp-darwin-arm64 / mcp-darwin-amd64 / mcp-windows-amd64.exe  （单文件，Cursor 推荐）
-#    agent-darwin-arm64 / ...
-#    agent-darwin-arm64-v0.1.0.tar.gz  （完整包：agent+mcp+README）
+#    mcp-darwin-arm64 / mcp-darwin-amd64 / mcp-windows-amd64.exe
+#    agent-darwin-arm64 / agent-windows-amd64.exe / ...
+#    install.sh / setup-macos.sh
 #    checksums-windows-amd64.txt / checksums-darwin-amd64.txt / checksums-darwin-arm64.txt
 ```
 

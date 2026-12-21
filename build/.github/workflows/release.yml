@@ -336,20 +336,15 @@ jobs:
 
       # Package on this runner and upload straight to the tag's release.
       # Jobs do not pass files through Actions artifact storage.
+      # Current package.sh publishes standalone binaries only. The zip
+      # fallback above remains so workflow_dispatch of an older tag can
+      # still run that tag's archive-producing package.sh.
       - name: Package
         shell: bash
         env:
           INCLUDE_SETUP_MACOS: ${{ matrix.goos == 'darwin' && matrix.goarch == 'arm64' && '1' || '0' }}
           CHECKSUMS_FILE: checksums-${{ matrix.goos }}-${{ matrix.goarch }}.txt
-        run: |
-          if ! command -v zip >/dev/null 2>&1 && [[ -x /usr/bin/zip ]]; then
-            export PATH="/usr/bin:${PATH}"
-          fi
-          if ! command -v zip >/dev/null 2>&1; then
-            echo "zip is required to package the Windows archive" >&2
-            exit 1
-          fi
-          bash build/package.sh
+        run: bash build/package.sh
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
