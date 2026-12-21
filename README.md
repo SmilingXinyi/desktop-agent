@@ -26,7 +26,7 @@ curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/downloa
 Re-run the same command to update. Pin a version:
 
 ```bash
-curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh -s -- --version v0.5.0
+curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh -s -- --version v0.6.0
 ```
 
 `GITHUB_TOKEN` / `GH_TOKEN` is optional. Set it if GitHub API rate limits block the download.
