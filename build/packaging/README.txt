@@ -64,19 +64,19 @@ First commands
   # HTTP
   curl -s http://127.0.0.1:8080/api/v1/windows | jq .
 
-  # MCP — Cursor / Claude Desktop
+  # MCP — one command, two Cursor configs
   #
-  # Backend is exclusive (chosen at process start):
   #   dta-mcp
-  #       local — screenshots/input target THIS machine
+  #       stdio local — Cursor "command" starts this process
+  #   dta-mcp --daemon
+  #       HTTP on 0.0.0.0:8765, background. Cursor uses "url": "http://HOST:8765/mcp"
+  #   dta-mcp --http --port 9000 --token <token>
+  #       HTTP with a custom port
   #   dta-mcp --remote http://HOST:8080 --token <token>
-  #       remote — ALL tools talk only to that dta serve; no local fallback
-  #
-  # Cursor args must be separate strings, e.g.:
-  #   "args": ["--remote", "http://HOST:8080", "--token", "TOKEN"]
-  # Check stderr for: mode=local  OR  mode=remote:http://...
+  #       stdio proxy to a remote dta serve
   dta-mcp
-  dta-mcp --remote http://192.168.1.10:8080 --token <token>
+  dta-mcp --daemon
+  dta-mcp --http --port 9000
 
 
 Windows users: run `dta-windows-amd64.exe` / `dta-mcp-windows-amd64.exe`.

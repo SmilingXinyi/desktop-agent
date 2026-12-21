@@ -1,7 +1,7 @@
 # Desktop Agent
 
 跨平台桌面自动化 Agent（**Windows / macOS**）：窗口、截屏、键鼠、打开应用。  
-对外提供 HTTP / WebSocket / gRPC，以及 MCP（stdio）。
+对外提供 HTTP / WebSocket / gRPC，以及 MCP（stdio 或 HTTP）。
 
 命令名：
 
@@ -43,17 +43,32 @@ dta serve
 # 默认 HTTP/WS :8080 ，gRPC :9090
 
 dta-mcp
-# 或对接远端 dta serve：
-dta-mcp --remote http://HOST:8080 --token TOKEN
+# HTTP MCP，默认可后台挂起，监听 0.0.0.0:8765
+dta-mcp --daemon
+dta-mcp --http --port 9000
 ```
 
-Cursor MCP 配置示例：
+同一个 `dta-mcp` 命令对应两种 Cursor 配置。
+
+本机 stdio：
 
 ```json
 {
   "mcpServers": {
     "dta": {
       "command": "/Users/YOU/.local/bin/dta-mcp"
+    }
+  }
+}
+```
+
+远端 HTTP（先在目标机器执行 `dta-mcp --daemon`）：
+
+```json
+{
+  "mcpServers": {
+    "dta": {
+      "url": "http://HOST:8765/mcp"
     }
   }
 }

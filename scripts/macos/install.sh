@@ -558,4 +558,4 @@ else
   echo "  dta-mcp"
 fi
 echo "Update later with the same curl | sh command."
-echo "Remote MCP: dta-mcp --remote http://HOST:8080 --token TOKEN"
+echo "HTTP MCP: dta-mcp --daemon    # 0.0.0.0:8765, Cursor url http://HOST:8765/mcp"

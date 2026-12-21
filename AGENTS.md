@@ -9,7 +9,7 @@
 - 控制：鼠标移动/点击/拖拽、键盘按键/输入
 - 系统：打开应用、执行主机命令（可关机等）
 
-对外通过 HTTP / WebSocket / gRPC / MCP（stdio）暴露统一 Driver 能力。
+对外通过 HTTP / WebSocket / gRPC / MCP（stdio 或 HTTP）暴露统一 Driver 能力。
 
 ## 推荐依赖与选型结论
 
@@ -31,7 +31,7 @@ desktop-agent/
 │   ├── agent/
 │   │   └── main.go             // 程序入口：分发 CLI 子命令 / serve
 │   └── mcp/
-│       └── main.go             // MCP 独立入口：stdio 暴露 Driver Tools
+│       └── main.go             // MCP 独立入口：stdio 或 HTTP 暴露 Driver Tools
 ├── pkg/
 │   ├── cli/                    // CLI：一对一映射 Driver 能力，便于本地验证
 │   ├── uia/                    // Windows UI Automation（纯 Go，windows/amd64）
@@ -84,7 +84,7 @@ desktop-agent/
 | HTTP 路由 / 请求体 / 响应体 | `api/v1/openapi.yaml`（路径、method、requestBody、responses 与实现一致） |
 | 本文件中的 HTTP 一览表 | `AGENTS.md`「HTTP API」表格 |
 | gRPC | `api/v1/agent.proto`，并执行 `bash build/gen-proto.sh` 再生 `*.pb.go` |
-| MCP Tools | `pkg/server/mcp/tools_*.go`（及必要时本文件 MCP Tools 列表） |
+| MCP Tools / 传输 | `pkg/server/mcp/tools_*.go`、`cmd/mcp`（及必要时本文件 MCP 说明） |
 | CLI | `pkg/cli/*` 与本文件 CLI 示例 |
 | WebSocket 消息类型 | `pkg/server/ws` 与相关说明 |
 | remote 客户端 | `pkg/driver/remote`（若 HTTP 路径有变） |
@@ -214,9 +214,18 @@ CGO_ENABLED=1 go build -o bin/dta ./cmd/agent
 ./bin/dta serve --config config/config.example.yaml
 ```
 
-## MCP（stdio）
+## MCP（stdio / HTTP）
 
-独立进程入口，基于官方 [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk)，通过 stdin/stdout 暴露与 HTTP/CLI 对齐的 Tools（窗口 / 截屏 / 鼠标 / 键盘）。日志输出到 **stderr**。
+独立进程入口，基于官方 [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk)，暴露与 HTTP/CLI 对齐的 Tools（窗口 / 截屏 / 鼠标 / 键盘）。日志输出到 **stderr**。
+
+同一个 `dta-mcp` 命令有两种用法：
+
+| 模式 | 启动 | 行为 |
+|------|------|------|
+| **stdio**（默认） | `dta-mcp` | Cursor 用 `command` 拉起本机进程 |
+| **HTTP** | `dta-mcp --http` / `dta-mcp --port 8765` / `dta-mcp --daemon` | Streamable HTTP，监听 `0.0.0.0`，默认端口 `8765`，路径 `/mcp` |
+
+HTTP 模式不需要配置文件。`--port` 可改端口。`--daemon` 会后台挂起，日志写到 `~/.dta/dta-mcp.log`。监听 `0.0.0.0` 时建议同时传 `--token`。
 
 ### 后端选择（互斥，启动时固定）
 
@@ -245,14 +254,18 @@ curl -fsSL \
 # 或本地构建（本机控制需要 CGO；仅 remote 模式可用 CGO_ENABLED=0）
 CGO_ENABLED=1 go build -o bin/dta-mcp ./cmd/mcp
 
-# local：控本机
+# local stdio：控本机
 ./bin/dta-mcp
 
-# remote：控远端（也可用 DESKTOP_AGENT_REMOTE / DESKTOP_AGENT_TOKEN）
+# HTTP：默认 0.0.0.0:8765，可后台挂起
+./bin/dta-mcp --daemon
+./bin/dta-mcp --http --port 9000 --token <token>
+
+# 旧用法：本机 dta-mcp 把 Tools 转到远端 dta serve
 ./bin/dta-mcp --remote http://192.168.1.10:8080 --token <token>
 ```
 
-Cursor MCP 配置示例（本机 local）：
+Cursor MCP 配置示例（本机 local，stdio）：
 
 ```json
 {
@@ -264,14 +277,16 @@ Cursor MCP 配置示例（本机 local）：
 }
 ```
 
-Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
+Cursor MCP 配置示例（远端 HTTP。目标机器先执行 `dta-mcp --daemon`）：
 
 ```json
 {
   "mcpServers": {
-    "dta-remote": {
-      "command": "/absolute/path/to/dta-mcp",
-      "args": ["--remote", "http://192.168.1.10:8080", "--token", "your-token"]
+    "dta": {
+      "url": "http://192.168.1.10:8765/mcp",
+      "headers": {
+        "Authorization": "Bearer your-token"
+      }
     }
   }
 }
