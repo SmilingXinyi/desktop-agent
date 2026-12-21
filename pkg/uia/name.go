@@ -6,7 +6,7 @@ import (
 )
 
 // NormalizeName removes Unicode private-use characters and trims whitespace.
-// Icon fonts used by Electron apps (for example U+E65F in front of 新建任务)
+// Icon fonts used by Electron apps (for example U+E65F in front of a label)
 // live in the private-use area. The raw Name property is left unchanged;
 // callers print that and compare with the normalized form.
 func NormalizeName(s string) string {

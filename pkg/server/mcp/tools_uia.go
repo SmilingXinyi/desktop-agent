@@ -9,7 +9,7 @@ import (
 
 type uiaWindowIn struct {
 	Class   string `json:"class,omitempty" jsonschema:"case-insensitive substring of the Win32 class name"`
-	Process string `json:"process,omitempty" jsonschema:"case-insensitive substring of the process image name, for example thunder"`
+	Process string `json:"process,omitempty" jsonschema:"case-insensitive substring of the process image name, for example notepad"`
 	Title   string `json:"title,omitempty" jsonschema:"case-insensitive substring of the window title"`
 	Visible *bool  `json:"visible,omitempty" jsonschema:"when set, keep only windows with this visibility"`
 }
@@ -17,7 +17,7 @@ type uiaWindowIn struct {
 type uiaSelectorIn struct {
 	HWND      uint64  `json:"hwnd,omitempty" jsonschema:"Win32 window handle as a decimal integer. Pass this when several windows match"`
 	Class     string  `json:"class,omitempty" jsonschema:"case-insensitive substring of the Win32 class name"`
-	Process   string  `json:"process,omitempty" jsonschema:"case-insensitive substring of the process image name, for example thunder"`
+	Process   string  `json:"process,omitempty" jsonschema:"case-insensitive substring of the process image name, for example notepad"`
 	Title     string  `json:"title,omitempty" jsonschema:"case-insensitive substring of the window title"`
 	Visible   *bool   `json:"visible,omitempty" jsonschema:"when set, keep only windows with this visibility"`
 	View      string  `json:"view,omitempty" jsonschema:"tree used by path and runtime_id: raw (default) or control"`
@@ -77,7 +77,7 @@ func (s *Server) registerUIATools() {
 
 	mcp.AddTool(s.server, &mcp.Tool{
 		Name:        "uia_element_at",
-		Description: "Return the UI Automation element at a screen point (ElementFromPoint), including name, patterns, runtime_id, and a selector. ElementFromPoint is desktop-global: a transparent overlay window (for example Xunlei suspension-renderer) can be hit instead of the control under it. For an unnamed button, prefer path or runtime_id from uia_find or uia_dump.",
+		Description: "Return the UI Automation element at a screen point (ElementFromPoint), including name, patterns, runtime_id, and a selector. ElementFromPoint is desktop-global: a transparent overlay window can be hit instead of the control under it. For an unnamed button, prefer path or runtime_id from uia_find or uia_dump.",
 	}, s.toolUIAElementAt)
 }
 

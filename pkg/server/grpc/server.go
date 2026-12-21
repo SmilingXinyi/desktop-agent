@@ -375,7 +375,7 @@ func mapErr(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, driver.ErrNotFound):
+	case errors.Is(err, driver.ErrNotFound), errors.Is(err, driver.ErrElementNotFound):
 		return status.Error(codes.NotFound, err.Error())
 	case errors.Is(err, driver.ErrInvalidArgument):
 		return status.Error(codes.InvalidArgument, err.Error())

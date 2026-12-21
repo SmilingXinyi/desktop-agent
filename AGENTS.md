@@ -30,10 +30,13 @@ desktop-agent/
 ├── cmd/
 │   ├── agent/
 │   │   └── main.go             // 程序入口：分发 CLI 子命令 / serve
-│   └── mcp/
-│       └── main.go             // MCP 独立入口：stdio 或 HTTP 暴露 Driver Tools
+│   ├── mcp/
+│   │   └── main.go             // MCP 独立入口：stdio 或 HTTP 暴露 Driver Tools
+│   └── uiadump/
+│       └── main.go             // Windows UIA 调试工具
 ├── pkg/
 │   ├── cli/                    // CLI：一对一映射 Driver 能力，便于本地验证
+│   ├── pointer/                // 截图像素与鼠标坐标映射
 │   ├── uia/                    // Windows UI Automation（纯 Go，windows/amd64）
 │   ├── driver/                 // 核心：跨平台原子操作驱动 (纯 SDK 层)
 │   │   ├── fake/               // 测试用内存 Driver
@@ -59,6 +62,8 @@ desktop-agent/
 ├── config/                     // 配置加载 (端口、Token 等)
 ├── build/                      // 打包、交叉编译、GitHub Actions
 ├── scripts/macos/install.sh    // macOS 一键安装 / 更新 / 授权
+├── README.md                   // 英文说明（GitHub 首页）
+├── README.zh-CN.md             // 中文说明
 ├── AGENTS.md                   // 本文件：结构与约定，避免后续遗忘
 ├── go.mod
 └── go.sum
@@ -71,7 +76,7 @@ desktop-agent/
 3. **`pkg/server/*`**：只依赖 `Driver` 接口，禁止直接调用 robotgo / Win32。
 4. **`cmd/agent`**：组装配置、Driver、权限检查与各传输层，负责进程生命周期。
 5. **`cmd/mcp`**：独立 MCP 进程入口（stdio）；默认本地 Driver，可用 `--remote` 转发到远端 HTTP agent。
-6. **锁定（Lock）语义**：`LockWindow` 将后续控制默认绑定到目标窗口（先激活再操作）；不是 OS 级窗口禁移，除非平台实现额外支持 always-on-top。
+6. **锁定（Lock）语义**：`LockWindow` 记录目标窗口并聚焦；Windows 额外把该窗口置顶。后续鼠标/键盘操作**不会**自动绑定到该窗口，坐标仍是屏幕坐标。`click_image` 使用最近一次截图的 frame；该 frame 是进程内一份，并发客户端会互相覆盖。
 
 ## API 文档同步规则（必须遵守）
 
@@ -102,6 +107,7 @@ desktop-agent/
 | GET | `/api/health` | 健康检查 |
 | GET | `/api/v1/permissions` | 权限探测（macOS TCC / Windows DPI 等） |
 | GET | `/api/v1/windows` | 窗口列表 |
+| GET | `/api/v1/windows/{id}` | 单个窗口信息 |
 | POST | `/api/v1/windows/{id}/focus` | 聚焦/选择窗口 |
 | POST | `/api/v1/windows/{id}/lock` | 锁定窗口 |
 | POST | `/api/v1/windows/unlock` | 解除锁定 |
@@ -116,6 +122,7 @@ desktop-agent/
 | POST | `/api/v1/mouse/move-image` | 移动到截图像素（可选 `smooth`、`view_width`/`view_height`） |
 | POST | `/api/v1/mouse/drag` | 拖拽（from_x/from_y → to_x/to_y，鼠标坐标） |
 | POST | `/api/v1/mouse/drag-image` | 在截图像素之间拖拽 |
+| POST | `/api/v1/mouse/scroll` | 滚轮（`dx` / `dy`） |
 | POST | `/api/v1/keyboard/tap` | 按键 |
 | POST | `/api/v1/keyboard/shortcut` | 发射快捷键和弦（如 `ctrl+shift+s`） |
 | POST | `/api/v1/keyboard/type` | 输入文本 |
@@ -126,11 +133,11 @@ desktop-agent/
 | POST | `/api/v1/uia/find` | 查找元素（name / exact / normalize / control / path / runtime_id / x,y） |
 | POST | `/api/v1/uia/invoke` | InvokePattern。选择器与 find 相同 |
 | POST | `/api/v1/uia/value` | ValuePattern.SetValue（`value`，空串清空） |
-| POST | `/api/v1/uia/element` | ElementFromPoint（`x`,`y` 物理像素）。透明覆盖层（如迅雷 `suspension-renderer`）可能被命中；无名按钮优先用 `path` / `runtime_id` |
+| POST | `/api/v1/uia/element` | ElementFromPoint（`x`,`y` 物理像素）。透明覆盖层可能被命中；无名按钮优先用 `path` / `runtime_id` |
 
-鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。
+鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。`GET /api/health` 不校验 token。gRPC **当前没有** token 校验。
 
-> `system/exec` 可执行任意主机命令（含关机），务必配合 token / 网络访问控制使用。
+> `system/exec` 可执行任意主机命令（含关机），务必配合 token / 网络访问控制使用。默认 `dta serve` 监听 `:8080` / `:9090`（全部网卡）且 token 为空；`dta-mcp --http/--daemon` 默认 `0.0.0.0:8765`。详见 [`SECURITY.md`](./SECURITY.md)。
 
 ## CLI（一对一本地验证）
 
@@ -201,13 +208,13 @@ CGO_ENABLED=1 go build -o bin/dta ./cmd/agent
 ./bin/dta exec --detach -- shutdown /s /t 0
 
 # UI Automation（仅 windows/amd64，含 CGO_ENABLED=0；与 windows list 无关）
-./bin/dta uia windows --process thunder --title "迅雷" --visible true --json
+./bin/dta uia windows --process notepad --title "Notepad" --visible true --json
 ./bin/dta uia dump --hwnd 0x40128 --view raw --json
-./bin/dta uia find --process thunder --title "迅雷" --visible true --name "新建任务" --control Button
+./bin/dta uia find --process notepad --title "Notepad" --visible true --name "Save" --control Button
 ./bin/dta uia invoke --hwnd 0x40128 --path 0/2/1
-./bin/dta uia set --hwnd 0x301E0 --name "添加多个下载链接" --control Edit --value "https://example.com/a.zip"
-./bin/dta uia at --x 580 --y 520
-# POST /api/v1/uia/invoke {"process":"thunder","title":"迅雷","visible":true,"name":"新建任务","control":"Button"}
+./bin/dta uia set --hwnd 0x40128 --name "Search" --control Edit --value "hello"
+./bin/dta uia at --x 100 --y 200
+# POST /api/v1/uia/invoke {"process":"notepad","title":"Notepad","visible":true,"name":"Save","control":"Button"}
 # POST /api/v1/system/exec  {"command":"shutdown","args":["/s","/t","0"],"detach":true}
 
 # 启动服务（也兼容旧用法：直接传 --http/--config）
@@ -243,12 +250,8 @@ HTTP 模式不需要配置文件。`--port` 可改端口。`--daemon` 会后台�
 
 ```bash
 # 推荐：macOS 用安装脚本一次装好 dta + dta-mcp（安装 / 更新 / 授权）
-# 仓库为私有时需要 GITHUB_TOKEN。
-export GITHUB_TOKEN=...
-curl -fsSL \
-  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-  -H "Accept: application/vnd.github.raw" \
-  "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
+# GITHUB_TOKEN 可选，用于 GitHub API 限额。
+curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh
 # 然后：dta-mcp    或    dta serve
 
 # 或本地构建（本机控制需要 CGO；仅 remote 模式可用 CGO_ENABLED=0）
@@ -300,7 +303,7 @@ Cursor MCP 配置示例（远端 HTTP。目标机器先执行 `dta-mcp --daemon`
 
 `click_image` / `move_image` / `drag_image` 的坐标是最近一次 `capture_screen` 的像素（左上角为 0,0）。服务端用该次截图的位图尺寸和鼠标坐标系矩形做映射，因此高 DPI 下截图比屏幕大、或窗口截图带原点时，点击会落到对应位置。`mouse_click` 仍使用原始鼠标坐标。若模型看到的是缩放后的图，传入 `view_width` / `view_height`。
 
-UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 dta / dta-mcp 也可以）。Chromium/Electron 需 `--force-renderer-accessibility`，进程要在交互式用户会话里。名称按去掉私用区图标字形后的文本匹配（`normalize` 默认 true），返回值仍是原始 Name。`path`（如 `[0,2,1]`）和 `runtime_id` 用来点没有名字的图标按钮。`uia_element_at` / `uia at` 用屏幕坐标，但命中的是该点最上层窗口，透明覆盖层（如迅雷 `suspension-renderer`）可能挡住目标；无名按钮优先用 `path` 或 `runtime_id`。
+UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 dta / dta-mcp 也可以）。Chromium/Electron 需 `--force-renderer-accessibility`，进程要在交互式用户会话里。名称按去掉私用区图标字形后的文本匹配（`normalize` 默认 true），返回值仍是原始 Name。`path`（如 `[0,2,1]`）和 `runtime_id` 用来点没有名字的图标按钮。`uia_element_at` / `uia at` 用屏幕坐标，但命中的是该点最上层窗口，透明覆盖层可能挡住目标；无名按钮优先用 `path` 或 `runtime_id`。
 
 ### 如何开启全链路（纠正常见误区）
 
@@ -315,11 +318,7 @@ Release 只发布单文件二进制（`dta-<os>-<arch>` / `dta-mcp-<os>-<arch>`�
 macOS 一键安装 / 更新：
 
 ```bash
-export GITHUB_TOKEN=...   # 私有仓库需要
-curl -fsSL \
-  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-  -H "Accept: application/vnd.github.raw" \
-  "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
+curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh
 
 # 安装后可直接：
 dta inspect
@@ -368,7 +367,7 @@ VERSION=v0.1.0 CGO_ENABLED=0 bash build/build.sh
 VERSION=v0.1.0 bash build/package.sh
 ```
 
-`build/.github/workflows/*` 为同内容备份；GitHub 只执行仓库根目录 `.github/workflows/`。
+GitHub 只执行仓库根目录 `.github/workflows/`。
 
 ## 本地开发
 

@@ -22,7 +22,7 @@ func TestUsageAndUnexpectedArgs(t *testing.T) {
 	if code := run([]string{"-h"}, &out, &err); code != 0 {
 		t.Fatalf("help code %d\n%s", code, err.String())
 	}
-	if !strings.Contains(err.String(), "新建任务") {
+	if !strings.Contains(err.String(), "Save") {
 		t.Fatalf("help missing example:\n%s", err.String())
 	}
 	out.Reset()

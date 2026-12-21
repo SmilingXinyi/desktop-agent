@@ -1,12 +1,8 @@
 #!/bin/sh
 # macOS installer for dta (CLI + MCP).
 #
-# Private repo one-liner (script is not saved to disk):
-#   export GITHUB_TOKEN=...   # repo read access
-#   curl -fsSL \
-#     -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-#     -H "Accept: application/vnd.github.raw" \
-#     "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
+# One-liner (script is not saved to disk):
+#   curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh
 #
 # Re-run the same command to update. Installs into ~/.local/bin by default so
 # `dta` and `dta-mcp` can be started from any directory
@@ -16,7 +12,7 @@
 #   DESKTOP_AGENT_VERSION       Pin a tag (default: latest GitHub Release)
 #   DESKTOP_AGENT_INSTALL_DIR   Install directory (default: ~/.local/bin)
 #   DESKTOP_AGENT_REPO          GitHub repo (default: SmilingXinyi/desktop-agent)
-#   GITHUB_TOKEN / GH_TOKEN     Required while the GitHub repo is private
+#   GITHUB_TOKEN / GH_TOKEN     Optional. Helps with GitHub API rate limits.
 #
 # Flags:
 #   --version TAG
@@ -39,13 +35,10 @@ usage() {
   cat <<'EOF'
 macOS installer for dta (CLI + MCP).
 
-Private repo one-liner:
-  export GITHUB_TOKEN=...
-  curl -fsSL \
-    -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-    -H "Accept: application/vnd.github.raw" \
-    "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
+One-liner:
+  curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh
 
+GITHUB_TOKEN / GH_TOKEN is optional (GitHub API rate limits).
 Re-run the same command to update. Default install dir: ~/.local/bin
 
 Flags:
@@ -267,7 +260,8 @@ fetch_release_json() {
   if ! github_api "${_api}" --output "${_out}"; then
     echo "error: failed to read GitHub Release metadata from ${_api}" >&2
     if [ -z "${TOKEN}" ]; then
-      echo "       this repository is private; export GITHUB_TOKEN with repo read access" >&2
+      echo "       check DESKTOP_AGENT_VERSION and that the release exists" >&2
+      echo "       if GitHub API rate limits apply, export GITHUB_TOKEN or GH_TOKEN" >&2
     else
       echo "       check GITHUB_TOKEN, DESKTOP_AGENT_VERSION, and that the release exists" >&2
     fi
@@ -300,7 +294,7 @@ download_asset() {
   fi
   echo "error: failed to download ${_asset} from release ${VERSION}" >&2
   if [ -z "${TOKEN}" ]; then
-    echo "       this repository is private; export GITHUB_TOKEN with repo read access" >&2
+    echo "       if GitHub API rate limits apply, export GITHUB_TOKEN or GH_TOKEN" >&2
   fi
   exit 1
 }

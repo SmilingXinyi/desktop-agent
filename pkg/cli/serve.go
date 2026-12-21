@@ -6,9 +6,11 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"os"
 	"os/signal"
 	"runtime"
+	"strings"
 	"syscall"
 
 	"github.com/SmilingXinyi/desktop-agent/config"
@@ -57,6 +59,10 @@ func runServe(args []string, newDriver func() driver.Driver) error {
 		cfg.Security.Token = *token
 	}
 
+	if msg := unauthenticatedListenWarning(cfg.Security.Token, cfg.Server.HTTPAddr, cfg.Server.GRPCAddr); msg != "" {
+		log.Print(msg)
+	}
+
 	scale := dpi.Default()
 	log.Printf("dta starting goos=%s dpi_factor=%.2f", runtime.GOOS, scale.Factor)
 	for _, item := range permission.Check().Items {
@@ -95,4 +101,31 @@ func runServe(args []string, newDriver func() driver.Driver) error {
 	case err := <-errCh:
 		return err
 	}
+}
+
+// listenAddrIsLoopback reports whether addr binds only a loopback interface.
+// An empty host (":8080") listens on all interfaces.
+func listenAddrIsLoopback(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	if host == "" {
+		return false
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func unauthenticatedListenWarning(token, httpAddr, grpcAddr string) string {
+	if token != "" {
+		return ""
+	}
+	if listenAddrIsLoopback(httpAddr) && listenAddrIsLoopback(grpcAddr) {
+		return ""
+	}
+	return fmt.Sprintf("warning: token is empty and listen address is not loopback (http=%s grpc=%s); anyone who can reach these ports can control the desktop. Set --token and restrict network access. gRPC currently has no token check.", httpAddr, grpcAddr)
 }
