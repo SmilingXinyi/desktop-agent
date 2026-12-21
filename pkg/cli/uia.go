@@ -43,15 +43,15 @@ func (a *App) printUIAUsage() {
 	fmt.Fprint(a.opts.Stderr, strings.TrimSpace(`
 UI Automation (windows/amd64, including CGO_ENABLED=0):
 
-  agent uia windows [--class s] [--process s] [--title s] [--visible true|false]
-  agent uia dump    [--hwnd 0x..] [--class s] [--process s] [--title s] [--visible true|false]
+  dta uia windows [--class s] [--process s] [--title s] [--visible true|false]
+  dta uia dump    [--hwnd 0x..] [--class s] [--process s] [--title s] [--visible true|false]
                     [--depth n] [--max n] [--view raw|control]
-  agent uia find    [--hwnd|--class|--process|--title|--visible]
+  dta uia find    [--hwnd|--class|--process|--title|--visible]
                     [--name s] [--exact] [--normalize] [--control Button]
                     [--path 0/2/1] [--runtime-id 42.7.1] [--x n --y n] [--view raw|control]
-  agent uia invoke  (same element selectors as find)
-  agent uia set     --value text (same element selectors as find)
-  agent uia at      --x n --y n
+  dta uia invoke  (same element selectors as find)
+  dta uia set     --value text (same element selectors as find)
+  dta uia at      --x n --y n
 
 Name matching strips private-use icon glyphs unless --normalize=false.
 Raw names are still printed. --path and --runtime-id come from a previous find or dump.

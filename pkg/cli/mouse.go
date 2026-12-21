@@ -11,7 +11,7 @@ import (
 
 func (a *App) cmdMouse(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent mouse <position|move|click|click-image|move-image|drag|drag-image|scroll> ...")
+		fmt.Fprintln(a.opts.Stderr, "usage: dta mouse <position|move|click|click-image|move-image|drag|drag-image|scroll> ...")
 		return ExitUsage
 	}
 	sub, rest := args[0], args[1:]
@@ -86,7 +86,7 @@ func (a *App) cmdMouse(args []string) int {
 		}
 		// Require explicit end coordinates via flags present in args.
 		if !hasFlag(rest, "to-x") || !hasFlag(rest, "to-y") {
-			fmt.Fprintln(a.opts.Stderr, "usage: agent mouse drag --from-x N --from-y N --to-x N --to-y N [--button left]")
+			fmt.Fprintln(a.opts.Stderr, "usage: dta mouse drag --from-x N --from-y N --to-x N --to-y N [--button left]")
 			return ExitUsage
 		}
 		return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
@@ -199,7 +199,7 @@ func (a *App) cmdMouseDragImage(args []string) int {
 		return ExitUsage
 	}
 	if !hasFlag(args, "from-x") || !hasFlag(args, "from-y") || !hasFlag(args, "to-x") || !hasFlag(args, "to-y") {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent mouse drag-image --from-x N --from-y N --to-x N --to-y N --image-width N --image-height N --origin-x N --origin-y N --screen-width N --screen-height N")
+		fmt.Fprintln(a.opts.Stderr, "usage: dta mouse drag-image --from-x N --from-y N --to-x N --to-y N --image-width N --image-height N --origin-x N --origin-y N --screen-width N --screen-height N")
 		return ExitUsage
 	}
 	frame, ok := a.frameFromFlags(ff, args)

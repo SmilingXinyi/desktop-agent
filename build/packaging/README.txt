@@ -1,38 +1,33 @@
-desktop-agent — quick start
+dta — quick start
 ===========================
 
 What is in this package
 -----------------------
-  Official release packages ship for Windows and macOS only.
+  Official releases ship for Windows and macOS only.
   Linux desktop control remains best-effort in-tree (not released).
 
-  GitHub Releases publish TWO forms of assets:
+  GitHub Releases publish standalone binaries (no archives):
 
-  A) Full archive (this zip/tar.gz) — agent + mcp + README + config
-  B) Standalone binaries (no archive) — download a single file, e.g.:
-       mcp-darwin-arm64
-       mcp-darwin-amd64
-       mcp-windows-amd64.exe
-       agent-darwin-arm64
-       ...
+       dta-mcp-darwin-arm64
+       dta-mcp-darwin-amd64
+       dta-mcp-windows-amd64.exe
+       dta-darwin-arm64
+       dta-darwin-amd64
+       dta-windows-amd64.exe
+       install.sh / setup-macos.sh     (macOS install / update / authorize)
+       checksums-<os>-<arch>.txt
 
-  Prefer (B) for Cursor MCP: one binary, chmod +x, point command at it.
-  Prefer (A) when you want agent serve + docs together.
+  Prefer the macOS installer:
 
-  On macOS after download, run setup (clears quarantine + opens Privacy panes):
+       # Private repo: export GITHUB_TOKEN first.
+       curl -fsSL \
+         -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+         -H "Accept: application/vnd.github.raw" \
+         "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
 
-       ./setup-macos.sh
-       # or: ./agent setup
-
-  Inside this archive:
-
-  agent[.exe]              CLI + HTTP/WS/gRPC server (local desktop Driver)
-  mcp[.exe]                MCP stdio entry (local Driver, or --remote to agent)
-  setup-macos.sh           macOS helper (quarantine / Privacy Settings)
-  config.example.yaml      Example server config
-  LICENSE                  Apache-2.0
-  README.txt               This file
-  AGENTS.md                Contributor / architecture notes (Chinese)
+       dta inspect
+       dta serve
+       dta-mcp
 
 IMPORTANT — how to open the FULL pipeline
 -----------------------------------------
@@ -44,54 +39,47 @@ WRONG:
     integration; Ubuntu is unit/stub-only).
 
 RIGHT:
-  1) Use this native package for your OS/arch (file name has NO "-nocgo").
-  2) On macOS, run ./setup-macos.sh (or ./agent setup). It clears quarantine,
+  1) Use the native release binary for your OS/arch (file name has NO "-nocgo").
+  2) On macOS, run the install script (or dta setup). It clears quarantine,
      optionally ad-hoc signs binaries, and opens Accessibility + Screen Recording.
      You still must flip the toggles ON yourself (macOS TCC requirement).
   3) Verify with:
 
-       ./agent inspect
-       ./agent inspect --out ./inspect-out
+       dta inspect
+       dta inspect --out ./inspect-out
 
      `inspect` walks driver readiness, permissions, displays, windows,
      desktop capture, and mouse position.
 
 First commands
 --------------
-  ./agent help
-  ./agent inspect
-  ./agent windows list --json
-  ./agent windows list --contains chrome
-  ./agent screen capture --display 0 -o desktop.png
-  ./agent mouse move --x 100 --y 200
-  ./agent serve --config config.example.yaml
+  dta help
+  dta inspect
+  dta windows list --json
+  dta windows list --contains chrome
+  dta screen capture --display 0 -o desktop.png
+  dta mouse move --x 100 --y 200
+  dta serve
 
   # HTTP
   curl -s http://127.0.0.1:8080/api/v1/windows | jq .
 
-  # MCP — Cursor / Claude Desktop
+  # MCP — one command, two Cursor configs
   #
-  # Easiest: download the standalone mcp-* asset from GitHub Releases
-  # (no unzip). Example Apple Silicon:
-  #
-  #   curl -L -o mcp 'https://github.com/SmilingXinyi/desktop-agent/releases/download/vX.Y.Z/mcp-darwin-arm64'
-  #   chmod +x mcp
-  #   xattr -dr com.apple.quarantine mcp   # if macOS blocks it
-  #
-  # Backend is exclusive (chosen at process start):
-  #   ./mcp
-  #       local — screenshots/input target THIS machine
-  #   ./mcp --remote http://HOST:8080 --token <token>
-  #       remote — ALL tools talk only to that agent serve; no local fallback
-  #
-  # Cursor args must be separate strings, e.g.:
-  #   "args": ["--remote", "http://HOST:8080", "--token", "TOKEN"]
-  # Check stderr for: mode=local  OR  mode=remote:http://...
-  ./mcp
-  ./mcp --remote http://192.168.1.10:8080 --token <token>
+  #   dta-mcp
+  #       stdio local — Cursor "command" starts this process
+  #   dta-mcp --daemon
+  #       HTTP on 0.0.0.0:8765, background. Cursor uses "url": "http://HOST:8765/mcp"
+  #   dta-mcp --http --port 9000 --token <token>
+  #       HTTP with a custom port
+  #   dta-mcp --remote http://HOST:8080 --token <token>
+  #       stdio proxy to a remote dta serve
+  dta-mcp
+  dta-mcp --daemon
+  dta-mcp --http --port 9000
 
 
-Windows users: run `agent.exe` / `mcp.exe` from PowerShell or cmd in this folder.
+Windows users: run `dta-windows-amd64.exe` / `dta-mcp-windows-amd64.exe`.
 
 Server ports (defaults)
 -----------------------

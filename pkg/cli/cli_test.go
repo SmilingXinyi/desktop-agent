@@ -41,7 +41,7 @@ func TestCLI_HelpAndVersion(t *testing.T) {
 	if code := app.Run([]string{"version"}); code != cli.ExitOK {
 		t.Fatalf("version exit=%d", code)
 	}
-	if !strings.Contains(stdout.String(), "desktop-agent") {
+	if !strings.Contains(stdout.String(), "dta") {
 		t.Fatalf("version output=%q", stdout.String())
 	}
 }
@@ -571,7 +571,7 @@ func TestCLI_UnsupportedPrompt(t *testing.T) {
 		t.Fatalf("exit=%d", code)
 	}
 	msg := stderr.String()
-	if !strings.Contains(msg, "Common mistake") || !strings.Contains(msg, "agent inspect") {
+	if !strings.Contains(msg, "Common mistake") || !strings.Contains(msg, "dta inspect") {
 		t.Fatalf("unsupported prompt not user-friendly:\n%s", msg)
 	}
 }

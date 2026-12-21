@@ -9,7 +9,7 @@
 - 控制：鼠标移动/点击/拖拽、键盘按键/输入
 - 系统：打开应用、执行主机命令（可关机等）
 
-对外通过 HTTP / WebSocket / gRPC / MCP（stdio）暴露统一 Driver 能力。
+对外通过 HTTP / WebSocket / gRPC / MCP（stdio 或 HTTP）暴露统一 Driver 能力。
 
 ## 推荐依赖与选型结论
 
@@ -31,7 +31,7 @@ desktop-agent/
 │   ├── agent/
 │   │   └── main.go             // 程序入口：分发 CLI 子命令 / serve
 │   └── mcp/
-│       └── main.go             // MCP 独立入口：stdio 暴露 Driver Tools
+│       └── main.go             // MCP 独立入口：stdio 或 HTTP 暴露 Driver Tools
 ├── pkg/
 │   ├── cli/                    // CLI：一对一映射 Driver 能力，便于本地验证
 │   ├── uia/                    // Windows UI Automation（纯 Go，windows/amd64）
@@ -58,6 +58,7 @@ desktop-agent/
 │   └── v1/
 ├── config/                     // 配置加载 (端口、Token 等)
 ├── build/                      // 打包、交叉编译、GitHub Actions
+├── scripts/macos/install.sh    // macOS 一键安装 / 更新 / 授权
 ├── AGENTS.md                   // 本文件：结构与约定，避免后续遗忘
 ├── go.mod
 └── go.sum
@@ -66,7 +67,7 @@ desktop-agent/
 ## 分层约定
 
 1. **`pkg/driver`**：无 UI、无传输协议；只做原子桌面操作。平台文件用 build tag 隔离。
-2. **`pkg/driver/remote`**：`Driver` 的 HTTP 客户端实现，对接远端 `agent serve`（供 MCP / 其他进程复用）。
+2. **`pkg/driver/remote`**：`Driver` 的 HTTP 客户端实现，对接远端 `dta serve`（供 MCP / 其他进程复用）。
 3. **`pkg/server/*`**：只依赖 `Driver` 接口，禁止直接调用 robotgo / Win32。
 4. **`cmd/agent`**：组装配置、Driver、权限检查与各传输层，负责进程生命周期。
 5. **`cmd/mcp`**：独立 MCP 进程入口（stdio）；默认本地 Driver，可用 `--remote` 转发到远端 HTTP agent。
@@ -83,7 +84,7 @@ desktop-agent/
 | HTTP 路由 / 请求体 / 响应体 | `api/v1/openapi.yaml`（路径、method、requestBody、responses 与实现一致） |
 | 本文件中的 HTTP 一览表 | `AGENTS.md`「HTTP API」表格 |
 | gRPC | `api/v1/agent.proto`，并执行 `bash build/gen-proto.sh` 再生 `*.pb.go` |
-| MCP Tools | `pkg/server/mcp/tools_*.go`（及必要时本文件 MCP Tools 列表） |
+| MCP Tools / 传输 | `pkg/server/mcp/tools_*.go`、`cmd/mcp`（及必要时本文件 MCP 说明） |
 | CLI | `pkg/cli/*` 与本文件 CLI 示例 |
 | WebSocket 消息类型 | `pkg/server/ws` 与相关说明 |
 | remote 客户端 | `pkg/driver/remote`（若 HTTP 路径有变） |
@@ -137,137 +138,155 @@ CLI 与 Driver 能力一一对应，优先用它做手工验收与自动化测�
 
 ```bash
 # 构建（生产能力需要 CGO）
-CGO_ENABLED=1 go build -o bin/agent ./cmd/agent
+CGO_ENABLED=1 go build -o bin/dta ./cmd/agent
 
 # 全链路巡检（发布包验收首选）
-./bin/agent inspect
-./bin/agent inspect --out ./inspect-out
+./bin/dta inspect
+./bin/dta inspect --out ./inspect-out
 
 # 窗口列表（可筛选）
-./bin/agent windows list --json
-./bin/agent windows list --contains chrome
-./bin/agent windows list --title "Editor" --owner code
-./bin/agent windows get <id> --json          # 窗口信息
-./bin/agent windows focus <id>               # 选择/聚焦
-./bin/agent windows lock <id>
-./bin/agent windows locked
-./bin/agent windows unlock
+./bin/dta windows list --json
+./bin/dta windows list --contains chrome
+./bin/dta windows list --title "Editor" --owner code
+./bin/dta windows get <id> --json          # 窗口信息
+./bin/dta windows focus <id>               # 选择/聚焦
+./bin/dta windows lock <id>
+./bin/dta windows locked
+./bin/dta windows unlock
 
 # HTTP 获取窗口列表
 # GET /api/v1/windows
 # GET /api/v1/windows?contains=chrome
 
 # 截图
-./bin/agent screen displays --json
-./bin/agent screen scale --json                          # 桌面缩放 factor / dpi
-./bin/agent screen capture --display 0 -o desktop.png    # 整个桌面
-./bin/agent screen capture --display 0 --cursor -o desktop-cursor.png # 画出鼠标
+./bin/dta screen displays --json
+./bin/dta screen scale --json                          # 桌面缩放 factor / dpi
+./bin/dta screen capture --display 0 -o desktop.png    # 整个桌面
+./bin/dta screen capture --display 0 --cursor -o desktop-cursor.png # 画出鼠标
 
-./bin/agent screen capture --window <id> -o window.png   # 窗口截图
-./bin/agent screen capture --rect 0,0,800,600 -o rect.png
+./bin/dta screen capture --window <id> -o window.png   # 窗口截图
+./bin/dta screen capture --rect 0,0,800,600 -o rect.png
 
 # 鼠标 / 键盘
-./bin/agent mouse position --json
-./bin/agent mouse move --x 100 --y 200
-./bin/agent mouse move --x 100 --y 200 --smooth   # linear slide
-./bin/agent mouse click --button left
+./bin/dta mouse position --json
+./bin/dta mouse move --x 100 --y 200
+./bin/dta mouse move --x 100 --y 200 --smooth   # linear slide
+./bin/dta mouse click --button left
 # 截图像素 → 鼠标坐标。2x 截图 (1440,900) 点到屏幕 (720,450)。
-./bin/agent mouse click-image --x 1440 --y 900 \
+./bin/dta mouse click-image --x 1440 --y 900 \
   --image-width 2880 --image-height 1800 \
   --origin-x 0 --origin-y 0 \
   --screen-width 1440 --screen-height 900
-./bin/agent mouse move-image --x 100 --y 200 --smooth \
+./bin/dta mouse move-image --x 100 --y 200 --smooth \
   --image-width 2880 --image-height 1800 \
   --origin-x 0 --origin-y 0 \
   --screen-width 1440 --screen-height 900
-./bin/agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
-./bin/agent mouse drag-image --from-x 0 --from-y 0 --to-x 200 --to-y 100 \
+./bin/dta mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
+./bin/dta mouse drag-image --from-x 0 --from-y 0 --to-x 200 --to-y 100 \
   --image-width 2880 --image-height 1800 \
   --origin-x 0 --origin-y 0 \
   --screen-width 1440 --screen-height 900
-./bin/agent mouse scroll --dy -3
-./bin/agent keyboard tap enter --mod ctrl
-./bin/agent keyboard shortcut ctrl+shift+s
-./bin/agent keyboard type "hello"
+./bin/dta mouse scroll --dy -3
+./bin/dta keyboard tap enter --mod ctrl
+./bin/dta keyboard shortcut ctrl+shift+s
+./bin/dta keyboard type "hello"
 
 # 打开应用 / 网页
-./bin/agent app open --name notepad
-./bin/agent app open --uri https://example.com
+./bin/dta app open --name notepad
+./bin/dta app open --uri https://example.com
 # POST /api/v1/apps/open  {"name":"notepad"}
 
 # 执行主机命令（关机示例请加 --detach）
-./bin/agent exec --shell "echo hello"
-./bin/agent exec --detach -- shutdown /s /t 0
+./bin/dta exec --shell "echo hello"
+./bin/dta exec --detach -- shutdown /s /t 0
 
 # UI Automation（仅 windows/amd64，含 CGO_ENABLED=0；与 windows list 无关）
-./bin/agent uia windows --process thunder --title "迅雷" --visible true --json
-./bin/agent uia dump --hwnd 0x40128 --view raw --json
-./bin/agent uia find --process thunder --title "迅雷" --visible true --name "新建任务" --control Button
-./bin/agent uia invoke --hwnd 0x40128 --path 0/2/1
-./bin/agent uia set --hwnd 0x301E0 --name "添加多个下载链接" --control Edit --value "https://example.com/a.zip"
-./bin/agent uia at --x 580 --y 520
+./bin/dta uia windows --process thunder --title "迅雷" --visible true --json
+./bin/dta uia dump --hwnd 0x40128 --view raw --json
+./bin/dta uia find --process thunder --title "迅雷" --visible true --name "新建任务" --control Button
+./bin/dta uia invoke --hwnd 0x40128 --path 0/2/1
+./bin/dta uia set --hwnd 0x301E0 --name "添加多个下载链接" --control Edit --value "https://example.com/a.zip"
+./bin/dta uia at --x 580 --y 520
 # POST /api/v1/uia/invoke {"process":"thunder","title":"迅雷","visible":true,"name":"新建任务","control":"Button"}
 # POST /api/v1/system/exec  {"command":"shutdown","args":["/s","/t","0"],"detach":true}
 
 # 启动服务（也兼容旧用法：直接传 --http/--config）
-./bin/agent serve --config config/config.example.yaml
+./bin/dta serve --config config/config.example.yaml
 ```
 
-## MCP（stdio）
+## MCP（stdio / HTTP）
 
-独立进程入口，基于官方 [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk)，通过 stdin/stdout 暴露与 HTTP/CLI 对齐的 Tools（窗口 / 截屏 / 鼠标 / 键盘）。日志输出到 **stderr**。
+独立进程入口，基于官方 [`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk)，暴露与 HTTP/CLI 对齐的 Tools（窗口 / 截屏 / 鼠标 / 键盘）。日志输出到 **stderr**。
+
+同一个 `dta-mcp` 命令有两种用法：
+
+| 模式 | 启动 | 行为 |
+|------|------|------|
+| **stdio**（默认） | `dta-mcp` | Cursor 用 `command` 拉起本机进程 |
+| **HTTP** | `dta-mcp --http` / `dta-mcp --port 8765` / `dta-mcp --daemon` | Streamable HTTP，监听 `0.0.0.0`，默认端口 `8765`，路径 `/mcp` |
+
+HTTP 模式不需要配置文件。`--port` 可改端口。`--daemon` 会后台挂起，日志写到 `~/.dta/dta-mcp.log`。监听 `0.0.0.0` 时建议同时传 `--token`。
 
 ### 后端选择（互斥，启动时固定）
 
 | 模式 | 条件 | 行为 |
 |------|------|------|
 | **local**（默认） | 未传 `--remote`，且未设 `DESKTOP_AGENT_REMOTE` | 本机 `driver.New()`，截屏/键鼠都作用在**运行 mcp 的这台机器** |
-| **remote** | `--remote <url>` 或环境变量 `DESKTOP_AGENT_REMOTE` | 全部 Tool **只**转发到该 URL 上的 `agent serve` HTTP API |
+| **remote** | `--remote <url>` 或环境变量 `DESKTOP_AGENT_REMOTE` | 全部 Tool **只**转发到该 URL 上的 `dta serve` HTTP API |
 
 要点：
 
 - 有 `--remote` 时**不会**再用本机桌面；不是“优先远程、失败回落本机”。
 - 远程连不上会直接失败，不会悄悄改成本地截屏。
 - `capture_screen` 截的是**当前后端**的屏幕：remote 模式 = 远端桌面；local 模式 = 本机桌面。
-- 若 `--remote` 写成 `http://127.0.0.1:8080` 且本机也在跑 `agent serve`，截到的就是本机（因为远端就是本机）。
+- 若 `--remote` 写成 `http://127.0.0.1:8080` 且本机也在跑 `dta serve`，截到的就是本机（因为远端就是本机）。
 
 ```bash
-# 推荐：从 GitHub Release 直接下单文件 mcp（无需解压压缩包）
-# Apple Silicon 示例：
-curl -L -o mcp 'https://github.com/SmilingXinyi/desktop-agent/releases/download/v0.2.3/mcp-darwin-arm64'
-chmod +x mcp
-xattr -dr com.apple.quarantine mcp   # macOS 提示无法打开时
+# 推荐：macOS 用安装脚本一次装好 dta + dta-mcp（安装 / 更新 / 授权）
+# 仓库为私有时需要 GITHUB_TOKEN。
+export GITHUB_TOKEN=...
+curl -fsSL \
+  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+  -H "Accept: application/vnd.github.raw" \
+  "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
+# 然后：dta-mcp    或    dta serve
 
 # 或本地构建（本机控制需要 CGO；仅 remote 模式可用 CGO_ENABLED=0）
-CGO_ENABLED=1 go build -o bin/mcp ./cmd/mcp
+CGO_ENABLED=1 go build -o bin/dta-mcp ./cmd/mcp
 
-# local：控本机
-./mcp
+# local stdio：控本机
+./bin/dta-mcp
 
-# remote：控远端（也可用 DESKTOP_AGENT_REMOTE / DESKTOP_AGENT_TOKEN）
-./mcp --remote http://192.168.1.10:8080 --token <token>
+# HTTP：默认 0.0.0.0:8765，可后台挂起
+./bin/dta-mcp --daemon
+./bin/dta-mcp --http --port 9000 --token <token>
+
+# 旧用法：本机 dta-mcp 把 Tools 转到远端 dta serve
+./bin/dta-mcp --remote http://192.168.1.10:8080 --token <token>
 ```
 
-Cursor MCP 配置示例（本机 local）：
+Cursor MCP 配置示例（本机 local，stdio）：
 
 ```json
 {
   "mcpServers": {
-    "desktop-agent": {
-      "command": "/absolute/path/to/mcp"
+    "dta": {
+      "command": "/absolute/path/to/dta-mcp"
     }
   }
 }
 ```
 
-Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
+Cursor MCP 配置示例（远端 HTTP。目标机器先执行 `dta-mcp --daemon`）：
 
 ```json
 {
   "mcpServers": {
-    "desktop-agent-remote": {
-      "command": "/absolute/path/to/mcp",
-      "args": ["--remote", "http://192.168.1.10:8080", "--token", "your-token"]
+    "dta": {
+      "url": "http://192.168.1.10:8765/mcp",
+      "headers": {
+        "Authorization": "Bearer your-token"
+      }
     }
   }
 }
@@ -281,7 +300,7 @@ Cursor MCP 配置示例（remote，args 必须拆成独立元素）：
 
 `click_image` / `move_image` / `drag_image` 的坐标是最近一次 `capture_screen` 的像素（左上角为 0,0）。服务端用该次截图的位图尺寸和鼠标坐标系矩形做映射，因此高 DPI 下截图比屏幕大、或窗口截图带原点时，点击会落到对应位置。`mouse_click` 仍使用原始鼠标坐标。若模型看到的是缩放后的图，传入 `view_width` / `view_height`。
 
-UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 agent/mcp 也可以）。Chromium/Electron 需 `--force-renderer-accessibility`，进程要在交互式用户会话里。名称按去掉私用区图标字形后的文本匹配（`normalize` 默认 true），返回值仍是原始 Name。`path`（如 `[0,2,1]`）和 `runtime_id` 用来点没有名字的图标按钮。`uia_element_at` / `uia at` 用屏幕坐标，但命中的是该点最上层窗口，透明覆盖层（如迅雷 `suspension-renderer`）可能挡住目标；无名按钮优先用 `path` 或 `runtime_id`。
+UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 dta / dta-mcp 也可以）。Chromium/Electron 需 `--force-renderer-accessibility`，进程要在交互式用户会话里。名称按去掉私用区图标字形后的文本匹配（`normalize` 默认 true），返回值仍是原始 Name。`path`（如 `[0,2,1]`）和 `runtime_id` 用来点没有名字的图标按钮。`uia_element_at` / `uia at` 用屏幕坐标，但命中的是该点最上层窗口，透明覆盖层（如迅雷 `suspension-renderer`）可能挡住目标；无名按钮优先用 `path` 或 `runtime_id`。
 
 ### 如何开启全链路（纠正常见误区）
 
@@ -291,20 +310,27 @@ UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 agent/mcp 也可以）。Chromium/El
 | GitHub Actions 手动开关决定 push/PR 是否跑集成 | **push/PR 始终跑 Windows/macOS integration**；`workflow_dispatch` 开关只影响手动运行；Ubuntu 仅 unit |
 | 不授权也能在 macOS 截屏/控键鼠 | 需在系统设置中授予 Accessibility + Screen Recording |
 
-发布包内附带 `README.txt`，解压后先执行 `./agent inspect`。发布包同时包含 `agent` 与 `mcp` 两个二进制。
+Release 只发布单文件二进制（`dta-<os>-<arch>` / `dta-mcp-<os>-<arch>`）以及 checksums 与 macOS 安装脚本，不再打包 zip / tar.gz。装好后先执行 `dta inspect`。
 
-macOS 授权助手：
+macOS 一键安装 / 更新：
 
 ```bash
-# 解压完整包后
-./setup-macos.sh
-# 或
-./agent setup
+export GITHUB_TOKEN=...   # 私有仓库需要
+curl -fsSL \
+  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+  -H "Accept: application/vnd.github.raw" \
+  "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
 
-# 单文件下载 mcp 后，也可下载 setup-macos.sh 到同目录再执行
+# 安装后可直接：
+dta inspect
+dta serve
+dta-mcp
+
+# 仅做本机授权检查时：
+dta setup
 ```
 
-脚本会：去掉 quarantine、可选 ad-hoc 签名、打开「辅助功能 / 屏幕录制」设置页。**开关仍需你手动打开**（macOS TCC 限制）。
+脚本会：下载最新（或指定）Release 的单文件、校验 SHA-256、安装到 `~/.local/bin`、去掉 quarantine、可选 ad-hoc 签名、打开「辅助功能 / 屏幕录制」设置页。**开关仍需你手动打开**（macOS TCC 限制）。重复执行同一条命令即更新。
 
 ## 测试
 
@@ -321,7 +347,7 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 | Workflow | 触发 | 作用 |
 |----------|------|------|
 | `.github/workflows/ci.yml` | push/PR 到 `main`，或 `workflow_dispatch` | **unit**（Ubuntu）：`CGO_ENABLED=0` vet/test + stub 产物；**integration**：仅 Windows/macOS 跑桌面控制 CGO 集成（Ubuntu 不做桌面集成）。`upload-artifact` 失败（含配额满）不使 job 失败；integration 自己构建，不下载这些产物。Windows 优先用 runner 镜像自带的 MinGW gcc（`C:\mingw64\bin`，否则 `C:\msys64\mingw64\bin` 或 PATH 上的 `gcc`），找不到才用 `msys2/setup-msys2` 安装 `mingw-w64-x86_64-gcc`。`CC` 不设置，`CGO_ENABLED=1` |
-| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布包（Linux 不进入 Release）。`darwin/amd64` 在 `macos-26-intel` 上原生构建，`darwin/arm64` 在 `macos-latest` 上构建；macOS job 会核对 runner 架构。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件。`overwrite_files` 只替换同名资产，不删除其他平台已有文件。`workflow_dispatch` 的 `only` 可为 `all`（默认）、`windows` 或 `darwin`。Windows 的 MinGW 选择与 CI 相同。镜像没有 Info-ZIP 时，Package 之前用预装的 `7z` 在 PATH 上提供 `zip -qr`（dispatch 旧 tag 时 checkout 的仍是该 tag 的 `package.sh`）。`package.sh` 在没有 `zip` 时改用 `7z`，再不行用 PowerShell `Compress-Archive` |
+| `.github/workflows/release.yml` | 推送 `v*` tag，或手动指定已有 tag | 仅构建 **Windows / macOS** 发布产物（Linux 不进入 Release）。`darwin/amd64` 在 `macos-26-intel` 上原生构建，`darwin/arm64` 在 `macos-latest` 上构建；macOS job 会核对 runner 架构。每个平台 job 自己 `package.sh` 后用 `softprops/action-gh-release` 直接上传到该 tag 的 Release，不用 artifact 在 job 之间传文件。`package.sh` 只发布单文件二进制、checksums，以及 macOS 的 `install.sh` / `setup-macos.sh`。`overwrite_files` 只替换同名资产，不删除其他平台已有文件。`workflow_dispatch` 的 `only` 可为 `all`（默认）、`windows` 或 `darwin`。Windows 的 MinGW 选择与 CI 相同。镜像没有 Info-ZIP 时，Package 之前用预装的 `7z` 在 PATH 上提供 `zip -qr`（dispatch 旧 tag 时 checkout 的仍是该 tag 的归档版 `package.sh`） |
 
 发布示例：
 
@@ -329,9 +355,9 @@ CGO_ENABLED=1 go test ./pkg/driver -count=1 -v -run Integration
 git tag v0.1.0
 git push origin v0.1.0
 # → Release 资产示例：
-#    mcp-darwin-arm64 / mcp-darwin-amd64 / mcp-windows-amd64.exe  （单文件，Cursor 推荐）
-#    agent-darwin-arm64 / ...
-#    agent-darwin-arm64-v0.1.0.tar.gz  （完整包：agent+mcp+README）
+#    dta-mcp-darwin-arm64 / dta-mcp-windows-amd64.exe
+#    dta-darwin-arm64 / dta-windows-amd64.exe / ...
+#    install.sh / setup-macos.sh
 #    checksums-windows-amd64.txt / checksums-darwin-amd64.txt / checksums-darwin-arm64.txt
 ```
 

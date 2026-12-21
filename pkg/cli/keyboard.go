@@ -10,7 +10,7 @@ import (
 
 func (a *App) cmdKeyboard(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent keyboard <tap|shortcut|type> ...")
+		fmt.Fprintln(a.opts.Stderr, "usage: dta keyboard <tap|shortcut|type> ...")
 		return ExitUsage
 	}
 	sub, rest := args[0], args[1:]
@@ -18,7 +18,7 @@ func (a *App) cmdKeyboard(args []string) int {
 	case "tap":
 		key, mods, err := parseKeyTapArgs(rest)
 		if err != nil {
-			fmt.Fprintln(a.opts.Stderr, "usage: agent keyboard tap <key> [--mod ctrl,shift]")
+			fmt.Fprintln(a.opts.Stderr, "usage: dta keyboard tap <key> [--mod ctrl,shift]")
 			return ExitUsage
 		}
 		return a.withDriver(func(ctx context.Context, drv driver.Driver) error {
@@ -30,7 +30,7 @@ func (a *App) cmdKeyboard(args []string) int {
 		})
 	case "shortcut", "hotkey", "chord":
 		if len(rest) < 1 {
-			fmt.Fprintln(a.opts.Stderr, "usage: agent keyboard shortcut <chord>   # e.g. ctrl+shift+s")
+			fmt.Fprintln(a.opts.Stderr, "usage: dta keyboard shortcut <chord>   # e.g. ctrl+shift+s")
 			return ExitUsage
 		}
 		chord := strings.Join(rest, " ")
@@ -52,7 +52,7 @@ func (a *App) cmdKeyboard(args []string) int {
 		})
 	case "type", "typewrite":
 		if len(rest) < 1 {
-			fmt.Fprintln(a.opts.Stderr, "usage: agent keyboard type <text>")
+			fmt.Fprintln(a.opts.Stderr, "usage: dta keyboard type <text>")
 			return ExitUsage
 		}
 		text := strings.Join(rest, " ")

@@ -18,7 +18,7 @@ import (
 
 func (a *App) cmdScreen(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent screen <displays|scale|capture> ...")
+		fmt.Fprintln(a.opts.Stderr, "usage: dta screen <displays|scale|capture> ...")
 		return ExitUsage
 	}
 	sub, rest := args[0], args[1:]
@@ -95,7 +95,7 @@ func (a *App) cmdScreenCapture(args []string) int {
 		return ExitUsage
 	}
 	if *outPath == "" {
-		fmt.Fprintln(a.opts.Stderr, "usage: agent screen capture (--display N|--window ID|--rect x,y,w,h) -o file.png")
+		fmt.Fprintln(a.opts.Stderr, "usage: dta screen capture (--display N|--window ID|--rect x,y,w,h) -o file.png")
 		return ExitUsage
 	}
 

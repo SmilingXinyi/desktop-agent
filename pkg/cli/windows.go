@@ -9,7 +9,7 @@ import (
 )
 
 func (a *App) cmdWindows(args []string) int {
-	// `agent windows` with no subcommand defaults to list.
+	// `dta windows` with no subcommand defaults to list.
 	if len(args) == 0 {
 		args = []string{"list"}
 	}
@@ -24,7 +24,7 @@ func (a *App) cmdWindows(args []string) int {
 		return a.cmdWindowsList(rest)
 	case "get", "info":
 		if len(rest) < 1 {
-			fmt.Fprintln(a.opts.Stderr, "usage: agent windows get <id>")
+			fmt.Fprintln(a.opts.Stderr, "usage: dta windows get <id>")
 			return ExitUsage
 		}
 		id := driver.WindowID(rest[0])
@@ -48,7 +48,7 @@ func (a *App) cmdWindows(args []string) int {
 		})
 	case "focus", "select":
 		if len(rest) < 1 {
-			fmt.Fprintln(a.opts.Stderr, "usage: agent windows focus <id>")
+			fmt.Fprintln(a.opts.Stderr, "usage: dta windows focus <id>")
 			return ExitUsage
 		}
 		id := driver.WindowID(rest[0])
@@ -61,7 +61,7 @@ func (a *App) cmdWindows(args []string) int {
 		})
 	case "lock":
 		if len(rest) < 1 {
-			fmt.Fprintln(a.opts.Stderr, "usage: agent windows lock <id>")
+			fmt.Fprintln(a.opts.Stderr, "usage: dta windows lock <id>")
 			return ExitUsage
 		}
 		id := driver.WindowID(rest[0])

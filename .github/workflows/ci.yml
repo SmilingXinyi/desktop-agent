@@ -41,11 +41,37 @@ jobs:
           CGO_ENABLED: "0"
         run: go test ./... -count=1
 
+      - name: Check macOS install script syntax
+        run: |
+          sh -n scripts/macos/install.sh
+          sh -n scripts/macos/setup.sh
+          if sh scripts/macos/install.sh >/tmp/install-macos.out 2>/tmp/install-macos.err; then
+            echo "install.sh should refuse non-macOS hosts" >&2
+            exit 1
+          fi
+          grep -q "macOS only" /tmp/install-macos.err
+
       - name: Build cross-platform stubs
         env:
           CGO_ENABLED: "0"
           VERSION: "ci-${{ github.sha }}"
         run: bash build/build.sh
+
+      - name: Package standalone release assets
+        env:
+          VERSION: "ci-${{ github.sha }}"
+        run: |
+          bash build/package.sh
+          ls -la dist
+          if find dist -maxdepth 1 \( -name '*.tar.gz' -o -name '*.zip' \) | grep -q .; then
+            echo "release packaging must not publish archives" >&2
+            exit 1
+          fi
+          test -x dist/install.sh
+          test -x dist/setup-macos.sh
+          test -f dist/dta-linux-amd64
+          test -f dist/dta-mcp-linux-amd64
+          grep -q 'dta-linux-amd64' dist/checksums.txt
 
       # A full Actions artifact quota must not fail unit or skip integration.
       # Integration builds its own binaries and does not download these.
@@ -56,8 +82,8 @@ jobs:
         with:
           name: agent-stubs
           path: |
-            bin/agent-*
-            bin/mcp-*
+            bin/dta-*
+            bin/dta-mcp-*
           if-no-files-found: error
 
       # PR stub uploads are scratch. A one-day retention keeps them from
@@ -70,8 +96,8 @@ jobs:
           name: agent-stubs
           retention-days: 1
           path: |
-            bin/agent-*
-            bin/mcp-*
+            bin/dta-*
+            bin/dta-mcp-*
           if-no-files-found: error
 
   # Desktop control targets Windows/macOS only. Ubuntu stays on the unit job above.
@@ -201,6 +227,6 @@ jobs:
         with:
           name: agent-native-${{ matrix.platform }}-${{ runner.arch }}
           path: |
-            bin/agent-*
-            bin/mcp-*
+            bin/dta-*
+            bin/dta-mcp-*
           if-no-files-found: error

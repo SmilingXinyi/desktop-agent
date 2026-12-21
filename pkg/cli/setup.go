@@ -16,12 +16,12 @@ func (a *App) cmdSetup(args []string) int {
 	fs := flag.NewFlagSet("setup", flag.ContinueOnError)
 	fs.SetOutput(a.opts.Stderr)
 	noOpen := fs.Bool("no-open", false, "do not open System Settings privacy panes")
-	dir := fs.String("dir", "", "directory containing agent/mcp binaries (default: executable dir)")
+	dir := fs.String("dir", "", "directory containing dta / dta-mcp binaries (default: executable dir)")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
 
-	fmt.Fprintln(a.opts.Stdout, "desktop-agent setup")
+	fmt.Fprintln(a.opts.Stdout, "dta setup")
 	fmt.Fprintf(a.opts.Stdout, "  goos=%s\n", runtime.GOOS)
 
 	target := strings.TrimSpace(*dir)
@@ -35,7 +35,7 @@ func (a *App) cmdSetup(args []string) int {
 
 	bins := discoverSetupBinaries(target)
 	if len(bins) == 0 {
-		fmt.Fprintf(a.opts.Stderr, "warning: no agent/mcp binaries found under %s\n", target)
+		fmt.Fprintf(a.opts.Stderr, "warning: no dta / dta-mcp binaries found under %s\n", target)
 	} else {
 		fmt.Fprintln(a.opts.Stdout, "==> clear Gatekeeper quarantine")
 		for _, b := range bins {
@@ -66,7 +66,7 @@ func (a *App) cmdSetup(args []string) int {
 			fmt.Fprintln(a.opts.Stderr, "  open manually: System Settings → Privacy & Security → Accessibility / Screen Recording")
 		} else {
 			fmt.Fprintln(a.opts.Stdout, "  opened Accessibility + Screen Recording")
-			fmt.Fprintln(a.opts.Stdout, "  enable toggles for agent/mcp, then quit and relaunch")
+			fmt.Fprintln(a.opts.Stdout, "  enable toggles for dta / dta-mcp, then quit and relaunch")
 		}
 	}
 
@@ -76,16 +76,22 @@ func (a *App) cmdSetup(args []string) int {
 		fmt.Fprintf(a.opts.Stdout, "  - %s granted=%v required=%v tip=%s\n", it.Name, it.Granted, it.Required, it.PlatformTip)
 	}
 	if !rep.OK {
-		fmt.Fprintln(a.opts.Stdout, "after granting access, re-run: agent setup && agent inspect")
+		fmt.Fprintln(a.opts.Stdout, "after granting access, re-run: dta setup && dta inspect")
 		return ExitUnavailable
 	}
-	fmt.Fprintln(a.opts.Stdout, "permissions look ready; next: agent inspect")
+	fmt.Fprintln(a.opts.Stdout, "permissions look ready; next: dta inspect")
 	return ExitOK
 }
 
 func discoverSetupBinaries(dir string) []string {
 	var out []string
-	for _, name := range []string{"agent", "mcp", "agent.exe", "mcp.exe"} {
+	for _, name := range []string{
+		"dta", "dta-mcp",
+		"dta.exe", "dta-mcp.exe",
+		"desktop-agent", "desktop-agent-mcp",
+		"desktop-agent.exe", "desktop-agent-mcp.exe",
+		"agent", "mcp", "agent.exe", "mcp.exe",
+	} {
 		p := filepath.Join(dir, name)
 		if st, err := os.Stat(p); err == nil && !st.IsDir() {
 			out = append(out, p)
@@ -100,7 +106,11 @@ func discoverSetupBinaries(dir string) []string {
 			continue
 		}
 		n := e.Name()
-		if strings.HasPrefix(n, "agent-darwin-") || strings.HasPrefix(n, "mcp-darwin-") ||
+		if strings.HasPrefix(n, "dta-darwin-") || strings.HasPrefix(n, "dta-mcp-darwin-") ||
+			strings.HasPrefix(n, "dta-windows-") || strings.HasPrefix(n, "dta-mcp-windows-") ||
+			strings.HasPrefix(n, "desktop-agent-darwin-") || strings.HasPrefix(n, "desktop-agent-mcp-darwin-") ||
+			strings.HasPrefix(n, "desktop-agent-windows-") || strings.HasPrefix(n, "desktop-agent-mcp-windows-") ||
+			strings.HasPrefix(n, "agent-darwin-") || strings.HasPrefix(n, "mcp-darwin-") ||
 			strings.HasPrefix(n, "agent-windows-") || strings.HasPrefix(n, "mcp-windows-") {
 			out = append(out, filepath.Join(dir, n))
 		}
