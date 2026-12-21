@@ -2,6 +2,7 @@ package grpc
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	agentv1 "github.com/SmilingXinyi/desktop-agent/api/v1"
@@ -47,5 +48,12 @@ func TestClickImageMapsCaptureFrame(t *testing.T) {
 	_, err = New(config.Default(), &fake.Driver{}).ClickImage(ctx, &agentv1.ClickImageRequest{X: 1, Y: 1})
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("missing frame err=%v", err)
+	}
+}
+
+func TestMapErrElementNotFound(t *testing.T) {
+	err := mapErr(fmt.Errorf("%w: missing", driver.ErrElementNotFound))
+	if status.Code(err) != codes.NotFound {
+		t.Fatalf("code=%v err=%v", status.Code(err), err)
 	}
 }

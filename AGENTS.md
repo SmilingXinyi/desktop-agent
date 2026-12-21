@@ -30,10 +30,13 @@ desktop-agent/
 ├── cmd/
 │   ├── agent/
 │   │   └── main.go             // 程序入口：分发 CLI 子命令 / serve
-│   └── mcp/
-│       └── main.go             // MCP 独立入口：stdio 或 HTTP 暴露 Driver Tools
+│   ├── mcp/
+│   │   └── main.go             // MCP 独立入口：stdio 或 HTTP 暴露 Driver Tools
+│   └── uiadump/
+│       └── main.go             // Windows UIA 调试工具
 ├── pkg/
 │   ├── cli/                    // CLI：一对一映射 Driver 能力，便于本地验证
+│   ├── pointer/                // 截图像素与鼠标坐标映射
 │   ├── uia/                    // Windows UI Automation（纯 Go，windows/amd64）
 │   ├── driver/                 // 核心：跨平台原子操作驱动 (纯 SDK 层)
 │   │   ├── fake/               // 测试用内存 Driver
@@ -59,6 +62,8 @@ desktop-agent/
 ├── config/                     // 配置加载 (端口、Token 等)
 ├── build/                      // 打包、交叉编译、GitHub Actions
 ├── scripts/macos/install.sh    // macOS 一键安装 / 更新 / 授权
+├── README.md                   // 英文说明（GitHub 首页）
+├── README.zh-CN.md             // 中文说明
 ├── AGENTS.md                   // 本文件：结构与约定，避免后续遗忘
 ├── go.mod
 └── go.sum
@@ -71,7 +76,7 @@ desktop-agent/
 3. **`pkg/server/*`**：只依赖 `Driver` 接口，禁止直接调用 robotgo / Win32。
 4. **`cmd/agent`**：组装配置、Driver、权限检查与各传输层，负责进程生命周期。
 5. **`cmd/mcp`**：独立 MCP 进程入口（stdio）；默认本地 Driver，可用 `--remote` 转发到远端 HTTP agent。
-6. **锁定（Lock）语义**：`LockWindow` 将后续控制默认绑定到目标窗口（先激活再操作）；不是 OS 级窗口禁移，除非平台实现额外支持 always-on-top。
+6. **锁定（Lock）语义**：`LockWindow` 记录目标窗口并聚焦；Windows 额外把该窗口置顶。后续鼠标/键盘操作**不会**自动绑定到该窗口，坐标仍是屏幕坐标。`click_image` 使用最近一次截图的 frame；该 frame 是进程内一份，并发客户端会互相覆盖。
 
 ## API 文档同步规则（必须遵守）
 
@@ -102,6 +107,7 @@ desktop-agent/
 | GET | `/api/health` | 健康检查 |
 | GET | `/api/v1/permissions` | 权限探测（macOS TCC / Windows DPI 等） |
 | GET | `/api/v1/windows` | 窗口列表 |
+| GET | `/api/v1/windows/{id}` | 单个窗口信息 |
 | POST | `/api/v1/windows/{id}/focus` | 聚焦/选择窗口 |
 | POST | `/api/v1/windows/{id}/lock` | 锁定窗口 |
 | POST | `/api/v1/windows/unlock` | 解除锁定 |
@@ -116,6 +122,7 @@ desktop-agent/
 | POST | `/api/v1/mouse/move-image` | 移动到截图像素（可选 `smooth`、`view_width`/`view_height`） |
 | POST | `/api/v1/mouse/drag` | 拖拽（from_x/from_y → to_x/to_y，鼠标坐标） |
 | POST | `/api/v1/mouse/drag-image` | 在截图像素之间拖拽 |
+| POST | `/api/v1/mouse/scroll` | 滚轮（`dx` / `dy`） |
 | POST | `/api/v1/keyboard/tap` | 按键 |
 | POST | `/api/v1/keyboard/shortcut` | 发射快捷键和弦（如 `ctrl+shift+s`） |
 | POST | `/api/v1/keyboard/type` | 输入文本 |
@@ -128,9 +135,9 @@ desktop-agent/
 | POST | `/api/v1/uia/value` | ValuePattern.SetValue（`value`，空串清空） |
 | POST | `/api/v1/uia/element` | ElementFromPoint（`x`,`y` 物理像素）。透明覆盖层（如迅雷 `suspension-renderer`）可能被命中；无名按钮优先用 `path` / `runtime_id` |
 
-鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。
+鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。`GET /api/health` 不校验 token。gRPC **当前没有** token 校验。
 
-> `system/exec` 可执行任意主机命令（含关机），务必配合 token / 网络访问控制使用。
+> `system/exec` 可执行任意主机命令（含关机），务必配合 token / 网络访问控制使用。默认 `dta serve` 监听 `:8080` / `:9090`（全部网卡）且 token 为空；`dta-mcp --http/--daemon` 默认 `0.0.0.0:8765`。详见 [`SECURITY.md`](./SECURITY.md)。
 
 ## CLI（一对一本地验证）
 
@@ -243,12 +250,8 @@ HTTP 模式不需要配置文件。`--port` 可改端口。`--daemon` 会后台�
 
 ```bash
 # 推荐：macOS 用安装脚本一次装好 dta + dta-mcp（安装 / 更新 / 授权）
-# 仓库为私有时需要 GITHUB_TOKEN。
-export GITHUB_TOKEN=...
-curl -fsSL \
-  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-  -H "Accept: application/vnd.github.raw" \
-  "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
+# GITHUB_TOKEN 可选，用于 GitHub API 限额。
+curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh
 # 然后：dta-mcp    或    dta serve
 
 # 或本地构建（本机控制需要 CGO；仅 remote 模式可用 CGO_ENABLED=0）
@@ -315,11 +318,7 @@ Release 只发布单文件二进制（`dta-<os>-<arch>` / `dta-mcp-<os>-<arch>`�
 macOS 一键安装 / 更新：
 
 ```bash
-export GITHUB_TOKEN=...   # 私有仓库需要
-curl -fsSL \
-  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-  -H "Accept: application/vnd.github.raw" \
-  "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
+curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh
 
 # 安装后可直接：
 dta inspect
@@ -368,7 +367,7 @@ VERSION=v0.1.0 CGO_ENABLED=0 bash build/build.sh
 VERSION=v0.1.0 bash build/package.sh
 ```
 
-`build/.github/workflows/*` 为同内容备份；GitHub 只执行仓库根目录 `.github/workflows/`。
+GitHub 只执行仓库根目录 `.github/workflows/`。
 
 ## 本地开发
 

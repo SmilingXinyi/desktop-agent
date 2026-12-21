@@ -5,10 +5,14 @@ info:
   description: REST API for cross-platform window, screen, mouse, and keyboard control.
 servers:
   - url: http://localhost:8080
+security:
+  - bearerAuth: []
 paths:
   /api/health:
     get:
       summary: Health check
+      description: Does not require a token, even when security.token is set.
+      security: []
       responses:
         "200":
           description: OK
@@ -883,6 +887,14 @@ paths:
           description: UI Automation is not supported on this platform
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Required on every route except GET /api/health when config
+        security.token (or dta serve --token) is set. An empty token
+        disables HTTP auth.
   schemas:
     Window:
       type: object

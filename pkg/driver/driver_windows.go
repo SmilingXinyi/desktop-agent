@@ -127,7 +127,10 @@ func (d *windowsDriver) LockWindow(ctx context.Context, id WindowID) error {
 	if err := d.FocusWindow(ctx, id); err != nil {
 		return err
 	}
-	hwnd, _ := parseHwnd(id)
+	hwnd, err := parseHwnd(id)
+	if err != nil {
+		return err
+	}
 	// Keep window above others while locked.
 	procSetWindowPos.Call(hwnd, hwndTopmost, 0, 0, 0, 0, swpNoMove|swpNoSize|swpShowWindow)
 	d.setLocked(id)

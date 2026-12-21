@@ -123,12 +123,12 @@ uiadump.exe -at 580,520 -json
 The same selectors are available from the product entry points:
 
 ```bash
-agent uia windows --process thunder --visible true --json
-agent uia dump --hwnd 0x40128 --view raw --json
-agent uia find --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
-agent uia invoke --hwnd 0x40128 --path 0/2/1
-agent uia set --hwnd 0x301E0 --name "添加多个下载链接" --control Edit --value "https://example.com/a.zip"
-agent uia at --x 580 --y 520
+dta uia windows --process thunder --visible true --json
+dta uia dump --hwnd 0x40128 --view raw --json
+dta uia find --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
+dta uia invoke --hwnd 0x40128 --path 0/2/1
+dta uia set --hwnd 0x301E0 --name "添加多个下载链接" --control Edit --value "https://example.com/a.zip"
+dta uia at --x 580 --y 520
 ```
 
 MCP tools: `uia_list_windows`, `uia_dump`, `uia_find`, `uia_invoke`,

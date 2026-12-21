@@ -19,15 +19,13 @@ What is in this package
 
   Prefer the macOS installer:
 
-       # Private repo: export GITHUB_TOKEN first.
-       curl -fsSL \
-         -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-         -H "Accept: application/vnd.github.raw" \
-         "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
+       curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh
 
        dta inspect
        dta serve
        dta-mcp
+
+  GITHUB_TOKEN / GH_TOKEN is optional (GitHub API rate limits).
 
 IMPORTANT — how to open the FULL pipeline
 -----------------------------------------
@@ -85,3 +83,9 @@ Server ports (defaults)
 -----------------------
   HTTP / WebSocket :8080
   gRPC             :9090
+
+Security
+--------
+  Default listeners bind all interfaces and the token is empty.
+  Set a token and restrict network access before exposing the agent.
+  See SECURITY.md in the repository.
