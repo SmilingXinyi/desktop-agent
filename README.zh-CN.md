@@ -26,7 +26,7 @@ curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/downloa
 更新时再执行同一条命令。指定版本：
 
 ```bash
-curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh -s -- --version v0.5.0
+curl -fsSL https://github.com/SmilingXinyi/desktop-agent/releases/latest/download/install.sh | sh -s -- --version v0.6.0
 ```
 
 `GITHUB_TOKEN` / `GH_TOKEN` 为可选。若 GitHub API 限额导致下载失败，再设置即可。
