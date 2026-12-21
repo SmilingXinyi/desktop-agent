@@ -107,9 +107,9 @@ dta app open --uri https://example.com
 dta exec --shell "echo hello"
 
 # Windows UI Automation (windows/amd64, including CGO_ENABLED=0 builds):
-# dta uia windows --process thunder --visible true
-# dta uia invoke --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
-# dta uia at --x 580 --y 520
+# dta uia windows --process notepad --visible true
+# dta uia invoke --process notepad --title Notepad --visible true --name Save --control Button
+# dta uia at --x 100 --y 200
 # uia at / uia_element_at can hit a transparent overlay. Prefer --path or --runtime-id for unnamed buttons.
 ```
 

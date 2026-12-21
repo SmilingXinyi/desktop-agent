@@ -150,8 +150,8 @@ func InteractiveSession() (sessionID uint32, interactive bool, err error) {
 	return sessionID, sessionID != 0, nil
 }
 
-// PrepareConsole switches the console to UTF-8 so element names such as
-// "迅雷" survive a legacy code page. Failure is ignored when stdout is not a
+// PrepareConsole switches the console to UTF-8 so non-ASCII element names
+// survive a legacy code page. Failure is ignored when stdout is not a
 // console.
 func PrepareConsole() {
 	procSetConsoleOutputCP.Call(65001)

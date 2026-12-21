@@ -25,10 +25,9 @@ Copy `uiadump.exe` to the interactive Windows session and run it there.
 ## Two requirements that are not optional
 
 1. **Chromium / Electron must be started with `--force-renderer-accessibility`.**
-   A normal Xunlei (迅雷) 25.1.13 process exposes about seven unnamed `Pane`
-   nodes. With the flag, the same window exposes the button and edit tree
-   (Invoke on `新建任务`, Value on the dialog `Edit`). Querying UIA or MSAA
-   does not turn the renderer tree on by itself.
+   Without that flag, a Chromium window often exposes only unnamed `Pane`
+   nodes. With the flag, the same window exposes the button and edit tree.
+   Querying UIA or MSAA does not turn the renderer tree on by itself.
 
 2. **Run in the interactive user desktop session.** Session 0 (a Windows
    service, many scheduled tasks, and a typical WinRM session) cannot see that
@@ -48,11 +47,11 @@ goroutine, then `Release` elements before `Close`.
 ```go
 c, err := uia.New()
 defer c.Close()
-wins, err := uia.FindWindows(uia.WindowFilter{Process: "thunder", Title: "迅雷", VisibleOnly: true})
+wins, err := uia.FindWindows(uia.WindowFilter{Process: "notepad", Title: "Notepad", VisibleOnly: true})
 el, err := c.FromHandle(wins[0].HWND)
 defer el.Release()
 text, err := uia.Dump(el, uia.DumpOptions{View: uia.ViewRaw})
-btn, err := el.FindFirst(uia.ScopeSubtree, uia.Condition{Name: "新建任务", ControlType: uia.ControlButton})
+btn, err := el.FindFirst(uia.ScopeSubtree, uia.Condition{Name: "Save", ControlType: uia.ControlButton})
 defer btn.Release()
 err = btn.Invoke()
 ```
@@ -61,20 +60,19 @@ err = btn.Invoke()
 name and control type become `IUIAutomation::CreatePropertyCondition` (and
 `CreateAndCondition` when both are set). A substring is filtered in this
 process after `FindAll`, because the base property-condition flags have no
-substring match. That is what the Xunlei button needs: its Name is
-` 新建任务`, not `新建任务`.
+substring match. Icon-font buttons often need that: the raw Name may be
+a private-use glyph plus `Save`, not `Save` alone.
 
 `Condition.Normalize` strips Unicode private-use characters (the icon font)
 and trims whitespace on both sides before that comparison. The raw Name is
 what `Dump`, `Format`, and the JSON APIs print. Product find/invoke defaults
-normalize to true, so `新建任务` matches ` 新建任务` even with `Exact`.
+normalize to true, so `Save` matches a glyph-prefixed name even with `Exact`.
 Set `Normalize: false` to compare the raw string.
 
 `ElementFromPoint` takes physical screen pixels. `POINT` is 8 bytes and is
 passed in a register on amd64 (x in the low half), not as a pointer. The hit
-target is whatever is topmost, including a transparent overlay such as
-Xunlei's `suspension-renderer` window. For an unnamed button, prefer
-`AtPath` or `FindRuntimeID`. `FindRuntimeID` tries a `RuntimeId` property
+target is whatever is topmost, including a transparent overlay window. For an
+unnamed button, prefer `AtPath` or `FindRuntimeID`. `FindRuntimeID` tries a `RuntimeId` property
 condition (`VT_I4|VT_ARRAY`) and walks the requested view if that misses.
 `RuntimeID` reads `GetRuntimeId`. `AtPath` / `IndexPath` / `IndexPaths` use
 sibling indexes in one view (`raw` or `control`); the two views number
@@ -107,28 +105,27 @@ calls InvokePattern on that element; the name text is ignored. `-at` does not
 need a window. `-json` prints the selected element's raw name, patterns, path,
 and runtime id.
 
-List Xunlei top-level windows, then dump the main window and invoke the button
-that opens the new-task dialog. Set the dialog edit in a second run: the
-dialog is its own top-level window.
+List matching top-level windows, dump the target window, then invoke a named
+button. If a dialog is its own top-level window, set its edit in a second run.
 
 ```bash
-uiadump.exe -process thunder -class Chrome_WidgetWin_0
-uiadump.exe -process thunder -title 迅雷 -visible -dump
-uiadump.exe -process thunder -title 迅雷 -visible -invoke "新建任务" -control Button
-uiadump.exe -process thunder -title 新建任务 -visible -set-name "添加多个下载链接" -set-value "https://example.com/a.zip" -control Edit
-uiadump.exe -hwnd 0x40128 -path 3/0/0/0/13/0/2/0/2/0 -invoke -
-uiadump.exe -at 580,520 -json
+uiadump.exe -process notepad -visible
+uiadump.exe -process notepad -title Notepad -visible -dump
+uiadump.exe -process notepad -title Notepad -visible -invoke "Save" -control Button
+uiadump.exe -hwnd 0x40128 -set-name "Search" -set-value "hello" -control Edit
+uiadump.exe -hwnd 0x40128 -path 0/2/1 -invoke -
+uiadump.exe -at 100,200 -json
 ```
 
 The same selectors are available from the product entry points:
 
 ```bash
-dta uia windows --process thunder --visible true --json
+dta uia windows --process notepad --visible true --json
 dta uia dump --hwnd 0x40128 --view raw --json
-dta uia find --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
+dta uia find --process notepad --title Notepad --visible true --name Save --control Button
 dta uia invoke --hwnd 0x40128 --path 0/2/1
-dta uia set --hwnd 0x301E0 --name "添加多个下载链接" --control Edit --value "https://example.com/a.zip"
-dta uia at --x 580 --y 520
+dta uia set --hwnd 0x40128 --name Search --control Edit --value "hello"
+dta uia at --x 100 --y 200
 ```
 
 MCP tools: `uia_list_windows`, `uia_dump`, `uia_find`, `uia_invoke`,

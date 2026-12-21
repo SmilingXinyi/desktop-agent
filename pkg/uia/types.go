@@ -166,8 +166,8 @@ const (
 //
 // Substring name matching is applied in this process after a FindAll, because
 // the Windows 7-era PropertyConditionFlags value only offers IgnoreCase, not
-// substring. The Xunlei "新建任务" button name carries a private-use icon
-// prefix, so the working probe searched for the substring.
+// substring. Icon-font button names often carry a private-use glyph prefix,
+// so a substring search is the practical match.
 //
 // Normalize strips Unicode private-use characters (icon fonts such as U+E65F)
 // and trims whitespace on both sides before the comparison. The element's raw
@@ -181,7 +181,7 @@ type Condition struct {
 }
 
 // DumpOptions controls Dump. Non-positive MaxDepth and MaxCount select the
-// defaults (60 and 20000), which match the probe used against Xunlei.
+// defaults (60 and 20000).
 type DumpOptions struct {
 	MaxDepth int
 	MaxCount int

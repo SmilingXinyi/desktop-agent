@@ -25,8 +25,6 @@ What is in this package
        dta serve
        dta-mcp
 
-  GITHUB_TOKEN / GH_TOKEN is optional (GitHub API rate limits).
-
 IMPORTANT — how to open the FULL pipeline
 -----------------------------------------
 WRONG:

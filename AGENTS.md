@@ -133,7 +133,7 @@ desktop-agent/
 | POST | `/api/v1/uia/find` | 查找元素（name / exact / normalize / control / path / runtime_id / x,y） |
 | POST | `/api/v1/uia/invoke` | InvokePattern。选择器与 find 相同 |
 | POST | `/api/v1/uia/value` | ValuePattern.SetValue（`value`，空串清空） |
-| POST | `/api/v1/uia/element` | ElementFromPoint（`x`,`y` 物理像素）。透明覆盖层（如迅雷 `suspension-renderer`）可能被命中；无名按钮优先用 `path` / `runtime_id` |
+| POST | `/api/v1/uia/element` | ElementFromPoint（`x`,`y` 物理像素）。透明覆盖层可能被命中；无名按钮优先用 `path` / `runtime_id` |
 
 鉴权：配置 `token` 时，请求头需带 `Authorization: Bearer <token>`。`GET /api/health` 不校验 token。gRPC **当前没有** token 校验。
 
@@ -208,13 +208,13 @@ CGO_ENABLED=1 go build -o bin/dta ./cmd/agent
 ./bin/dta exec --detach -- shutdown /s /t 0
 
 # UI Automation（仅 windows/amd64，含 CGO_ENABLED=0；与 windows list 无关）
-./bin/dta uia windows --process thunder --title "迅雷" --visible true --json
+./bin/dta uia windows --process notepad --title "Notepad" --visible true --json
 ./bin/dta uia dump --hwnd 0x40128 --view raw --json
-./bin/dta uia find --process thunder --title "迅雷" --visible true --name "新建任务" --control Button
+./bin/dta uia find --process notepad --title "Notepad" --visible true --name "Save" --control Button
 ./bin/dta uia invoke --hwnd 0x40128 --path 0/2/1
-./bin/dta uia set --hwnd 0x301E0 --name "添加多个下载链接" --control Edit --value "https://example.com/a.zip"
-./bin/dta uia at --x 580 --y 520
-# POST /api/v1/uia/invoke {"process":"thunder","title":"迅雷","visible":true,"name":"新建任务","control":"Button"}
+./bin/dta uia set --hwnd 0x40128 --name "Search" --control Edit --value "hello"
+./bin/dta uia at --x 100 --y 200
+# POST /api/v1/uia/invoke {"process":"notepad","title":"Notepad","visible":true,"name":"Save","control":"Button"}
 # POST /api/v1/system/exec  {"command":"shutdown","args":["/s","/t","0"],"detach":true}
 
 # 启动服务（也兼容旧用法：直接传 --http/--config）
@@ -303,7 +303,7 @@ Cursor MCP 配置示例（远端 HTTP。目标机器先执行 `dta-mcp --daemon`
 
 `click_image` / `move_image` / `drag_image` 的坐标是最近一次 `capture_screen` 的像素（左上角为 0,0）。服务端用该次截图的位图尺寸和鼠标坐标系矩形做映射，因此高 DPI 下截图比屏幕大、或窗口截图带原点时，点击会落到对应位置。`mouse_click` 仍使用原始鼠标坐标。若模型看到的是缩放后的图，传入 `view_width` / `view_height`。
 
-UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 dta / dta-mcp 也可以）。Chromium/Electron 需 `--force-renderer-accessibility`，进程要在交互式用户会话里。名称按去掉私用区图标字形后的文本匹配（`normalize` 默认 true），返回值仍是原始 Name。`path`（如 `[0,2,1]`）和 `runtime_id` 用来点没有名字的图标按钮。`uia_element_at` / `uia at` 用屏幕坐标，但命中的是该点最上层窗口，透明覆盖层（如迅雷 `suspension-renderer`）可能挡住目标；无名按钮优先用 `path` 或 `runtime_id`。
+UIA 仅 windows/amd64（`CGO_ENABLED=0` 的 dta / dta-mcp 也可以）。Chromium/Electron 需 `--force-renderer-accessibility`，进程要在交互式用户会话里。名称按去掉私用区图标字形后的文本匹配（`normalize` 默认 true），返回值仍是原始 Name。`path`（如 `[0,2,1]`）和 `runtime_id` 用来点没有名字的图标按钮。`uia_element_at` / `uia at` 用屏幕坐标，但命中的是该点最上层窗口，透明覆盖层可能挡住目标；无名按钮优先用 `path` 或 `runtime_id`。
 
 ### 如何开启全链路（纠正常见误区）
 

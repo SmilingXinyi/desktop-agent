@@ -180,8 +180,8 @@ Examples:
   dta app open --uri https://example.com
   dta exec --shell "echo hello"
   dta exec --detach -- shutdown /s /t 0
-  dta uia windows --process thunder --title 迅雷 --visible true --json
-  dta uia invoke --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
+  dta uia windows --process notepad --title Notepad --visible true --json
+  dta uia invoke --process notepad --title Notepad --visible true --name Save --control Button
   dta uia at --x 100 --y 200
 `)+"\n")
 }

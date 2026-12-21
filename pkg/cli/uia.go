@@ -55,8 +55,8 @@ UI Automation (windows/amd64, including CGO_ENABLED=0):
 
 Name matching strips private-use icon glyphs unless --normalize=false.
 Raw names are still printed. --path and --runtime-id come from a previous find or dump.
-uia at uses ElementFromPoint. A transparent overlay (for example Xunlei
-suspension-renderer) can be hit instead of the control under it. For an
+uia at uses ElementFromPoint. A transparent overlay can be hit instead of
+the control under it. For an
 unnamed button, prefer --path or --runtime-id.
 `)+"\n")
 }
