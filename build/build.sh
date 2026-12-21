@@ -20,9 +20,9 @@ build_one() {
   if [[ "${goos}" == "windows" ]]; then
     ext=".exe"
   fi
-  local prefix="desktop-agent"
+  local prefix="dta"
   if [[ "${cmd}" == "mcp" ]]; then
-    prefix="desktop-agent-mcp"
+    prefix="dta-mcp"
   fi
   local name="${prefix}-${goos}-${goarch}${ext}"
   echo "building ${name} (CGO_ENABLED=${CGO_ENABLED} VERSION=${VERSION})"

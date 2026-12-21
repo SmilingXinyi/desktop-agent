@@ -25,7 +25,7 @@ func New(drv driver.Driver) *Server {
 	s := &Server{
 		drv: drv,
 		server: mcp.NewServer(&mcp.Implementation{
-			Name:    "desktop-agent",
+			Name:    "dta",
 			Version: Version,
 		}, &mcp.ServerOptions{
 			Instructions: serverInstructions,

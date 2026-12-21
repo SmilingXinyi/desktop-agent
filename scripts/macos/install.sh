@@ -1,5 +1,5 @@
 #!/bin/sh
-# macOS installer for desktop-agent (CLI + MCP).
+# macOS installer for dta (CLI + MCP).
 #
 # Private repo one-liner (script is not saved to disk):
 #   export GITHUB_TOKEN=...   # repo read access
@@ -9,7 +9,7 @@
 #     "https://api.github.com/repos/SmilingXinyi/desktop-agent/contents/scripts/macos/install.sh?ref=main" | sh
 #
 # Re-run the same command to update. Installs into ~/.local/bin by default so
-# `desktop-agent` and `desktop-agent-mcp` can be started from any directory
+# `dta` and `dta-mcp` can be started from any directory
 # once that folder is on PATH.
 #
 # Environment:
@@ -23,7 +23,7 @@
 #   --prefix DIR
 #   --no-open          Do not open Privacy & Security panes
 #   --no-modify-path   Do not append the install dir to the shell rc file
-#   --inspect          Run `desktop-agent inspect` after install
+#   --inspect          Run `dta inspect` after install
 #   -h, --help
 set -eu
 
@@ -37,7 +37,7 @@ TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
 
 usage() {
   cat <<'EOF'
-macOS installer for desktop-agent (CLI + MCP).
+macOS installer for dta (CLI + MCP).
 
 Private repo one-liner:
   export GITHUB_TOKEN=...
@@ -305,7 +305,7 @@ download_asset() {
   exit 1
 }
 
-TMPDIR_INSTALL="$(mktemp -d "${TMPDIR:-/tmp}/desktop-agent-install.XXXXXX")"
+TMPDIR_INSTALL="$(mktemp -d "${TMPDIR:-/tmp}/dta-install.XXXXXX")"
 cleanup() {
   rm -rf "${TMPDIR_INSTALL}"
 }
@@ -315,45 +315,39 @@ RELEASE_JSON="${TMPDIR_INSTALL}/release.json"
 fetch_release_json "${RELEASE_JSON}"
 VERSION="$(json_tag_name "${RELEASE_JSON}")"
 
-echo "==> desktop-agent macOS install"
+echo "==> dta macOS install"
 echo "    repo: ${REPO}"
 echo "    version: ${VERSION}"
 echo "    arch: ${ARCH}"
 echo "    prefix: ${INSTALL_DIR}"
 
-if [ -x "${INSTALL_DIR}/desktop-agent" ]; then
-  _current="$("${INSTALL_DIR}/desktop-agent" version 2>/dev/null || true)"
-  if [ -n "${_current}" ]; then
-    echo "    current: ${_current}"
+for _bin in dta desktop-agent agent; do
+  if [ -x "${INSTALL_DIR}/${_bin}" ]; then
+    _current="$("${INSTALL_DIR}/${_bin}" version 2>/dev/null || true)"
+    if [ -n "${_current}" ]; then
+      echo "    current: ${_current}"
+      break
+    fi
   fi
-elif [ -x "${INSTALL_DIR}/agent" ]; then
-  _current="$("${INSTALL_DIR}/agent" version 2>/dev/null || true)"
-  if [ -n "${_current}" ]; then
-    echo "    current: ${_current}"
-  fi
-fi
+done
 
 pick_asset() {
-  _preferred="$1"
-  _fallback="$2"
-  if json_asset_url "${RELEASE_JSON}" "${_preferred}" >/dev/null 2>&1; then
-    printf '%s\n' "${_preferred}"
-    return 0
-  fi
-  if json_asset_url "${RELEASE_JSON}" "${_fallback}" >/dev/null 2>&1; then
-    printf '%s\n' "${_fallback}"
-    return 0
-  fi
-  echo "error: release ${VERSION} has neither ${_preferred} nor ${_fallback}" >&2
+  for _name in "$@"; do
+    if json_asset_url "${RELEASE_JSON}" "${_name}" >/dev/null 2>&1; then
+      printf '%s\n' "${_name}"
+      return 0
+    fi
+  done
+  echo "error: release ${VERSION} has none of: $*" >&2
   exit 1
 }
 
 CHECKSUM_ASSET="checksums-darwin-${ARCH}.txt"
-CLI_ASSET="$(pick_asset "desktop-agent-darwin-${ARCH}" "agent-darwin-${ARCH}")"
-MCP_ASSET="$(pick_asset "desktop-agent-mcp-darwin-${ARCH}" "mcp-darwin-${ARCH}")"
+CLI_ASSET="$(pick_asset "dta-darwin-${ARCH}" "desktop-agent-darwin-${ARCH}" "agent-darwin-${ARCH}")"
+MCP_ASSET="$(pick_asset "dta-mcp-darwin-${ARCH}" "desktop-agent-mcp-darwin-${ARCH}" "mcp-darwin-${ARCH}")"
 download_asset "${CHECKSUM_ASSET}" "${TMPDIR_INSTALL}/${CHECKSUM_ASSET}"
-download_asset "${CLI_ASSET}" "${TMPDIR_INSTALL}/desktop-agent"
-download_asset "${MCP_ASSET}" "${TMPDIR_INSTALL}/desktop-agent-mcp"
+download_asset "${CLI_ASSET}" "${TMPDIR_INSTALL}/dta"
+download_asset "${MCP_ASSET}" "${TMPDIR_INSTALL}/dta-mcp"
 
 checksum_of() {
   _file="$1"
@@ -391,8 +385,8 @@ verify_asset() {
 }
 
 echo "==> verify checksums"
-verify_asset "${TMPDIR_INSTALL}/desktop-agent" "${CLI_ASSET}"
-verify_asset "${TMPDIR_INSTALL}/desktop-agent-mcp" "${MCP_ASSET}"
+verify_asset "${TMPDIR_INSTALL}/dta" "${CLI_ASSET}"
+verify_asset "${TMPDIR_INSTALL}/dta-mcp" "${MCP_ASSET}"
 
 mkdir -p "${INSTALL_DIR}"
 # Replace via a temp name in the destination dir so a running binary is not
@@ -407,32 +401,36 @@ install_bin() {
 }
 
 echo "==> install binaries"
-install_bin "${TMPDIR_INSTALL}/desktop-agent" "${INSTALL_DIR}/desktop-agent"
-install_bin "${TMPDIR_INSTALL}/desktop-agent-mcp" "${INSTALL_DIR}/desktop-agent-mcp"
-echo "    ${INSTALL_DIR}/desktop-agent"
-echo "    ${INSTALL_DIR}/desktop-agent-mcp"
+install_bin "${TMPDIR_INSTALL}/dta" "${INSTALL_DIR}/dta"
+install_bin "${TMPDIR_INSTALL}/dta-mcp" "${INSTALL_DIR}/dta-mcp"
+echo "    ${INSTALL_DIR}/dta"
+echo "    ${INSTALL_DIR}/dta-mcp"
 
-# Drop older generic command names from a previous install of this product.
-# Identify the CLI via `version`. Do not execute a leftover `mcp` binary:
+# Drop older command names from a previous install of this product.
+# Identify the CLI via `version`. Do not execute a leftover MCP binary:
 # that process speaks MCP on stdio and would hang the installer.
-_legacy_cli=0
-if [ -x "${INSTALL_DIR}/agent" ]; then
-  _ver="$("${INSTALL_DIR}/agent" version 2>/dev/null || true)"
-  case "${_ver}" in
-    desktop-agent*)
-      rm -f "${INSTALL_DIR}/agent"
-      echo "    removed legacy agent"
-      _legacy_cli=1
-      ;;
-  esac
-fi
-if [ "${_legacy_cli}" -eq 1 ] && [ -e "${INSTALL_DIR}/mcp" ]; then
-  rm -f "${INSTALL_DIR}/mcp"
-  echo "    removed legacy mcp"
-fi
+remove_legacy_pair() {
+  _cli="$1"
+  _mcp="$2"
+  if [ -x "${INSTALL_DIR}/${_cli}" ]; then
+    _ver="$("${INSTALL_DIR}/${_cli}" version 2>/dev/null || true)"
+    case "${_ver}" in
+      dta*|desktop-agent*)
+        rm -f "${INSTALL_DIR}/${_cli}"
+        echo "    removed legacy ${_cli}"
+        if [ -e "${INSTALL_DIR}/${_mcp}" ]; then
+          rm -f "${INSTALL_DIR}/${_mcp}"
+          echo "    removed legacy ${_mcp}"
+        fi
+        ;;
+    esac
+  fi
+}
+remove_legacy_pair agent mcp
+remove_legacy_pair desktop-agent desktop-agent-mcp
 
 echo "==> remove quarantine attributes (Gatekeeper download flag)"
-for _bin in "${INSTALL_DIR}/desktop-agent" "${INSTALL_DIR}/desktop-agent-mcp"; do
+for _bin in "${INSTALL_DIR}/dta" "${INSTALL_DIR}/dta-mcp"; do
   if xattr -p com.apple.quarantine "${_bin}" >/dev/null 2>&1; then
     xattr -d com.apple.quarantine "${_bin}" 2>/dev/null || xattr -dr com.apple.quarantine "${_bin}" || true
     echo "    cleared quarantine: $(basename "${_bin}")"
@@ -443,7 +441,7 @@ done
 
 if command -v codesign >/dev/null 2>&1; then
   echo "==> ad-hoc codesign (optional; helps some blocked-app prompts)"
-  for _bin in "${INSTALL_DIR}/desktop-agent" "${INSTALL_DIR}/desktop-agent-mcp"; do
+  for _bin in "${INSTALL_DIR}/dta" "${INSTALL_DIR}/dta-mcp"; do
     if codesign --force --sign - "${_bin}" >/dev/null 2>&1; then
       echo "    signed: $(basename "${_bin}")"
     else
@@ -483,7 +481,7 @@ if path_contains "${INSTALL_DIR}"; then
 elif [ "${MODIFY_PATH}" -eq 1 ]; then
   _rc="$(shell_rc_file)"
   _line="export PATH=\"${INSTALL_DIR}:\$PATH\""
-  _marker="# desktop-agent PATH"
+  _marker="# dta PATH"
   echo "==> add ${INSTALL_DIR} to PATH"
   if [ -f "${_rc}" ] && grep -F "${INSTALL_DIR}" "${_rc}" >/dev/null 2>&1; then
     echo "    ${_rc} already mentions ${INSTALL_DIR}"
@@ -526,9 +524,9 @@ if [ "${OPEN_SETTINGS}" -eq 1 ]; then
     || true
 
   echo
-  echo "In System Settings, enable BOTH for desktop-agent and desktop-agent-mcp:"
-  echo "    [ ] desktop-agent      (${INSTALL_DIR}/desktop-agent)"
-  echo "    [ ] desktop-agent-mcp  (${INSTALL_DIR}/desktop-agent-mcp)"
+  echo "In System Settings, enable BOTH for dta and dta-mcp:"
+  echo "    [ ] dta      (${INSTALL_DIR}/dta)"
+  echo "    [ ] dta-mcp  (${INSTALL_DIR}/dta-mcp)"
   echo "    Privacy & Security → Accessibility"
   echo "    Privacy & Security → Screen Recording"
   echo
@@ -536,28 +534,28 @@ if [ "${OPEN_SETTINGS}" -eq 1 ]; then
   echo "After granting Screen Recording, quit and relaunch the process (required by macOS)."
 fi
 
-if [ -x "${INSTALL_DIR}/desktop-agent" ]; then
-  echo "==> $("${INSTALL_DIR}/desktop-agent" version 2>/dev/null || echo "desktop-agent ${VERSION}")"
+if [ -x "${INSTALL_DIR}/dta" ]; then
+  echo "==> $("${INSTALL_DIR}/dta" version 2>/dev/null || echo "dta ${VERSION}")"
   echo "==> permission check"
-  "${INSTALL_DIR}/desktop-agent" setup --no-open || true
+  "${INSTALL_DIR}/dta" setup --no-open || true
 fi
 
 if [ "${RUN_INSPECT}" -eq 1 ]; then
-  echo "==> running: ${INSTALL_DIR}/desktop-agent inspect"
-  "${INSTALL_DIR}/desktop-agent" inspect || true
+  echo "==> running: ${INSTALL_DIR}/dta inspect"
+  "${INSTALL_DIR}/dta" inspect || true
 fi
 
 echo "==> done"
 if [ "${PATH_READY}" -eq 1 ]; then
   echo "Start the CLI:"
-  echo "  desktop-agent inspect"
-  echo "  desktop-agent serve"
-  echo "  desktop-agent-mcp"
+  echo "  dta inspect"
+  echo "  dta serve"
+  echo "  dta-mcp"
 else
   echo "Open a new terminal (or export PATH), then start the CLI:"
-  echo "  desktop-agent inspect"
-  echo "  desktop-agent serve"
-  echo "  desktop-agent-mcp"
+  echo "  dta inspect"
+  echo "  dta serve"
+  echo "  dta-mcp"
 fi
 echo "Update later with the same curl | sh command."
-echo "Remote MCP: desktop-agent-mcp --remote http://HOST:8080 --token TOKEN"
+echo "Remote MCP: dta-mcp --remote http://HOST:8080 --token TOKEN"

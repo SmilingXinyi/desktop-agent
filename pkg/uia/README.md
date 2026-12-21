@@ -7,7 +7,7 @@ compile; `New` returns `ErrUnsupported`. Win32 window enumeration
 (`FindWindows`, `ChildWindows`, `DescribeWindow`) works on every Windows
 architecture.
 
-`pkg/driver` exposes the same operations to `desktop-agent` (CLI and HTTP) and to `desktop-agent-mcp`.
+`pkg/driver` exposes the same operations to `dta` (CLI and HTTP) and to `dta-mcp`.
 On windows/amd64 that includes a `CGO_ENABLED=0` build. Other platforms return
 `driver.ErrUnsupported` (HTTP 501). The existing `windows list` / `list_windows`
 API is unchanged.

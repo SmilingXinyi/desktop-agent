@@ -42,7 +42,7 @@ func (a *App) cmdInspect(args []string) int {
 		switch {
 		case args[i] == "--out" || args[i] == "-o":
 			if i+1 >= len(args) {
-				fmt.Fprintln(a.opts.Stderr, "usage: desktop-agent inspect [--json] [--out dir]")
+				fmt.Fprintln(a.opts.Stderr, "usage: dta inspect [--json] [--out dir]")
 				return ExitUsage
 			}
 			i++
@@ -50,7 +50,7 @@ func (a *App) cmdInspect(args []string) int {
 		case strings.HasPrefix(args[i], "--out="):
 			outDir = strings.TrimPrefix(args[i], "--out=")
 		case args[i] == "-h" || args[i] == "--help":
-			fmt.Fprintln(a.opts.Stderr, "usage: desktop-agent inspect [--json] [--out dir]")
+			fmt.Fprintln(a.opts.Stderr, "usage: dta inspect [--json] [--out dir]")
 			fmt.Fprintln(a.opts.Stderr, "")
 			fmt.Fprintln(a.opts.Stderr, "Runs a full-pipeline inspection (driver, permissions, display,")
 			fmt.Fprintln(a.opts.Stderr, "windows, desktop capture, mouse). Use this to verify a release build.")
@@ -88,7 +88,7 @@ func runInspect(ctx context.Context, drv driver.Driver, outDir string) inspectRe
 		HowToEnableFullPipeline: []string{
 			"WRONG: running a CGO_ENABLED=0 / *-nocgo stub binary and expecting desktop control to work.",
 			"RIGHT: use a native CGO build for your OS (release assets without -nocgo), then grant OS permissions.",
-			"Build locally: CGO_ENABLED=1 go build -o bin/desktop-agent ./cmd/agent",
+			"Build locally: CGO_ENABLED=1 go build -o bin/dta ./cmd/agent",
 			"macOS: enable Accessibility + Screen Recording for the binary in System Settings → Privacy & Security.",
 			"Windows: run a normal desktop session; elevated apps may require Administrator.",
 			"GitHub Actions: push/PR always runs Windows/macOS integration; Ubuntu is unit/stub-only. The workflow_dispatch toggle only affects manual runs.",
@@ -264,7 +264,7 @@ func unsupportedHint(err error) string {
 }
 
 func writeInspectHuman(w io.Writer, report inspectReport) {
-	fmt.Fprintf(w, "desktop-agent full-pipeline inspect\n")
+	fmt.Fprintf(w, "dta full-pipeline inspect\n")
 	fmt.Fprintf(w, "==================================\n")
 	fmt.Fprintf(w, "version:  %s\n", report.Version)
 	fmt.Fprintf(w, "platform: %s\n", report.Platform)

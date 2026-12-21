@@ -69,9 +69,9 @@ jobs:
           fi
           test -x dist/install.sh
           test -x dist/setup-macos.sh
-          test -f dist/desktop-agent-linux-amd64
-          test -f dist/desktop-agent-mcp-linux-amd64
-          grep -q 'desktop-agent-linux-amd64' dist/checksums.txt
+          test -f dist/dta-linux-amd64
+          test -f dist/dta-mcp-linux-amd64
+          grep -q 'dta-linux-amd64' dist/checksums.txt
 
       # A full Actions artifact quota must not fail unit or skip integration.
       # Integration builds its own binaries and does not download these.
@@ -82,8 +82,8 @@ jobs:
         with:
           name: agent-stubs
           path: |
-            bin/desktop-agent-*
-            bin/desktop-agent-mcp-*
+            bin/dta-*
+            bin/dta-mcp-*
           if-no-files-found: error
 
       # PR stub uploads are scratch. A one-day retention keeps them from
@@ -96,8 +96,8 @@ jobs:
           name: agent-stubs
           retention-days: 1
           path: |
-            bin/desktop-agent-*
-            bin/desktop-agent-mcp-*
+            bin/dta-*
+            bin/dta-mcp-*
           if-no-files-found: error
 
   # Desktop control targets Windows/macOS only. Ubuntu stays on the unit job above.
@@ -227,6 +227,6 @@ jobs:
         with:
           name: agent-native-${{ matrix.platform }}-${{ runner.arch }}
           path: |
-            bin/desktop-agent-*
-            bin/desktop-agent-mcp-*
+            bin/dta-*
+            bin/dta-mcp-*
           if-no-files-found: error

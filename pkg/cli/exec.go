@@ -29,12 +29,12 @@ func (a *App) cmdExec(args []string) int {
 	}
 	switch {
 	case *shell != "" && len(rest) > 0:
-		fmt.Fprintln(a.opts.Stderr, "usage: desktop-agent exec --shell \"...\" OR desktop-agent exec [--detach] [--] <command> [args...]")
+		fmt.Fprintln(a.opts.Stderr, "usage: dta exec --shell \"...\" OR dta exec [--detach] [--] <command> [args...]")
 		return ExitUsage
 	case *shell != "":
 		// shell mode
 	case len(rest) == 0:
-		fmt.Fprintln(a.opts.Stderr, "usage: desktop-agent exec --shell \"...\" OR desktop-agent exec [--detach] [--] <command> [args...]")
+		fmt.Fprintln(a.opts.Stderr, "usage: dta exec --shell \"...\" OR dta exec [--detach] [--] <command> [args...]")
 		return ExitUsage
 	default:
 		opts.Command = rest[0]

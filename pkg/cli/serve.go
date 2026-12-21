@@ -58,7 +58,7 @@ func runServe(args []string, newDriver func() driver.Driver) error {
 	}
 
 	scale := dpi.Default()
-	log.Printf("desktop-agent starting goos=%s dpi_factor=%.2f", runtime.GOOS, scale.Factor)
+	log.Printf("dta starting goos=%s dpi_factor=%.2f", runtime.GOOS, scale.Factor)
 	for _, item := range permission.Check().Items {
 		log.Printf("permission %s granted=%v required=%v tip=%s", item.Name, item.Granted, item.Required, item.PlatformTip)
 	}

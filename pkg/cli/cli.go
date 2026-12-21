@@ -2,14 +2,14 @@
 //
 // Commands map one-to-one onto Driver capabilities for local verification:
 //
-//	desktop-agent serve
-//	desktop-agent windows list|get|focus|lock|unlock|locked
-//	desktop-agent screen displays|scale|capture
-//	desktop-agent mouse position|move|click|click-image|move-image|drag|drag-image|scroll
-//	desktop-agent keyboard tap|shortcut|type
-//	desktop-agent app open
-//	desktop-agent exec
-//	desktop-agent uia windows|dump|find|invoke|set|at
+//	dta serve
+//	dta windows list|get|focus|lock|unlock|locked
+//	dta screen displays|scale|capture
+//	dta mouse position|move|click|click-image|move-image|drag|drag-image|scroll
+//	dta keyboard tap|shortcut|type
+//	dta app open
+//	dta exec
+//	dta uia windows|dump|find|invoke|set|at
 package cli
 
 import (
@@ -76,7 +76,7 @@ func (a *App) Run(args []string) int {
 		a.printUsage()
 		return ExitOK
 	case "version":
-		fmt.Fprintln(a.opts.Stdout, "desktop-agent "+Version)
+		fmt.Fprintln(a.opts.Stdout, "dta "+Version)
 		return ExitOK
 	case "serve":
 		return a.cmdServe(rest)
@@ -99,7 +99,7 @@ func (a *App) Run(args []string) int {
 	case "exec", "system":
 		if cmd == "system" {
 			if len(rest) == 0 || (rest[0] != "exec" && rest[0] != "run") {
-				fmt.Fprintln(a.opts.Stderr, "usage: desktop-agent system exec ...")
+				fmt.Fprintln(a.opts.Stderr, "usage: dta system exec ...")
 				return ExitUsage
 			}
 			rest = rest[1:]
@@ -119,10 +119,10 @@ func Execute(args []string) int {
 
 func (a *App) printUsage() {
 	fmt.Fprint(a.opts.Stderr, strings.TrimSpace(`
-desktop-agent — local desktop automation CLI
+dta — local desktop automation CLI
 
 Usage:
-  desktop-agent <command> [flags]
+  dta <command> [flags]
 
 Commands:
   inspect               Full-pipeline inspection (alias: doctor, check)
@@ -163,26 +163,26 @@ Global flags:
   --json                Emit machine-readable JSON for query commands
 
 Examples:
-  desktop-agent setup
-  desktop-agent inspect --out ./inspect-out
-  desktop-agent windows list --json
-  desktop-agent windows list --contains chrome
-  desktop-agent windows focus win:1
-  desktop-agent screen capture --display 0 -o desktop.png
-  desktop-agent screen capture --window win:1 -o window.png
-  desktop-agent mouse move --x 100 --y 200
-  desktop-agent mouse move --x 100 --y 200 --smooth
-  desktop-agent mouse click-image --x 1440 --y 900 --image-width 2880 --image-height 1800 --origin-x 0 --origin-y 0 --screen-width 1440 --screen-height 900
-  desktop-agent mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
-  desktop-agent keyboard type "hello"
-  desktop-agent keyboard shortcut ctrl+shift+s
-  desktop-agent app open --name notepad
-  desktop-agent app open --uri https://example.com
-  desktop-agent exec --shell "echo hello"
-  desktop-agent exec --detach -- shutdown /s /t 0
-  desktop-agent uia windows --process thunder --title 迅雷 --visible true --json
-  desktop-agent uia invoke --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
-  desktop-agent uia at --x 100 --y 200
+  dta setup
+  dta inspect --out ./inspect-out
+  dta windows list --json
+  dta windows list --contains chrome
+  dta windows focus win:1
+  dta screen capture --display 0 -o desktop.png
+  dta screen capture --window win:1 -o window.png
+  dta mouse move --x 100 --y 200
+  dta mouse move --x 100 --y 200 --smooth
+  dta mouse click-image --x 1440 --y 900 --image-width 2880 --image-height 1800 --origin-x 0 --origin-y 0 --screen-width 1440 --screen-height 900
+  dta mouse drag --from-x 100 --from-y 100 --to-x 400 --to-y 300
+  dta keyboard type "hello"
+  dta keyboard shortcut ctrl+shift+s
+  dta app open --name notepad
+  dta app open --uri https://example.com
+  dta exec --shell "echo hello"
+  dta exec --detach -- shutdown /s /t 0
+  dta uia windows --process thunder --title 迅雷 --visible true --json
+  dta uia invoke --process thunder --title 迅雷 --visible true --name 新建任务 --control Button
+  dta uia at --x 100 --y 200
 `)+"\n")
 }
 
@@ -224,8 +224,8 @@ func (a *App) fail(err error) int {
 		fmt.Fprintln(a.opts.Stderr, "Common mistake: using a CGO_ENABLED=0 / *-nocgo stub build.")
 		fmt.Fprintln(a.opts.Stderr, "Fix:")
 		fmt.Fprintln(a.opts.Stderr, "  1) Use a native release asset for your OS (name WITHOUT -nocgo), or")
-		fmt.Fprintln(a.opts.Stderr, "  2) Rebuild: CGO_ENABLED=1 go build -o bin/desktop-agent ./cmd/agent")
-		fmt.Fprintln(a.opts.Stderr, "Then verify with: desktop-agent inspect")
+		fmt.Fprintln(a.opts.Stderr, "  2) Rebuild: CGO_ENABLED=1 go build -o bin/dta ./cmd/agent")
+		fmt.Fprintln(a.opts.Stderr, "Then verify with: dta inspect")
 		return ExitUnavailable
 	case errors.Is(err, errUsage):
 		return ExitUsage
